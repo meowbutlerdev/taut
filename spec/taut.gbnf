@@ -1,0 +1,66 @@
+# TAUT v1.0 Official Constrained Decoding Grammar (GBNF)
+# Compatible with llama.cpp, xgrammar, and Outlines GBNF backends.
+# Enforces Canonical spacing (0-indent, single space, LF newlines, explicit "@." EOF).
+
+root          ::= envelope* dict-entry* body "@.\n"
+
+# Layer 2 Envelope (optional metadata headers)
+envelope      ::= "%" bare-key " " (inline-value | count-pair) "\n"
+count-pair    ::= path "=" int
+
+# Layer 1 Value Interning Dictionary (define-before-use)
+dict-entry    ::= "$" hash-id " " quoted-string "\n"
+hash-id       ::= [0-9a-z]{2,8}
+
+# Document Body
+body          ::= root-value | root-block
+root-value    ::= "@= " (inline-value "\n" | multiline)
+root-block    ::= kv-line* section*
+
+# Structural Sections ("@" dispatch)
+section       ::= "@" (root-table | root-cursor | path-section)
+root-table    ::= table-hdr table-row*
+root-cursor   ::= "[]" ("\n" kv-line* | "." path-section)
+path-section  ::= path (table-hdr table-row* | " ~\n" | "\n" kv-line*)
+
+path          ::= path-seg ("." path-seg)*
+path-seg      ::= key "[]"?
+
+# Tables (generic GBNF allows 1+ cells; schema-compiled GBNF locks exact column count N & types)
+table-hdr     ::= "[" col-def (" " col-def)* "]\n"
+col-def       ::= key "!"? (":" [insbao] "?"?)?
+table-row     ::= (table-cell (" " table-cell)* | "~" scalar-pk (" " scalar-pk)*) "\n"
+table-cell    ::= inline-value | "~"
+scalar-pk     ::= quoted-string | number | bare-value | alias-ref
+
+# Key-Value Lines & Lossless "|" Multiline Strings
+kv-line       ::= (key " " (inline-value "\n" | multiline)) | ("~" key "\n")
+multiline     ::= "|\n" ("|" [^\r\n]* "\n")+
+
+# Inline Values (1-byte LL(1) dispatch)
+inline-value  ::= quoted-string
+                | number
+                | inline-array
+                | inline-object
+                | alias-ref
+                | blob-ref
+                | bare-value
+
+inline-array  ::= "[]" | "[" inline-value (" " inline-value)* "]"
+inline-object ::= "{}" | "{" inline-kv (" " inline-kv)* "}"
+inline-kv     ::= key " " inline-value
+alias-ref     ::= "$" hash-id
+blob-ref      ::= "&" bare-key ":" [A-Za-z0-9_.\-/]+ (";" bare-key "=" [A-Za-z0-9_.\-/]+)*
+
+# Lexical Primitives
+key           ::= bare-key | quoted-string
+bare-key      ::= [A-Za-z_][A-Za-z0-9_\-]*
+bare-value    ::= [A-Za-z_][A-Za-z0-9_.\-/:]*
+
+number        ::= "-"? int ("." [0-9]+)? ([eE] [+-]? [0-9]+)?
+int           ::= "0" | [1-9][0-9]*
+
+quoted-string ::= "\"" (
+    [^"\\\x00-\x1F]
+  | "\\" (["\\/bfnrt] | "u" [0-9a-fA-F]{4})
+)* "\""
