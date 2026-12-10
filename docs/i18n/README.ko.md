@@ -1,0 +1,160 @@
+[English](../../README.md) · **한국어**
+
+# TAUT — Token-Aligned Unified Text (`.taut`)
+
+**TAUT (Spec v1.0)**는 LLM 에이전트, 제약 디코딩(Constrained Decoding), 스트리밍 파이프라인, 그리고 **Zero-Noise Git Diff**를 위해 처음부터 설계된 **AI-네이티브** 데이터 직렬화 포맷입니다. **JSON 1:1 100% 무손실 왕복 변환**을 보장하며, 사람을 위한 인터랙티브 뷰어·편집 경험을 함께 제공합니다.
+
+> **현재 상태:** `v1.0` 공식 명세(ADR 0001–0006, EBNF, GBNF), 레퍼런스 구현(`@taut/core@1.0.0`), 언어 중립적 Conformance 스위트(**105개 테스트 벡터**), 6대 축 벤치마크, 인터랙티브 웹 플레이그라운드(`@taut/playground@1.0.0`)가 완료되었습니다.
+
+## 3대 핵심 기둥
+
+1. **극단적인 토큰 효율성:** 닫는 괄호 없는 경로 섹션(`@http.tls`), 테이블 압축(`@users[id!:i name:s role:s?]`), 배열 추가 커서(`@orders[]`), 그리고 결정론적 **FNV-1a 64-bit 해시 기반 값 사전 압축(`$k9x2`)**을 결합해 합성 8종 워크로드 `o200k_base` 기준 **JSON(min) 대비 `-43.5%`**(**TOON 대비 `-38.4%`**, **CSV/TSV 대비 `-31~33%`**)를 절감하며, 비정형·중첩 실세계 오픈소스 픽스처 2종(`SchemaStore` + `simdjson`)에서도 **JSON(min) 대비 `-2.0%`**, **TOON 대비 `-13.2%`**, **YAML 대비 `-17.1%`**, **JSON(pretty) 대비 `-29.3%`**를 달성합니다.
+2. **휴리스틱 없는 결정론적 스트리밍 복구:** 모든 문서는 명시적 2바이트 EOF Sentinel(`@.`)로 종료합니다. 50행 중 49행 직후 줄바꿈에서 끊기는 경우까지 포함해 `@.` 이전의 모든 절단을 **휴리스틱 0%로 `truncated: true` 판정**하며, 직전까지 커밋된 모든 유효 데이터를 **크래시율 0%**로 복구합니다.
+3. **Zero-Noise Git Diff:** 0-indent, 닫는 괄호·쉼표 제거, 코드포인트 순 정렬, 번호가 밀리지 않는 해시 별칭(`$k9x2`), 숫자 인덱스가 밀리지 않는 배열 커서(`@orders[]`), Zig 스타일 `|` 멀티라인으로 불필요한 연쇄 Diff를 원천 차단합니다.
+
+### 3대 필수 기반
+
+- **JSON 1:1 무손실 왕복 변환 (Layer 1 Core):** 순수 JSON 6타입(`null`, `boolean`, `number`, `string`, `array`, `object`), `~`(키 부재) vs. `null` 엄격 구분, 노르웨이 문제 원천 차단(`"NO"`, `"yes"`, `"0123"`, `"true"` 무손실 왕복).
+- **Constrained Decoding 네이티브:** 들여쓰기에 의존하지 않는 순수 CFG로, `llama.cpp` · `xgrammar` · `Outlines`에 즉시 적용 가능한 33개 규칙 [`spec/taut.gbnf`](../../spec/taut.gbnf)(2,491바이트, 748 `o200k_base` 토큰) 제공.
+- **선형 $O(N)$ 단일 패스 고속 파싱:** 역추적 없는 1바이트 LL(1) 줄·값 분기(무의존성 순수 TypeScript 기준 **67–76 MB/s** — TOON, `smol-toml`, `js-yaml`, `fast-xml-parser`보다 빠름).
+
+## 문법 미리보기 (TAUT v1.0)
+
+```taut
+%v 1
+%count users=2
+$a9f2 "engineering/platform/infrastructure"
+
+@http.tls
+enabled true
+min_version "1.3"
+alpn [h2 http/1.1]
+
+@prompts.system
+text |
+|You are a precise code reviewer.
+|Always return minimal diffs.
+|Never fabricate APIs.
+
+@users[id!:i name:s dept:s? bio:s?]
+1 Alice $a9f2 null
+2 Bob ~ "Lead dev"
+
+@orders[]
+id ord_101
+total 49.5
+@orders[].items[sku:s qty:i]
+A1 2
+B4 1
+@.
+```
+
+- **Layer 1 (Core):** `@path`, `@path[cols]`, `@path[]`, `@=` 루트 값, `$hash` 사전 압축, `|` 무이스케이프 멀티라인, `~` 키 부재, `@.` EOF Sentinel → **100% 순수 JSON 1:1 무손실 왕복**.
+- **Layer 2 (Envelope · Patch · Blob):** `%` 메타데이터 헤더(`%v`, `%count`, `%schema`), 네이티브 증분 패치 모드(`%mode patch`: `~key`, `@path ~`, PK 테이블 행 업서트/삭제), Base64 토큰 폭탄을 피하는 `&sha256:...` 외부 블롭 참조.
+
+### 네이티브 증분 패치 (`%mode patch`)
+
+에이전트가 500줄짜리 상태 문서를 다시 출력할 필요 없이, 동일한 문법으로 바뀐 줄만 출력해 병합할 수 있습니다:
+
+```taut
+%v 1
+%mode patch
+
+@http.tls
+min_version "1.4"
+~deprecated_cipher
+
+@users[id!:i active:b]
+2 true
+~1
+@.
+```
+
+## 벤치마크 (4개 비교 그룹 × 6대 축)
+
+[`benchmarks/RESULTS.md`](../../benchmarks/RESULTS.md) *(Node v26.13.1, darwin arm64, Apple M1)*에서 **총 10종 데이터셋**(합성 8종 + 실세계 오픈소스 픽스처 2종: `SchemaStore/schemastore` `dependabot-2.0.json` 51 KB · `simdjson/simdjson` `twitter.json` 10건 슬라이스 53 KB)을 실측한 결과입니다:
+
+### 1. 토큰 & 바이트 효율성 (`o200k_base`)
+
+| 포맷 | 합성 8종 소계 (`o200k_base`) | 실세계 2종 소계 (`o200k_base`) | 전체 10종 합계 (`o200k_base`) | 전체 10종 UTF-8 바이트 |
+| :--- | ---: | ---: | ---: | ---: |
+| **TAUT v1.0** | **4,300** | **18,723** | **23,023** | **83,727 B** |
+| JSON (min) | 7,615 (**-43.5%**) | 19,097 (**-2.0%**) | 26,712 (**-13.8%**) | 96,772 B (**-13.5%**) |
+| TOON | 6,980 (**-38.4%**) | 21,558 (**-13.2%**) | 28,538 (**-19.3%**) | 101,421 B (**-17.4%**) |
+| YAML (`js-yaml`) | 9,705 (**-55.7%**) | 22,583 (**-17.1%**) | 32,288 (**-28.7%**) | 115,903 B (**-27.8%**) |
+| XML (min, `fast-xml-parser`) | 11,316 (**-62.0%**) | 25,864 (**-27.6%**) | 37,180 (**-38.1%**) | 130,717 B (**-35.9%**) |
+| JSON (pretty) | 11,668 (**-63.1%**) | 26,477 (**-29.3%**) | 38,145 (**-39.6%**) | 144,217 B (**-41.9%**) |
+
+> **평탄 테이블(1·2·4) 합계 (`o200k_base`):** TAUT **2,799** vs. JSONL 6,313 (**-55.7%**) · CSV 4,184 (**-33.1%**) · TSV 4,081 (**-31.4%**)
+
+### 2. 스트리밍 · Git Diff · 처리 속도 · 무손실성 요약
+
+- **스트리밍 & 절단 복구:** **크래시율 0%**, 줄 경계 절단 감지 **PASS**(`@.`), 중간 구문 오류 감지 **PASS**(비교군 중 유일), 10,000행 스트림 중앙값 TTFR `2.8 µs` (4 KB 청크).
+- **Zero-Noise Git Diff:** 중첩 설정 블록 1단계 이동 시 TAUT **`2L / 32c`** vs. JSON(pretty) `16L / 269c`, YAML `13L / 182c`, TOON `11L / 172c`, XML(pretty) `14L / 303c`.
+- **파싱 성능 (동일 1,500행, 워밍업 중앙값):** **TAUT `0.67 ms` (`73.4 MB/s`)** — 순수 JS/TS 파서 비교군 1위 (TOON `1.01 ms`, `smol-toml` `2.12 ms`, `js-yaml` `4.39 ms`, `fast-xml-parser` `10.45 ms`), `$hash` 사전 압축 워크로드 `0.58 ms` 파싱 / `0.72 ms` 직렬화, 200,000행(~10 MB)도 **`109.04 ms` (`67.3 MB/s`)**로 완벽한 $O(N)$ 선형 확장(스트리밍 힙 증가 `11.40 MB`, `--expose-gc`).
+- **무손실성 매트릭스:** **9/9 전항목 PASS** (`null` vs. `~`, 노르웨이 문제, 예약어 문자열, `"0123"`, `-0`, 유니코드/이모지, 6단계 중첩, `__proto__` 안전성, 키 순서 정규화 결정론성) + 전체 10종 데이터셋 100% 무손실 왕복 검증 완료.
+
+## 빠른 시작
+
+```bash
+pnpm install
+pnpm build && pnpm test                # 패키지 빌드 + 105개 Conformance 벡터 + 스트리밍 + 3,000건 퍼징
+pnpm --filter @taut/benchmarks bench   # 6대 축 벤치마크 재현 및 RESULTS.md 갱신
+pnpm --filter @taut/playground dev     # 3단 인터랙티브 웹 플레이그라운드 실행
+```
+
+```ts
+import {
+  applyPatch,
+  format,
+  parse,
+  parseCore,
+  recover,
+  stringify,
+} from "@taut/core";
+
+const taut = stringify({
+  users: [
+    { id: 1, name: "Alice", role: "admin" },
+    { id: 2, name: "Bob" },
+  ],
+});
+
+// 엄격한 Layer 1 Core (순수 JSON 1:1)
+const data = parseCore(taut);
+
+// 휴리스틱 없는 절단 복구 ("@." 없이 줄바꿈 직후 끊겨도 정확히 감지)
+const recovered = recover("@users[id name]\n1 Alice\n2 Bob\n");
+// => { value: { users: [{ id: 1, name: "Alice" }, { id: 2, name: "Bob" }] }, meta: {}, truncated: true, truncatedAt: 29, activeSection: "users", error: null }
+
+// Layer 2 네이티브 증분 패치
+const patched = applyPatch(
+  { users: [{ id: 1, name: "Alice", active: false }] },
+  "%v 1\n%mode patch\n@users[id!:i active:b]\n1 true\n@.\n",
+);
+```
+
+## 저장소 구조
+
+- `spec/` — 공식 EBNF(`grammar.ebnf`), 제약 디코딩(`taut.gbnf`), 엣지 케이스(`EDGE_CASES.md`), 언어 중립적 Conformance 스위트(`spec/conformance/`, 5개 카테고리 105개 벡터)
+- `packages/core/` — 런타임 의존성 0개 `@taut/core` v1.0 파서, Canonical 직렬화기, 스트리밍 복구 엔진, 증분 패치 병합기
+- `apps/playground/` — 3단 정적 웹 플레이그라운드(`JSON` · `TAUT v1.0 Canonical` · `Interactive View` + `@.` 절단 복구 시뮬레이터)
+- `benchmarks/` — 4개 그룹 × 6대 축 재현형 벤치마크 스위트 및 `RESULTS.md`
+- `docs/adr/` — 영문 설계 결정 기록(`ADR-0001`–`ADR-0006`)
+- `docs/i18n/` — 다국어 README 번역본(`README.ko.md`)
+
+### 뷰어 생태계 로드맵
+
+- [x] **웹 플레이그라운드 Interactive View:** 표·계층 렌더링, 클릭 인라인 편집(Canonical 자동 동기화), `@.` 절단 복구 시뮬레이터
+- [ ] **IDE 확장 (VS Code / Cursor):** `.taut` 실시간 프리뷰, 인라인 편집, 저장 시 자동 정규화
+- [ ] **OS 네이티브 프리뷰 (macOS Quick Look):** Finder에서 `.taut` 파일 즉시 읽기
+
+## 커뮤니티 · 기여 · 보안
+
+- **Discussions:** 일반 Q&A, 토큰 효율 아이디어, 추론 엔진(`llama.cpp`, `xgrammar`, `Outlines`) 연동 팁, 타 언어 구현 공유에 활용해 주세요.
+- **Issues & PR:** 버그 제보·스펙 제안·PR 전 [CONTRIBUTING.md](../../CONTRIBUTING.md)와 [Code of Conduct](../../CODE_OF_CONDUCT.md)를 확인해 주세요.
+- **Security:** 보안 취약점 비공개 제보는 [SECURITY.md](../../SECURITY.md)를 참고해 주세요.
+
+## 라이선스
+
+[MIT](../../LICENSE)
