@@ -1,0 +1,66 @@
+{
+  "category": "invalid",
+  "suite": "lexical_errors",
+  "cases": [
+    {
+      "id": "lex-comment-hash",
+      "description": "Hash comments are strictly forbidden",
+      "input": "# comment\na 1\n@.\n",
+      "errorCode": "COMMENTS_FORBIDDEN"
+    },
+    {
+      "id": "lex-comment-slash",
+      "description": "Double-slash comments are strictly forbidden",
+      "input": "// comment\na 1\n@.\n",
+      "errorCode": "COMMENTS_FORBIDDEN"
+    },
+    {
+      "id": "lex-comment-semicolon",
+      "description": "Semicolon comments are strictly forbidden",
+      "input": "; comment\na 1\n@.\n",
+      "errorCode": "COMMENTS_FORBIDDEN"
+    },
+    {
+      "id": "lex-leading-zero-number",
+      "description": "Leading zeros in numbers are invalid per RFC 8259",
+      "input": "a 01\n@.\n",
+      "errorCode": "INVALID_NUMBER"
+    },
+    {
+      "id": "lex-leading-plus-number",
+      "description": "Leading plus sign in numbers is invalid",
+      "input": "a +1\n@.\n",
+      "errorCode": "INVALID_NUMBER"
+    },
+    {
+      "id": "lex-trailing-dot-number",
+      "description": "Trailing decimal point without fraction digits is invalid",
+      "input": "a 1.\n@.\n",
+      "errorCode": "INVALID_NUMBER"
+    },
+    {
+      "id": "lex-leading-dot-number",
+      "description": "Leading decimal point without integer part is invalid",
+      "input": "a .5\n@.\n",
+      "errorCode": "INVALID_NUMBER"
+    },
+    {
+      "id": "lex-unescaped-control-char",
+      "description": "Raw control character inside quoted string is invalid",
+      "input": "a \"hello\u0007world\"\n@.\n",
+      "errorCode": "UNESCAPED_CONTROL_CHAR"
+    },
+    {
+      "id": "lex-invalid-escape",
+      "description": "Invalid escape sequence \\x in quoted string",
+      "input": "a \"\\x41\"\n@.\n",
+      "errorCode": "INVALID_ESCAPE"
+    },
+    {
+      "id": "lex-uppercase-hash-id",
+      "description": "Dictionary hash_id must be lowercase Base36",
+      "input": "$A9F2 \"hello\"\na $A9F2\n@.\n",
+      "errorCode": "INVALID_HASH_ID"
+    }
+  ]
+}

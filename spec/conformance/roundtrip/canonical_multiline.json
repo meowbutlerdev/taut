@@ -1,0 +1,73 @@
+{
+  "category": "roundtrip",
+  "suite": "canonical_multiline_and_interning",
+  "cases": [
+    {
+      "id": "rt-ml-no-trailing-lf",
+      "description": "Multiline string without trailing LF serializes as | lines",
+      "json": {
+        "prompt": "Line one\nLine two"
+      },
+      "canonical": "prompt |\n|Line one\n|Line two\n@.\n",
+      "nonCanonicalInput": "prompt \"Line one\\nLine two\"\n@.\n"
+    },
+    {
+      "id": "rt-ml-with-trailing-lf",
+      "description": "Multiline string with trailing LF includes final empty | line",
+      "json": {
+        "prompt": "Line one\nLine two\n"
+      },
+      "canonical": "prompt |\n|Line one\n|Line two\n|\n@.\n"
+    },
+    {
+      "id": "rt-ml-root-string",
+      "description": "Root multiline string serializes via @= |",
+      "json": "alpha\nbeta",
+      "canonical": "@= |\n|alpha\n|beta\n@.\n"
+    },
+    {
+      "id": "rt-ml-cr-fallback-quoted",
+      "description": "String containing CR (\\r) falls back to RFC 8259 quoted string",
+      "json": {
+        "win": "line1\r\nline2"
+      },
+      "canonical": "win \"line1\\r\\nline2\"\n@.\n"
+    },
+    {
+      "id": "rt-intern-repeated-long-strings",
+      "description": "Repeated long strings above break-even threshold are deterministically interned via FNV-1a 64-bit Base36 4-char hash",
+      "json": {
+        "users": [
+          {
+            "id": 1,
+            "dept": "engineering/platform/infrastructure"
+          },
+          {
+            "id": 2,
+            "dept": "engineering/platform/infrastructure"
+          },
+          {
+            "id": 3,
+            "dept": "engineering/platform/infrastructure"
+          }
+        ]
+      },
+      "expectInterning": true,
+      "internedStrings": [
+        "engineering/platform/infrastructure"
+      ]
+    },
+    {
+      "id": "rt-intern-short-strings-not-interned",
+      "description": "Short repeated strings below break-even threshold stay inline without $ dictionary entries",
+      "json": {
+        "items": [
+          { "id": 1, "status": "ok" },
+          { "id": 2, "status": "ok" },
+          { "id": 3, "status": "ok" }
+        ]
+      },
+      "canonical": "@items[id status]\n1 ok\n2 ok\n3 ok\n@.\n"
+    }
+  ]
+}

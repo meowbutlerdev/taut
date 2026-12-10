@@ -1,0 +1,72 @@
+{
+  "category": "invalid",
+  "suite": "semantic_errors",
+  "cases": [
+    {
+      "id": "sem-undefined-alias",
+      "description": "Referencing an undeclared $hash alias",
+      "input": "a $z9z9\n@.\n",
+      "errorCode": "UNDEFINED_ALIAS"
+    },
+    {
+      "id": "sem-duplicate-alias-def",
+      "description": "Duplicate dictionary definition for the same $hash",
+      "input": "$a9f2 \"one\"\n$a9f2 \"two\"\na $a9f2\n@.\n",
+      "errorCode": "DUPLICATE_ALIAS"
+    },
+    {
+      "id": "sem-duplicate-object-key",
+      "description": "Duplicate key in the same object in Core Full mode",
+      "input": "a 1\na 2\n@.\n",
+      "errorCode": "DUPLICATE_KEY"
+    },
+    {
+      "id": "sem-duplicate-table-column",
+      "description": "Duplicate column name in table header",
+      "input": "@users[id id]\n1 2\n@.\n",
+      "errorCode": "DUPLICATE_COLUMN"
+    },
+    {
+      "id": "sem-path-conflict-scalar-to-section",
+      "description": "Defining @a.b when a was already defined as scalar",
+      "input": "a 1\n@a.b\nc 2\n@.\n",
+      "errorCode": "PATH_CONFLICT"
+    },
+    {
+      "id": "sem-cursor-without-parent-append",
+      "description": "Referencing @orders[].items before any @orders[] element was appended",
+      "input": "@orders[].items[sku qty]\nA1 2\n@.\n",
+      "errorCode": "EMPTY_CURSOR_TARGET"
+    },
+    {
+      "id": "sem-type-hint-mismatch-int",
+      "description": "Float value in :i integer-typed table column",
+      "input": "@users[id:i name:s]\n1.5 Alice\n@.\n",
+      "errorCode": "TYPE_HINT_MISMATCH"
+    },
+    {
+      "id": "sem-type-hint-non-nullable-null",
+      "description": "null in non-nullable :s column (missing ? suffix)",
+      "input": "@users[id:i name:s]\n1 null\n@.\n",
+      "errorCode": "TYPE_HINT_MISMATCH"
+    },
+    {
+      "id": "sem-type-hint-string-unquoted-number",
+      "description": "Unquoted number in :s column fails type validation (lexing stays context-free)",
+      "input": "@users[code:s]\n123\n@.\n",
+      "errorCode": "TYPE_HINT_MISMATCH"
+    },
+    {
+      "id": "sem-core-rejects-blob-ref",
+      "description": "Strict Core parser rejects Layer 2 & blob reference",
+      "input": "img &sha256:9f86d081884c;mime=image/png\n@.\n",
+      "errorCode": "LAYER2_IN_CORE_MODE"
+    },
+    {
+      "id": "sem-core-rejects-patch-delete",
+      "description": "Strict Core Full mode rejects ~key patch deletion",
+      "input": "~old_key\n@.\n",
+      "errorCode": "PATCH_OP_IN_FULL_MODE"
+    }
+  ]
+}
