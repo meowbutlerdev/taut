@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TAUT v1.0 Playground — Token-Aligned Unified Text</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">TAUT</span>
+        <span class="subtitle">Token-Aligned Unified Text · Spec v1.0 Playground</span>
+      </div>
+      <div class="controls">
+        <label class="preset-label" for="preset-select">Preset</label>
+        <select id="preset-select" aria-label="Select sample dataset"></select>
+        <button id="btn-format" type="button" class="btn">Canonical Format</button>
+        <button id="btn-copy" type="button" class="btn btn-primary">Copy TAUT</button>
+      </div>
+    </header>
+
+    <section class="metrics-bar" aria-label="Compression and speed metrics">
+      <div class="metric">
+        <span class="metric-label">JSON (pretty)</span>
+        <span class="metric-value" id="m-json-pretty">—</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">JSON (min)</span>
+        <span class="metric-value" id="m-json-min">—</span>
+      </div>
+      <div class="metric accent">
+        <span class="metric-label">TAUT v1.0 (bytes)</span>
+        <span class="metric-value" id="m-taut-bytes">—</span>
+      </div>
+      <div class="metric accent">
+        <span class="metric-label">Size Reduction</span>
+        <span class="metric-value" id="m-savings">—</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Round-Trip</span>
+        <span class="metric-value" id="m-timing">—</span>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <section class="pane">
+        <div class="pane-header">
+          <div class="pane-title">
+            <h2>JSON</h2>
+            <span class="pane-tag">1:1 Interop</span>
+          </div>
+          <span class="status" id="json-status">Valid JSON</span>
+        </div>
+        <textarea id="json-input" spellcheck="false" aria-label="JSON editor"></textarea>
+      </section>
+
+      <section class="pane">
+        <div class="pane-header">
+          <div class="pane-title">
+            <h2>TAUT v1.0 · Canonical</h2>
+            <span class="pane-tag">Wire &amp; Storage</span>
+          </div>
+          <span class="status" id="taut-status">Canonical Form</span>
+        </div>
+        <textarea id="taut-input" spellcheck="false" aria-label="TAUT canonical editor"></textarea>
+      </section>
+
+      <section class="pane pane-human">
+        <div class="pane-header">
+          <div class="pane-title">
+            <h2>TAUT · Interactive View</h2>
+            <span class="pane-tag">Readable · Click to Edit</span>
+          </div>
+          <span class="status status-hint" id="human-status">Live Sync</span>
+        </div>
+        <div id="human-view" class="human-view" aria-label="Interactive readable TAUT view"></div>
+      </section>
+    </main>
+
+    <section class="recovery-lab">
+      <div class="lab-header">
+        <div>
+          <h2>Heuristic-Free Streaming &amp; Truncation Recovery Simulator</h2>
+          <p class="lab-desc">
+            Drag the slider to simulate mid-stream LLM truncation (even right after a newline before <code>@.</code>) and inspect live deterministic recovery via <code>recover()</code>.
+          </p>
+        </div>
+        <div class="lab-badges">
+          <span class="badge" id="rec-state">COMPLETE</span>
+          <span class="badge badge-muted" id="rec-stack">section: none</span>
+          <span class="badge badge-muted" id="rec-offset">0 B</span>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <input id="trunc-slider" type="range" min="0" max="100" value="100" aria-label="Truncation offset" />
+        <span id="trunc-label" class="slider-label">100%</span>
+      </div>
+
+      <div class="lab-grid">
+        <div class="lab-box">
+          <div class="lab-box-title">Truncated TAUT v1.0 Stream</div>
+          <pre id="rec-stream"></pre>
+        </div>
+        <div class="lab-box">
+          <div class="lab-box-title">Recovered JSON Value</div>
+          <pre id="rec-output"></pre>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
