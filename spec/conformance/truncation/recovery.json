@@ -1,0 +1,112 @@
+{
+  "category": "truncation",
+  "suite": "recovery",
+  "cases": [
+    {
+      "id": "trunc-complete-document",
+      "description": "Complete document ending with @. reports truncated: false",
+      "input": "@users[id name]\n1 Alice\n2 Bob\n@.\n",
+      "expected": {
+        "value": {
+          "users": [
+            { "id": 1, "name": "Alice" },
+            { "id": 2, "name": "Bob" }
+          ]
+        },
+        "truncated": false,
+        "activeSection": null,
+        "expectError": false
+      }
+    },
+    {
+      "id": "trunc-newline-cutoff-without-eof-sentinel",
+      "description": "Stream cut off cleanly after newline without @. deterministically sets truncated: true",
+      "input": "@users[id name]\n1 Alice\n2 Bob\n",
+      "expected": {
+        "value": {
+          "users": [
+            { "id": 1, "name": "Alice" },
+            { "id": 2, "name": "Bob" }
+          ]
+        },
+        "truncated": true,
+        "activeSection": "users",
+        "expectError": false
+      }
+    },
+    {
+      "id": "trunc-mid-table-row",
+      "description": "Stream cut off mid-row discards incomplete row and recovers all prior rows",
+      "input": "@users[id name role]\n1 Alice admin\n2 Bob dev\n3 Car",
+      "expected": {
+        "value": {
+          "users": [
+            { "id": 1, "name": "Alice", "role": "admin" },
+            { "id": 2, "name": "Bob", "role": "dev" }
+          ]
+        },
+        "truncated": true,
+        "activeSection": "users",
+        "expectError": false
+      }
+    },
+    {
+      "id": "trunc-mid-quoted-string-kv",
+      "description": "Stream cut off inside quoted string discards incomplete kv_line and keeps prior keys",
+      "input": "@http.tls\nenabled true\nmin_version \"1.3\"\ncert \"-----BEGIN CE",
+      "expected": {
+        "value": {
+          "http": {
+            "tls": {
+              "enabled": true,
+              "min_version": "1.3"
+            }
+          }
+        },
+        "truncated": true,
+        "activeSection": "http.tls",
+        "expectError": false
+      }
+    },
+    {
+      "id": "trunc-mid-multiline-block",
+      "description": "Stream cut off mid-multiline recovers all complete | lines committed before cutoff",
+      "input": "prompt |\n|Line 1\n|Line 2\n|Partial line without lf",
+      "expected": {
+        "value": {
+          "prompt": "Line 1\nLine 2"
+        },
+        "truncated": true,
+        "activeSection": "prompt",
+        "expectError": false
+      }
+    },
+    {
+      "id": "trunc-mid-array-cursor",
+      "description": "Stream cut off inside second @orders[] element recovers first element and committed fields of second",
+      "input": "@orders[]\nid ord_1\ntotal 10\n@orders[]\nid ord_2\ntot",
+      "expected": {
+        "value": {
+          "orders": [
+            { "id": "ord_1", "total": 10 },
+            { "id": "ord_2" }
+          ]
+        },
+        "truncated": true,
+        "activeSection": "orders[]",
+        "expectError": false
+      }
+    },
+    {
+      "id": "trunc-genuine-mid-stream-syntax-error",
+      "description": "Genuine mid-stream syntax error is reported as error, not silent truncation",
+      "input": "@users[id name]\n1 Alice\n2 Bob extra_cell\n3 Carol\n@.\n",
+      "expected": {
+        "value": null,
+        "truncated": false,
+        "activeSection": "users",
+        "expectError": true
+      }
+    }
+  ]
+}

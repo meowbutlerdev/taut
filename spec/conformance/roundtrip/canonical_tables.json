@@ -1,0 +1,49 @@
+{
+  "category": "roundtrip",
+  "suite": "canonical_tables",
+  "cases": [
+    {
+      "id": "rt-tbl-root-homogeneous",
+      "description": "Root homogeneous array of objects (length >= 2) compresses to @[cols]",
+      "json": [
+        { "name": "Alice", "id": 1, "active": true },
+        { "name": "Bob", "id": 2, "active": false }
+      ],
+      "canonical": "@[active id name]\ntrue 1 Alice\nfalse 2 Bob\n@.\n",
+      "nonCanonicalInput": "@[id name active]\n1 Alice true\n2 Bob false\n@.\n"
+    },
+    {
+      "id": "rt-tbl-sparse-absent-vs-null",
+      "description": "Sparse object array preserves ~ (absent) vs null",
+      "json": {
+        "users": [
+          { "id": 1, "name": "Alice", "bio": null },
+          { "id": 2, "name": "Bob" },
+          { "id": 3, "name": "Carol", "role": "admin" }
+        ]
+      },
+      "canonical": "@users[bio id name role]\nnull 1 Alice ~\n~ 2 Bob ~\n~ 3 Carol admin\n@.\n"
+    },
+    {
+      "id": "rt-tbl-inline-cells",
+      "description": "Table cells with compact inline arrays and objects",
+      "json": {
+        "items": [
+          { "id": 1, "tags": ["a", "b"] },
+          { "id": 2, "tags": [] }
+        ]
+      },
+      "canonical": "@items[id tags]\n1 [a b]\n2 []\n@.\n"
+    },
+    {
+      "id": "rt-tbl-single-element-array-uses-cursor",
+      "description": "Single-element object array uses @path[] cursor (table threshold >= 2)",
+      "json": {
+        "users": [
+          { "id": 1, "name": "Solo" }
+        ]
+      },
+      "canonical": "@users[]\nid 1\nname Solo\n@.\n"
+    }
+  ]
+}

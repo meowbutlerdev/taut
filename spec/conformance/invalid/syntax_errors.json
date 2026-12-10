@@ -1,0 +1,66 @@
+{
+  "category": "invalid",
+  "suite": "syntax_errors",
+  "cases": [
+    {
+      "id": "syn-missing-eof-sentinel",
+      "description": "Strict parser rejects document missing @. EOF sentinel",
+      "input": "a 1\nb 2\n",
+      "errorCode": "MISSING_EOF_SENTINEL"
+    },
+    {
+      "id": "syn-comma-in-inline-array",
+      "description": "Commas are not allowed in inline arrays",
+      "input": "a [1, 2, 3]\n@.\n",
+      "errorCode": "UNEXPECTED_TOKEN"
+    },
+    {
+      "id": "syn-colon-kv-separator",
+      "description": "Colon key-value separator (JSON-style) is invalid in TAUT v1.0",
+      "input": "a: 1\n@.\n",
+      "errorCode": "UNEXPECTED_TOKEN"
+    },
+    {
+      "id": "syn-empty-multiline-block",
+      "description": "Multiline opener | with zero | continuation lines is invalid",
+      "input": "prompt |\nnext 1\n@.\n",
+      "errorCode": "EMPTY_MULTILINE"
+    },
+    {
+      "id": "syn-dict-after-body",
+      "description": "Dictionary definition $hash is forbidden after body begins",
+      "input": "a 1\n$a9f2 \"late\"\n@.\n",
+      "errorCode": "DICT_AFTER_BODY"
+    },
+    {
+      "id": "syn-envelope-after-dict",
+      "description": "Envelope directive % is forbidden after dictionary block",
+      "input": "$a9f2 \"hello\"\n%v 1\na $a9f2\n@.\n",
+      "errorCode": "ENVELOPE_OUT_OF_ORDER"
+    },
+    {
+      "id": "syn-table-row-too-few-cells",
+      "description": "Table row with fewer cells than header columns",
+      "input": "@users[id name role]\n1 Alice\n@.\n",
+      "errorCode": "TABLE_CELL_COUNT_MISMATCH"
+    },
+    {
+      "id": "syn-table-row-too-many-cells",
+      "description": "Table row with more cells than header columns",
+      "input": "@users[id name]\n1 Alice extra\n@.\n",
+      "errorCode": "TABLE_CELL_COUNT_MISMATCH"
+    },
+    {
+      "id": "syn-trailing-content-after-eof",
+      "description": "Non-whitespace content after @. EOF sentinel is invalid",
+      "input": "a 1\n@.\nb 2\n",
+      "errorCode": "TRAILING_CONTENT_AFTER_EOF"
+    },
+    {
+      "id": "syn-unclosed-inline-array",
+      "description": "Unclosed inline array before newline",
+      "input": "a [1 2\n@.\n",
+      "errorCode": "UNCLOSED_CONTAINER"
+    }
+  ]
+}

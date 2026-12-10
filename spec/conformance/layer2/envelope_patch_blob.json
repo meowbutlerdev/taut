@@ -1,0 +1,104 @@
+{
+  "category": "layer2",
+  "suite": "envelope_patch_blob",
+  "cases": [
+    {
+      "id": "l2-envelope-metadata-and-count",
+      "kind": "envelope",
+      "description": "Envelope % directives are separated into meta while data stays pure JSON",
+      "input": "%v 1\n%mode full\n%count users=2\n%schema \"urn:taut:users:v1\"\n@users[id!:i name:s]\n1 Alice\n2 Bob\n@.\n",
+      "expectedMeta": {
+        "v": 1,
+        "mode": "full",
+        "count": { "users": 2 },
+        "schema": "urn:taut:users:v1"
+      },
+      "expectedData": {
+        "users": [
+          { "id": 1, "name": "Alice" },
+          { "id": 2, "name": "Bob" }
+        ]
+      },
+      "expectedTruncated": false
+    },
+    {
+      "id": "l2-patch-key-upsert-and-delete",
+      "kind": "patch",
+      "description": "Patch mode shallow-merges keys, deletes ~key, and deletes @path ~ section",
+      "base": {
+        "http": {
+          "tls": {
+            "enabled": true,
+            "min_version": "1.2",
+            "deprecated_cipher": "RC4"
+          },
+          "legacy": {
+            "port": 80
+          }
+        }
+      },
+      "patch": "%v 1\n%mode patch\n@http.tls\nmin_version \"1.4\"\n~deprecated_cipher\n@http.legacy ~\n@.\n",
+      "expected": {
+        "http": {
+          "tls": {
+            "enabled": true,
+            "min_version": "1.4"
+          }
+        }
+      }
+    },
+    {
+      "id": "l2-patch-pk-table-upsert-and-delete",
+      "kind": "patch",
+      "description": "Patch mode updates matched PK row columns, appends new PK row, and deletes ~pk row",
+      "base": {
+        "users": [
+          { "id": 1, "name": "Alice", "active": true },
+          { "id": 2, "name": "Bob", "active": false, "role": "guest" }
+        ]
+      },
+      "patch": "%v 1\n%mode patch\n@users[id!:i active:b role:s?]\n2 true ~\n3 true admin\n~1\n@.\n",
+      "expected": {
+        "users": [
+          { "id": 2, "name": "Bob", "active": true },
+          { "id": 3, "active": true, "role": "admin" }
+        ]
+      }
+    },
+    {
+      "id": "l2-blob-external-reference",
+      "kind": "blob",
+      "description": "Layer 2 parses &scheme:id;k=v into typed blob_ref node",
+      "input": "%v 1\n@attachments[id!:i file:s ref]\n1 \"report.pdf\" &sha256:9f86d081884c;mime=application/pdf;bytes=42100\n2 \"logo.png\" &ref:asset_02;mime=image/png\n@.\n",
+      "expectedData": {
+        "attachments": [
+          {
+            "id": 1,
+            "file": "report.pdf",
+            "ref": {
+              "kind": "blob_ref",
+              "scheme": "sha256",
+              "id": "9f86d081884c",
+              "params": {
+                "mime": "application/pdf",
+                "bytes": "42100"
+              }
+            }
+          },
+          {
+            "id": 2,
+            "file": "logo.png",
+            "ref": {
+              "kind": "blob_ref",
+              "scheme": "ref",
+              "id": "asset_02",
+              "params": {
+                "mime": "image/png"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

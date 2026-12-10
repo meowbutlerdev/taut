@@ -1,0 +1,69 @@
+{
+  "category": "valid",
+  "suite": "tables",
+  "cases": [
+    {
+      "id": "tbl-root-basic",
+      "description": "Root-level table @[cols]",
+      "input": "@[id name active]\n1 Alice true\n2 Bob false\n@.\n",
+      "expected": [
+        { "id": 1, "name": "Alice", "active": true },
+        { "id": 2, "name": "Bob", "active": false }
+      ]
+    },
+    {
+      "id": "tbl-sparse-absent-vs-null",
+      "description": "Absent key (~) is strictly distinct from null",
+      "input": "@users[id!:i name:s role:s? bio:s?]\n1 Alice admin null\n2 Bob ~ \"Lead dev\"\n3 Carol ~ ~\n@.\n",
+      "expected": {
+        "users": [
+          { "id": 1, "name": "Alice", "role": "admin", "bio": null },
+          { "id": 2, "name": "Bob", "bio": "Lead dev" },
+          { "id": 3, "name": "Carol" }
+        ]
+      }
+    },
+    {
+      "id": "tbl-inline-cells",
+      "description": "Table cells containing inline arrays and inline objects",
+      "input": "@items[id:i tags:a meta:o?]\n1 [fast core] {tier 1}\n2 [] ~\n3 [a b] {}\n@.\n",
+      "expected": {
+        "items": [
+          { "id": 1, "tags": ["fast", "core"], "meta": { "tier": 1 } },
+          { "id": 2, "tags": [] },
+          { "id": 3, "tags": ["a", "b"], "meta": {} }
+        ]
+      }
+    },
+    {
+      "id": "tbl-quoted-columns",
+      "description": "Table header with quoted column names containing spaces and dots",
+      "input": "@metrics[\"req.id\"!:i \"http status\":i]\n101 200\n102 404\n@.\n",
+      "expected": {
+        "metrics": [
+          { "req.id": 101, "http status": 200 },
+          { "req.id": 102, "http status": 404 }
+        ]
+      }
+    },
+    {
+      "id": "tbl-cell0-absent-and-alias",
+      "description": "Table row starting with ~ (absent) or $hash (alias) at column 0",
+      "input": "$a9f2 \"service-auth\"\n@logs[svc:s? msg:s]\n$a9f2 started\n~ heartbeat\n@.\n",
+      "expected": {
+        "logs": [
+          { "svc": "service-auth", "msg": "started" },
+          { "msg": "heartbeat" }
+        ]
+      }
+    },
+    {
+      "id": "tbl-empty-rows",
+      "description": "Table header with zero rows parses as empty array",
+      "input": "@users[id:i name:s]\n@.\n",
+      "expected": {
+        "users": []
+      }
+    }
+  ]
+}

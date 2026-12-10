@@ -1,0 +1,140 @@
+(* TAUT v1.0 Formal Grammar (EBNF — ISO/IEC 14977 style) *)
+(* Properties: Pure CFG (indentation-free), 1-byte LL(1) line & value dispatch, O(N) single-pass *)
+(* Architecture: Layer 1 (Core: strict JSON 6-type) + Layer 2 (Envelope %, Patch ~, External Blob &) *)
+
+document      = { [ hws ] , envelope }
+              , { [ hws ] , dict_entry }
+              , body
+              , [ hws ] , eof_sentinel
+              , [ hws ] , [ nl ] , EOF ;
+
+(* ========================================================================== *)
+(* Layer 2: Envelope Directives (top of document only, before dict and body)  *)
+(* ========================================================================== *)
+envelope      = "%" , bare_key , hws , envelope_val , [ hws ] , nl ;
+envelope_val  = inline_value | count_pair ;
+count_pair    = path , "=" , int ;
+
+(* ========================================================================== *)
+(* Layer 1 (Core): Value Interning Dictionary (define-before-use, top only)   *)
+(* ========================================================================== *)
+dict_entry    = "$" , hash_id , hws , quoted_string , [ hws ] , nl ;
+hash_id       = base36_lc , base36_lc , { base36_lc } ; (* Canonical: 4 chars, extended on collision *)
+base36_lc     = "0".."9" | "a".."z" ;
+
+(* ========================================================================== *)
+(* Document Body & Structural Sections                                        *)
+(* ========================================================================== *)
+body          = root_value | root_block ;
+
+root_value    = [ hws ] , "@=" , hws , ( inline_value , [ hws ] , nl | multiline ) ;
+
+root_block    = { [ hws ] , ( kv_line | patch_del_key | blank_line ) }
+              , { [ hws ] , ( section | blank_line ) } ;
+
+(* Structural Sections: 1-byte dispatch after "@"                             *)
+(*   "." -> eof_sentinel                                                      *)
+(*   "=" -> root_value                                                        *)
+(*   "[" -> root table "@[cols]" or root array cursor "@[]"                   *)
+(*   key -> path section "@a.b", table "@a.b[cols]", cursor "@a.b[]",         *)
+(*          or Layer 2 patch delete "@a.b ~"                                  *)
+section       = "@" , ( root_table
+                      | root_cursor
+                      | path_section ) ;
+
+root_table    = table_hdr , { [ hws ] , ( table_row | patch_del_row | blank_line ) } ;
+root_cursor   = "[]" , ( [ hws ] , nl , { [ hws ] , ( kv_line | patch_del_key | blank_line ) }
+                       | "." , path_section ) ;
+
+path_section  = path , ( table_hdr , { [ hws ] , ( table_row | patch_del_row | blank_line ) }
+                       | hws , "~" , [ hws ] , nl                       (* Layer 2: %mode patch delete *)
+                       | [ hws ] , nl , { [ hws ] , ( kv_line | patch_del_key | blank_line ) } ) ;
+
+path          = path_seg , { "." , path_seg } ;
+path_seg      = key , [ "[]" ] ;
+
+(* ========================================================================== *)
+(* Tables & Optional Schema / Primary Key Hints                               *)
+(* ========================================================================== *)
+(* Semantic rule: each table_row MUST have exact cell count matching col_def  *)
+table_hdr     = "[" , col_def , { hws , col_def } , "]" , [ hws ] , nl ;
+col_def       = key , [ "!" ] , [ ":" , type_code , [ "?" ] ] ;
+type_code     = "i" | "n" | "s" | "b" | "a" | "o" ;
+
+table_row     = table_cell , { hws , table_cell } , [ hws ] , nl ;
+table_cell    = inline_value | "~" ;
+
+(* ========================================================================== *)
+(* Object Key-Value Lines & Lossless Multiline Strings                        *)
+(* ========================================================================== *)
+kv_line       = key , hws , ( inline_value , [ hws ] , nl | multiline ) ;
+
+(* Zig-style 0-indent "|" multiline: joined by LF ("\n"), zero escaping       *)
+multiline     = "|" , [ hws ] , nl , ml_line , { ml_line } ;
+ml_line       = [ hws ] , "|" , { ml_char } , nl ;
+ml_char       = ? any Unicode scalar value except LF (U+000A) and CR (U+000D) ? ;
+
+(* ========================================================================== *)
+(* Layer 2: Patch Deletion Lines (valid only when "%mode patch" is active)    *)
+(* ========================================================================== *)
+patch_del_key = "~" , key , [ hws ] , nl ;
+patch_del_row = "~" , scalar_pk , { hws , scalar_pk } , [ hws ] , nl ;
+scalar_pk     = quoted_string | number | bare_value | alias_ref ;
+
+(* ========================================================================== *)
+(* Inline Values (1-byte LL(1) dispatch)                                      *)
+(* ========================================================================== *)
+inline_value  = quoted_string      (* '"'          *)
+              | number             (* '0'..'9', '-' *)
+              | inline_array       (* '['          *)
+              | inline_object      (* '{'          *)
+              | alias_ref          (* '$'          *)
+              | blob_ref           (* '&' (Layer 2)*)
+              | bare_value ;       (* 'A'..'Z','a'..'z','_' *)
+
+inline_array  = "[" , [ hws ] , [ inline_value , { hws , inline_value } , [ hws ] ] , "]" ;
+inline_object = "{" , [ hws ] , [ inline_kv , { hws , inline_kv } , [ hws ] ] , "}" ;
+inline_kv     = key , hws , inline_value ;
+
+alias_ref     = "$" , hash_id ;
+
+(* Layer 2: External Binary / Large Blob Reference                            *)
+blob_ref      = "&" , blob_scheme , ":" , blob_id , { ";" , blob_param } ;
+blob_scheme   = bare_key ;
+blob_id       = blob_id_char , { blob_id_char } ;
+blob_id_char  = "A".."Z" | "a".."z" | "0".."9" | "_" | "-" | "." | "/" ;
+blob_param    = bare_key , "=" , blob_param_val ;
+blob_param_val = blob_id_char , { blob_id_char } ;
+
+(* ========================================================================== *)
+(* Lexical Primitives                                                         *)
+(* ========================================================================== *)
+key           = bare_key | quoted_string ;
+bare_key      = ident_start , { key_cont } ;
+ident_start   = "A".."Z" | "a".."z" | "_" ;
+key_cont      = "A".."Z" | "a".."z" | "0".."9" | "_" | "-" ;
+
+(* Bare value: exact "true" -> bool true, "false" -> bool false, "null" -> null; else string *)
+bare_value    = ident_start , { val_cont } ;
+val_cont      = "A".."Z" | "a".."z" | "0".."9" | "_" | "-" | "." | "/" | ":" ;
+
+(* RFC 8259 JSON Number                                                       *)
+number        = [ "-" ] , int , [ frac ] , [ exp ] ;
+int           = "0" | ( "1".."9" , { "0".."9" } ) ;
+frac          = "." , "0".."9" , { "0".."9" } ;
+exp           = ( "e" | "E" ) , [ "+" | "-" ] , "0".."9" , { "0".."9" } ;
+
+(* RFC 8259 JSON String                                                       *)
+quoted_string = '"' , { str_char } , '"' ;
+str_char      = unescaped | ( "\" , escape ) ;
+unescaped     = ? any Unicode scalar value >= U+0020 except '"' (U+0022) and '\' (U+005C) ? ;
+escape        = '"' | "\" | "/" | "b" | "f" | "n" | "r" | "t"
+              | ( "u" , hex , hex , hex , hex ) ;
+hex           = "0".."9" | "A".."F" | "a".."f" ;
+
+(* EOF Sentinel & Whitespace                                                  *)
+(* Canonical Form emits single " " for hws, single LF for nl, 0 leading spaces, no blank lines *)
+eof_sentinel  = "@." ;
+blank_line    = [ hws ] , nl ;
+hws           = ( " " | "\t" ) , { " " | "\t" } ;
+nl            = [ "\r" ] , "\n" ;

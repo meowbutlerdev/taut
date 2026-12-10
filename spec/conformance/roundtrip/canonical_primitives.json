@@ -1,0 +1,68 @@
+{
+  "category": "roundtrip",
+  "suite": "canonical_primitives",
+  "cases": [
+    {
+      "id": "rt-prim-null",
+      "description": "Root null canonical form",
+      "json": null,
+      "canonical": "@= null\n@.\n"
+    },
+    {
+      "id": "rt-prim-true",
+      "description": "Root true canonical form",
+      "json": true,
+      "canonical": "@= true\n@.\n"
+    },
+    {
+      "id": "rt-prim-false",
+      "description": "Root false canonical form",
+      "json": false,
+      "canonical": "@= false\n@.\n"
+    },
+    {
+      "id": "rt-prim-number",
+      "description": "Root number canonical form",
+      "json": 42.5,
+      "canonical": "@= 42.5\n@.\n"
+    },
+    {
+      "id": "rt-prim-safe-string",
+      "description": "Root safe unquoted string",
+      "json": "hello_world",
+      "canonical": "@= hello_world\n@.\n",
+      "nonCanonicalInput": "@= \"hello_world\"\n@.\n"
+    },
+    {
+      "id": "rt-prim-quoted-keyword",
+      "description": "Root string \"true\" must stay quoted",
+      "json": "true",
+      "canonical": "@= \"true\"\n@.\n"
+    },
+    {
+      "id": "rt-prim-quoted-numeric-string",
+      "description": "Root numeric-looking string \"007\" must stay quoted",
+      "json": "007",
+      "canonical": "@= \"007\"\n@.\n"
+    },
+    {
+      "id": "rt-prim-empty-object",
+      "description": "Empty root object serializes as @= {}",
+      "json": {},
+      "canonical": "@= {}\n@.\n",
+      "nonCanonicalInput": "@.\n"
+    },
+    {
+      "id": "rt-prim-empty-array",
+      "description": "Empty root array serializes as @= []",
+      "json": [],
+      "canonical": "@= []\n@.\n"
+    },
+    {
+      "id": "rt-prim-inline-array",
+      "description": "Root scalar array serializes as inline array",
+      "json": [1, "two", true, null],
+      "canonical": "@= [1 two true null]\n@.\n"
+    }
+  ]
+}
