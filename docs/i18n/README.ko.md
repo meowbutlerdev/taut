@@ -1,10 +1,19 @@
-[English](../../README.md) · **한국어**
+<p align="center">
+  <a href="../../README.md">English</a> · <strong>한국어</strong><br />
+  <a href="https://taut-playground.meowbutlerdev.workers.dev"><strong>Live Playground ↗</strong></a>
+</p>
 
 # TAUT — Token-Aligned Unified Text (`.taut`)
 
 **TAUT (Spec v1.0)**는 LLM 에이전트, 제약 디코딩(Constrained Decoding), 스트리밍 파이프라인, 그리고 **Zero-Noise Git Diff**를 위해 처음부터 설계된 **AI-네이티브** 데이터 직렬화 포맷입니다. **JSON 1:1 100% 무손실 왕복 변환**을 보장하며, 사람을 위한 인터랙티브 뷰어·편집 경험을 함께 제공합니다.
 
-> **현재 상태:** `v1.0` 공식 명세(ADR 0001–0006, EBNF, GBNF), 레퍼런스 구현(`@taut/core@1.0.0`), 언어 중립적 Conformance 스위트(**105개 테스트 벡터**), 6대 축 벤치마크, 인터랙티브 웹 플레이그라운드(`@taut/playground@1.0.0`)가 완료되었습니다.
+> **현재 상태:** `v1.0` 공식 명세(ADR 0001–0006, EBNF, GBNF), 레퍼런스 구현(`@taut/core@1.0.0`), 언어 중립적 Conformance 스위트(**105개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut/playground@1.0.0`)가 공개되었습니다.
+
+## 왜 TAUT인가?
+
+기존 포맷은 사람이 직접 손으로 데이터를 작성하던 시대에 설계되었습니다. **JSON**은 따옴표·괄호·반복 키로 토큰을 낭비하고 스트림이 중간에 끊기면 파싱 전체가 실패합니다. **YAML**은 들여쓰기 의존성 때문에 제약 디코딩(GBNF)에 부적합하고 구조 변경 시 연쇄 Diff가 발생합니다. **CSV/JSONL**은 중첩 구조를 잃거나 줄 경계 절단을 감지하지 못합니다.
+
+AI 에이전트 시대에는 **데이터의 작성 주체가 LLM이고, 사람은 Diff를 리뷰하고 뷰어로 확인합니다.** TAUT는 손으로 타이핑하기 편한 문법을 과감히 포기하는 대신 토큰 효율·결정론적 절단 복구(`@.`)·Zero-Noise Git Diff·순수 LL(1) 문법을 극대화하고, 사람에게는 원문 대신 인터랙티브 뷰어와 편집 경험을 제공합니다.
 
 ## 3대 핵심 기둥
 

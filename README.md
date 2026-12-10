@@ -1,10 +1,19 @@
-**English** · [한국어](./docs/i18n/README.ko.md)
+<p align="center">
+  <strong>English</strong> · <a href="./docs/i18n/README.ko.md">한국어</a><br />
+  <a href="https://taut-playground.meowbutlerdev.workers.dev"><strong>Live Playground ↗</strong></a>
+</p>
 
 # TAUT — Token-Aligned Unified Text (`.taut`)
 
 **TAUT (Spec v1.0)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.0` Specification (ADR 0001–0006, EBNF, GBNF), Reference Implementation (`@taut/core@1.0.0`), Language-Agnostic Conformance Suite (**105 vectors**), 6-Axis Benchmarks, and Interactive Web Playground (`@taut/playground@1.0.0`) are complete.
+> **Status:** `v1.0` Specification (ADR 0001–0006, EBNF, GBNF), Reference Implementation (`@taut/core@1.0.0`), Language-Agnostic Conformance Suite (**105 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut/playground@1.0.0`) are live.
+
+## Why TAUT?
+
+Existing formats were designed for an era when humans hand-typed config files and data payloads: **JSON** burns tokens on quotes, braces, and repeated keys and crashes on mid-stream truncation; **YAML** relies on fragile indentation that breaks constrained decoding and triggers noisy diff cascades; **CSV/JSONL** sacrifice nested structure or explicit EOF detection.
+
+In the age of AI agents, **LLMs write most structured data while humans review diffs and inspect views**. TAUT deliberately trades hand-typing ergonomics for machine-optimal structure—minimizing tokens, guaranteeing deterministic truncation recovery (`@.`), eliminating structural Git diff noise, and keeping a pure LL(1) grammar—while giving humans an interactive viewer/editor instead of raw text.
 
 ## Three Core Pillars
 
