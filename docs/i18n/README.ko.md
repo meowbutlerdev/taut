@@ -157,4 +157,4 @@ const patched = applyPatch(
 
 ## 라이선스
 
-[MIT](../../LICENSE)
+[MIT](../../LICENSE) — 벤치마크용 제3자 오픈소스 픽스처의 저작권 고지 및 라이선스 전문은 [`benchmarks/fixtures/THIRD_PARTY_NOTICES.md`](../../benchmarks/fixtures/THIRD_PARTY_NOTICES.md)를 참고해 주세요.
