@@ -1,0 +1,41 @@
+{
+  "category": "valid",
+  "suite": "whitespace_and_unicode",
+  "cases": [
+    {
+      "id": "ws-crlf-line-endings",
+      "description": "Parser accepts CRLF line endings",
+      "input": "a 1\r\n@sub\r\nb true\r\n@.\r\n",
+      "expected": {
+        "a": 1,
+        "sub": { "b": true }
+      }
+    },
+    {
+      "id": "ws-leading-indent-and-blank-lines",
+      "description": "Parser ignores optional leading horizontal whitespace and blank lines",
+      "input": "  a   1  \n\n  @sub  \n\tb\t2\n\n  @.  \n",
+      "expected": {
+        "a": 1,
+        "sub": { "b": 2 }
+      }
+    },
+    {
+      "id": "uni-cjk-and-emoji",
+      "description": "UTF-8 Korean, Japanese, and surrogate-pair emoji in quoted strings",
+      "input": "greeting \"안녕하세요 🐱\"\n\"키\" \"값\"\n@.\n",
+      "expected": {
+        "greeting": "안녕하세요 🐱",
+        "키": "값"
+      }
+    },
+    {
+      "id": "uni-escapes-and-surrogates",
+      "description": "RFC 8259 string escapes including \\uXXXX surrogate pair",
+      "input": "text \"line1\\nline2\\t\\\"quoted\\\"\\\\\\uD83D\\uDE80\"\n@.\n",
+      "expected": {
+        "text": "line1\nline2\t\"quoted\"\\🚀"
+      }
+    }
+  ]
+}

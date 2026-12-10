@@ -1,0 +1,114 @@
+{
+  "category": "valid",
+  "suite": "containers",
+  "cases": [
+    {
+      "id": "cont-empty-object-root",
+      "description": "Empty root object via @= {}",
+      "input": "@= {}\n@.\n",
+      "expected": {}
+    },
+    {
+      "id": "cont-empty-doc-eof-only",
+      "description": "EOF-only document parses as empty object {}",
+      "input": "@.\n",
+      "expected": {}
+    },
+    {
+      "id": "cont-empty-array-root",
+      "description": "Empty root array via @= []",
+      "input": "@= []\n@.\n",
+      "expected": []
+    },
+    {
+      "id": "cont-root-inline-array",
+      "description": "Root heterogeneous and nested inline array",
+      "input": "@= [1 \"two\" true null [3 4] {k 5}]\n@.\n",
+      "expected": [1, "two", true, null, [3, 4], { "k": 5 }]
+    },
+    {
+      "id": "cont-flat-path-sections",
+      "description": "Closing-brace-free nested path sections",
+      "input": "name taut\n@http.tls\nenabled true\nmin_version \"1.3\"\ncert_chain [root_ca inter_ca]\n@http.limits\nmax_conns 1000\n@.\n",
+      "expected": {
+        "name": "taut",
+        "http": {
+          "tls": {
+            "enabled": true,
+            "min_version": "1.3",
+            "cert_chain": ["root_ca", "inter_ca"]
+          },
+          "limits": {
+            "max_conns": 1000
+          }
+        }
+      }
+    },
+    {
+      "id": "cont-quoted-path-segments",
+      "description": "Path segments containing dots, spaces, and sigils",
+      "input": "@\"api.v2\".\"rate limit\"\n\"@burst\" 50\n\"~temp\" true\n@.\n",
+      "expected": {
+        "api.v2": {
+          "rate limit": {
+            "@burst": 50,
+            "~temp": true
+          }
+        }
+      }
+    },
+    {
+      "id": "cont-empty-section-header",
+      "description": "Empty @section header with zero keys creates empty object",
+      "input": "@empty_meta\n@other\na 1\n@.\n",
+      "expected": {
+        "empty_meta": {},
+        "other": { "a": 1 }
+      }
+    },
+    {
+      "id": "cont-array-cursor-nested",
+      "description": "Array-of-objects cursor @orders[] with nested sub-section and sub-table",
+      "input": "@orders[]\nid ord_101\ntotal 49.5\n@orders[].shipping\ncity Seoul\n@orders[].items[sku:s qty:i]\nA1 2\nB4 1\n@orders[]\nid ord_102\ntotal 12\n@orders[].items[sku:s qty:i]\nC9 1\n@.\n",
+      "expected": {
+        "orders": [
+          {
+            "id": "ord_101",
+            "total": 49.5,
+            "shipping": { "city": "Seoul" },
+            "items": [
+              { "sku": "A1", "qty": 2 },
+              { "sku": "B4", "qty": 1 }
+            ]
+          },
+          {
+            "id": "ord_102",
+            "total": 12,
+            "items": [
+              { "sku": "C9", "qty": 1 }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cont-root-array-cursor",
+      "description": "Root-level @[] array cursor",
+      "input": "@[]\na 1\n@[]\na 2\nb true\n@.\n",
+      "expected": [
+        { "a": 1 },
+        { "a": 2, "b": true }
+      ]
+    },
+    {
+      "id": "cont-proto-safety",
+      "description": "__proto__ and constructor keys are ordinary own properties",
+      "input": "\"__proto__\" {polluted true}\nconstructor 42\n@.\n",
+      "expected": {
+        "__proto__": { "polluted": true },
+        "constructor": 42
+      },
+      "checkOwnProperty": ["__proto__", "constructor"]
+    }
+  ]
+}

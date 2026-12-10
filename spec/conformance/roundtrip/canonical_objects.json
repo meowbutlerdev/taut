@@ -1,0 +1,77 @@
+{
+  "category": "roundtrip",
+  "suite": "canonical_objects",
+  "cases": [
+    {
+      "id": "rt-obj-sorted-keys",
+      "description": "Root object keys sorted lexicographically",
+      "json": {
+        "z": 1,
+        "a": true,
+        "m": "ok"
+      },
+      "canonical": "a true\nm ok\nz 1\n@.\n",
+      "nonCanonicalInput": "z 1\nm \"ok\"\na true\n@.\n"
+    },
+    {
+      "id": "rt-obj-nested-sections",
+      "description": "Nested non-empty objects serialize as sorted flat @path sections",
+      "json": {
+        "name": "taut",
+        "http": {
+          "tls": {
+            "min_version": "1.3",
+            "enabled": true
+          },
+          "port": 443
+        }
+      },
+      "canonical": "name taut\n@http\nport 443\n@http.tls\nenabled true\nmin_version \"1.3\"\n@.\n",
+      "nonCanonicalInput": "name taut\n@http.tls\nmin_version \"1.3\"\nenabled true\n@http\nport 443\n@.\n"
+    },
+    {
+      "id": "rt-obj-empty-children-inline",
+      "description": "Empty nested object and array serialize inline rather than empty section headers",
+      "json": {
+        "meta": {},
+        "tags": []
+      },
+      "canonical": "meta {}\ntags []\n@.\n",
+      "nonCanonicalInput": "tags []\n@meta\n@.\n"
+    },
+    {
+      "id": "rt-obj-quoted-path-segment",
+      "description": "Keys with dots or spaces are quoted in path headers",
+      "json": {
+        "api.v2": {
+          "rate limit": {
+            "burst": 50
+          }
+        }
+      },
+      "canonical": "@\"api.v2\".\"rate limit\"\nburst 50\n@.\n"
+    },
+    {
+      "id": "rt-obj-array-cursor-nested",
+      "description": "Array of objects with nested sub-tables serializes using @path[] cursor",
+      "json": {
+        "orders": [
+          {
+            "id": "ord_1",
+            "items": [
+              { "sku": "A1", "qty": 2 },
+              { "sku": "B2", "qty": 1 }
+            ]
+          },
+          {
+            "id": "ord_2",
+            "items": [
+              { "sku": "C3", "qty": 5 }
+            ]
+          }
+        ]
+      },
+      "canonical": "@orders[]\nid ord_1\n@orders[].items[qty sku]\n2 A1\n1 B2\n@orders[]\nid ord_2\n@orders[].items[]\nqty 5\nsku C3\n@.\n"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "category": "valid",
+  "suite": "multiline_and_interning",
+  "cases": [
+    {
+      "id": "ml-basic-no-trailing-lf",
+      "description": "Multiline | block without trailing newline",
+      "input": "prompt |\n|You are helpful.\n|Never hallucinate.\n@.\n",
+      "expected": {
+        "prompt": "You are helpful.\nNever hallucinate."
+      }
+    },
+    {
+      "id": "ml-trailing-lf-preserved",
+      "description": "Multiline | block with trailing newline represented by final empty | line",
+      "input": "prompt |\n|Line 1\n|Line 2\n|\n@.\n",
+      "expected": {
+        "prompt": "Line 1\nLine 2\n"
+      }
+    },
+    {
+      "id": "ml-zero-escaping-special-chars",
+      "description": "Multiline | lines treat quotes, backslashes, @, $, ~, | literally",
+      "input": "code |\n|const s = \"hello\\nworld\";\n|@not_a_section $not_an_alias |pipe|\n@.\n",
+      "expected": {
+        "code": "const s = \"hello\\nworld\";\n@not_a_section $not_an_alias |pipe|"
+      }
+    },
+    {
+      "id": "ml-root-multiline",
+      "description": "Root-level multiline string via @= |",
+      "input": "@= |\n|alpha\n|beta\n@.\n",
+      "expected": "alpha\nbeta"
+    },
+    {
+      "id": "ml-single-newline-string",
+      "description": "String containing only a single LF (\"\\n\")",
+      "input": "nl |\n|\n|\n@.\n",
+      "expected": {
+        "nl": "\n"
+      }
+    },
+    {
+      "id": "intern-shared-across-sections-and-tables",
+      "description": "Value interning dictionary referenced in kv lines, inline arrays, and table cells",
+      "input": "$a9f2 \"https://cdn.example.com/avatars\"\n$k2m8 \"engineering/platform\"\nbase $a9f2\nlist [$a9f2 $k2m8]\n@users[id:i dept:s avatar:s]\n1 $k2m8 $a9f2\n2 $k2m8 $a9f2\n@.\n",
+      "expected": {
+        "base": "https://cdn.example.com/avatars",
+        "list": [
+          "https://cdn.example.com/avatars",
+          "engineering/platform"
+        ],
+        "users": [
+          { "id": 1, "dept": "engineering/platform", "avatar": "https://cdn.example.com/avatars" },
+          { "id": 2, "dept": "engineering/platform", "avatar": "https://cdn.example.com/avatars" }
+        ]
+      }
+    }
+  ]
+}

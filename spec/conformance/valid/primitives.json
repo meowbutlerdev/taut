@@ -1,0 +1,98 @@
+{
+  "category": "valid",
+  "suite": "primitives",
+  "cases": [
+    {
+      "id": "prim-null",
+      "description": "Root null scalar via @=",
+      "input": "@= null\n@.\n",
+      "expected": null
+    },
+    {
+      "id": "prim-bool-true",
+      "description": "Root boolean true via @=",
+      "input": "@= true\n@.\n",
+      "expected": true
+    },
+    {
+      "id": "prim-bool-false",
+      "description": "Root boolean false via @=",
+      "input": "@= false\n@.\n",
+      "expected": false
+    },
+    {
+      "id": "prim-int-zero",
+      "description": "Root integer zero",
+      "input": "@= 0\n@.\n",
+      "expected": 0
+    },
+    {
+      "id": "prim-int-neg-zero",
+      "description": "Negative zero normalizes to 0 per RFC 8259",
+      "input": "@= -0\n@.\n",
+      "expected": 0
+    },
+    {
+      "id": "prim-float-exp",
+      "description": "Negative float with exponent",
+      "input": "@= -1.25e+4\n@.\n",
+      "expected": -12500
+    },
+    {
+      "id": "prim-bare-string",
+      "description": "Safe unquoted root string",
+      "input": "@= hello_world-1/2:3\n@.\n",
+      "expected": "hello_world-1/2:3"
+    },
+    {
+      "id": "prim-norway-no",
+      "description": "Norway problem: NO and yes stay strings",
+      "input": "country NO\nconfirm yes\nsize T\ngrade F\n@.\n",
+      "expected": {
+        "country": "NO",
+        "confirm": "yes",
+        "size": "T",
+        "grade": "F"
+      }
+    },
+    {
+      "id": "prim-quoted-keywords",
+      "description": "Quoted reserved keywords and numeric-looking strings stay strings",
+      "input": "a \"true\"\nb \"false\"\nc \"null\"\nd \"~\"\ne \"007\"\nf \"1.3\"\ng \"2026-12-10\"\nh \"-1\"\ni \".env\"\nj \"$a9f2\"\nk \"&ref:1\"\n@.\n",
+      "expected": {
+        "a": "true",
+        "b": "false",
+        "c": "null",
+        "d": "~",
+        "e": "007",
+        "f": "1.3",
+        "g": "2026-12-10",
+        "h": "-1",
+        "i": ".env",
+        "j": "$a9f2",
+        "k": "&ref:1"
+      }
+    },
+    {
+      "id": "prim-nan-infinity-as-string",
+      "description": "Bare NaN and Infinity parse as strings, never numeric floats",
+      "input": "a NaN\nb Infinity\n@.\n",
+      "expected": {
+        "a": "NaN",
+        "b": "Infinity"
+      }
+    },
+    {
+      "id": "prim-empty-string",
+      "description": "Root empty string",
+      "input": "@= \"\"\n@.\n",
+      "expected": ""
+    },
+    {
+      "id": "prim-eof-no-trailing-lf",
+      "description": "EOF sentinel @. without trailing LF is valid",
+      "input": "@= 42\n@.",
+      "expected": 42
+    }
+  ]
+}
