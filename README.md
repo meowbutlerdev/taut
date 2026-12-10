@@ -157,4 +157,4 @@ const patched = applyPatch(
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) — Third-party benchmark fixture notices and license texts are located in [`benchmarks/fixtures/THIRD_PARTY_NOTICES.md`](benchmarks/fixtures/THIRD_PARTY_NOTICES.md).

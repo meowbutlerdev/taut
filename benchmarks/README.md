@@ -16,6 +16,8 @@ Reproducible, offline, zero-API-key benchmark suite evaluating **TAUT v1.0** acr
 | `schemastore-dependabot.json` | [`SchemaStore/schemastore`](https://github.com/SchemaStore/schemastore) (`src/schemas/json/dependabot-2.0.json`) | Apache-2.0 | 51 KB deeply nested unstructured JSON Schema |
 | `simdjson-twitter-10.json` | [`simdjson/simdjson`](https://github.com/simdjson/simdjson) (`jsonexamples/twitter.json`, first 10 statuses + `search_metadata`) | Apache-2.0 / MIT | 53 KB real-world nested REST API payload with nulls & multilingual Unicode |
 
+Full third-party copyright notices, modification statements, and license texts are provided in [`fixtures/THIRD_PARTY_NOTICES.md`](fixtures/THIRD_PARTY_NOTICES.md).
+
 ## Run Locally
 
 ```bash
