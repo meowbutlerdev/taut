@@ -1,0 +1,22 @@
+{
+  "name": "@taut/core",
+  "version": "1.0.0",
+  "description": "Zero-dependency 1-byte LL(1) parser, canonical serializer, and streaming recovery engine for TAUT",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  }
+}
