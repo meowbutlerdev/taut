@@ -5,7 +5,7 @@ import {
   stringify,
   TautError,
   type JsonValue,
-} from "@taut/core";
+} from "@taut-format/core";
 import { computeFormatComparison, utf8Bytes } from "./compare";
 import { renderHumanView } from "./humanView";
 import { PRESETS } from "./presets";
