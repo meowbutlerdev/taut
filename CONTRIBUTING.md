@@ -70,7 +70,7 @@ All syntax and implementation changes must preserve TAUT's six engineering invar
 2. **1-Byte LL(1) & Zero Backtracking:** Lexing and parsing must operate in $O(N)$ linear time with 1-byte lookahead dispatch and zero backtracking regular expressions (ReDoS prevention).
 3. **Pure Indentation-Free CFG:** Syntax must remain expressible in GBNF/xgrammar/Outlines without indentation sensitivity.
 4. **Lossless JSON 1:1 Round-Trip:** `parseCore(stringify(value))` must deep-equal `value` across all valid JSON values (`-0` normalized to `0`).
-5. **Zero Runtime Dependencies (`@taut/core`):** `packages/core` must remain pure strict TypeScript (`strict: true`) with zero external runtime dependencies and no DOM/Node-only APIs.
+5. **Zero Runtime Dependencies (`@taut-format/core`):** `packages/core` must remain pure strict TypeScript (`strict: true`) with zero external runtime dependencies and no DOM/Node-only APIs.
 6. **Streaming & Truncation Recovery:** Partial/truncated streams must recover all completed prior records cleanly without crashing.
 
 ## 6. Specification Proposals

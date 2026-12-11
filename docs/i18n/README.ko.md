@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.0)**는 LLM 에이전트, 제약 디코딩(Constrained Decoding), 스트리밍 파이프라인, 그리고 **Zero-Noise Git Diff**를 위해 처음부터 설계된 **AI-네이티브** 데이터 직렬화 포맷입니다. **JSON 1:1 100% 무손실 왕복 변환**을 보장하며, 사람을 위한 인터랙티브 뷰어·편집 경험을 함께 제공합니다.
 
-> **현재 상태:** `v1.0` 공식 명세(ADR 0001–0006, EBNF, GBNF), 레퍼런스 구현(`@taut/core@1.0.0`), 언어 중립적 Conformance 스위트(**105개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut/playground@1.0.0`)가 공개되었습니다.
+> **현재 상태:** `v1.0` 공식 명세(ADR 0001–0006, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.0.0`), 언어 중립적 Conformance 스위트(**105개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut/playground@1.0.0`)가 공개되었습니다.
 
 ## 왜 TAUT인가?
 
@@ -102,7 +102,7 @@ min_version "1.4"
 - **Zero-Noise Git Diff:** 중첩 설정 블록 1단계 이동 시 TAUT **`2L / 32c`** vs. JSON(pretty) `16L / 269c`, YAML `13L / 182c`, TOON `11L / 172c`, XML(pretty) `14L / 303c`.
 - **파싱 성능 (동일 1,500행, 워밍업 중앙값):** **TAUT `0.67 ms` (`73.4 MB/s`)** — 순수 JS/TS 파서 비교군 1위 (TOON `1.01 ms`, `smol-toml` `2.12 ms`, `js-yaml` `4.39 ms`, `fast-xml-parser` `10.45 ms`), `$hash` 사전 압축 워크로드 `0.58 ms` 파싱 / `0.72 ms` 직렬화, 200,000행(~10 MB)도 **`109.04 ms` (`67.3 MB/s`)**로 완벽한 $O(N)$ 선형 확장(스트리밍 힙 증가 `11.40 MB`, `--expose-gc`).
 - **무손실성 매트릭스:** **9/9 전항목 PASS** (`null` vs. `~`, 노르웨이 문제, 예약어 문자열, `"0123"`, `-0`, 유니코드/이모지, 6단계 중첩, `__proto__` 안전성, 키 순서 정규화 결정론성) + 전체 10종 데이터셋 100% 무손실 왕복 검증 완료.
-- **Constrained Decoding 문법(`spec/taut.gbnf`) 검증:** 정적 오류 0건, 좌재귀 0건, 모호성 0건으로 Canonical roundtrip **25/25**, 정규화 valid **38/38**, Layer 2 **4/4**, 엣지 케이스 **11/11**, 합성 데이터셋 **8/8** 전량 통과(`verify:gbnf`) + Opt-in LLM 읽기·쓰기 벤치마크(`bench:llm`) 탑재.
+- **Constrained Decoding & 실전 LLM 검증 (축 6-B):** `spec/taut.gbnf`(33개 규칙, 2,387 B)가 원조 **`llama.cpp` (`b12977`)** C++ 파서 컴파일·토큰 마스킹(`63.4 t/s`) 및 오프라인 Earley CFG 검증(모호성 0)을 통과했습니다. `gemini-3.5-flash-lite` 실측(`bench:llm`)에서는 자유 생성 **구문 100% · 의미 일치 100%**(TOON 50%)를 달성하며 JSON(min) 대비 **출력 토큰 -31.4% · 지연 시간 -21.5%**, 읽기 입력 토큰 **-45.7%**(읽기 정확도 `83.3%` vs. JSON `91.7%`)를 기록했습니다.
 
 ## 빠른 시작
 
@@ -123,7 +123,7 @@ import {
   parseCore,
   recover,
   stringify,
-} from "@taut/core";
+} from "@taut-format/core";
 
 const taut = stringify({
   users: [
@@ -149,7 +149,7 @@ const patched = applyPatch(
 ## 저장소 구조
 
 - `spec/` — 공식 EBNF(`grammar.ebnf`), 제약 디코딩(`taut.gbnf`), 엣지 케이스(`EDGE_CASES.md`), 언어 중립적 Conformance 스위트(`spec/conformance/`, 5개 카테고리 105개 벡터)
-- `packages/core/` — 런타임 의존성 0개 `@taut/core` v1.0 파서, Canonical 직렬화기, 스트리밍 복구 엔진, 증분 패치 병합기
+- `packages/core/` — 런타임 의존성 0개 `@taut-format/core` v1.0 파서, Canonical 직렬화기, 스트리밍 복구 엔진, 증분 패치 병합기
 - `apps/playground/` — 3단 정적 웹 플레이그라운드(`JSON` · `TAUT v1.0 Canonical` · `Interactive View` + `@.` 절단 복구 시뮬레이터)
 - `benchmarks/` — 4개 그룹 × 6대 축 재현형 벤치마크 스위트 및 `RESULTS.md`
 - `docs/adr/` — 영문 설계 결정 기록(`ADR-0001`–`ADR-0006`)
