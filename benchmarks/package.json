@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "bench": "node --expose-gc --import tsx src/run.ts",
+    "verify:gbnf": "node --import tsx src/verify_gbnf.ts",
+    "bench:llm": "node --import tsx src/axis_llm.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "tsc -p tsconfig.json --noEmit",
-    "test": "node -e \"console.log('@taut/benchmarks: run pnpm --filter @taut/benchmarks bench')\""
+    "test": "node --import tsx src/verify_gbnf.ts"
   },
   "dependencies": {
     "@taut/core": "workspace:*",
