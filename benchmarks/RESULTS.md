@@ -103,12 +103,12 @@ Executed via `pnpm --filter @taut-format/benchmarks bench:llm -- --trials=5` (`n
 
 | Format | Read Accuracy (95% CI) | Read Data Tokens | Read Avg Latency | Write Syntax Valid | Write Semantic Match | Write Output Tokens | Write Avg Latency |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **TAUT v1.0** | 85.0% (51/60) [73.9%, 91.9%] | **1,293** (-46.7%) | 934 ms | 85.0% (17/20) | 85.0% (17/20) | **201** (-31.4%) | **933 ms** |
-| JSON (min) | 93.3% (56/60) [84.1%, 97.4%] | 2,427 | 896 ms | 100.0% (20/20) | 100.0% (20/20) | 293 | 1,020 ms |
-| TOON | 98.3% (59/60) [91.1%, 99.7%] | 2,103 (-13.3%) | 917 ms | 95.0% (19/20) | 45.0% (9/20) | 236 (-19.5%) | 1,077 ms |
-| YAML | 98.3% (59/60) [91.1%, 99.7%] | 2,922 (+20.4%) | 958 ms | 100.0% (20/20) | 95.0% (19/20) | 380 (+29.7%) | 1,075 ms |
+| **TAUT v1.1** | 81.7% (49/60) [70.1%, 89.4%] | **1,293** (-46.7%) | 868 ms | **100.0% (20/20)** | **100.0% (20/20)** | **201** (-31.4%) | 916 ms |
+| JSON (min) | 91.7% (55/60) [81.9%, 96.4%] | 2,427 | 814 ms | 100.0% (20/20) | 100.0% (20/20) | 293 | 866 ms |
+| TOON | 100.0% (60/60) [94.0%, 100.0%] | 2,103 (-13.3%) | 923 ms | 100.0% (20/20) | 50.0% (10/20) | 238 (-18.8%) | 864 ms |
+| YAML | 96.7% (58/60) [88.6%, 99.1%] | 2,922 (+20.4%) | 795 ms | 100.0% (20/20) | 100.0% (20/20) | 378 (+29.0%) | 846 ms |
 
-> **Diagnostics:** TAUT achieved **45/45 (100%)** across uniform tables, deep nested objects, and `$hash` reverse-lookup questions (`read_uniform`, `read_nested`, `read_sparse/q2`, `read_logs/q1–q2`). The 9 read misses occurred on `read_sparse/q1` (4× returning `"ABSENT"` instead of `null`), `read_sparse/q3` (3×; JSON min also missed 4/5), and `read_logs/q3` (2×). All 3 TAUT write errors were unquoted digit-leading strings (`"1.0.0"`, `"0.0.0.0"`) in `write_nested`, subsequently clarified in `axis_llm.ts`'s `writeGuide`.
+> **Diagnostics:** TAUT achieved **100.0% syntax validity & 100.0% semantic fidelity (20/20)** on free-form generation (vs. TOON 50.0% semantic) with **-31.4% fewer output tokens** than minified JSON. On Read comprehension, TAUT scored **15/15 (100%)** on uniform tables, **15/15 (100%)** on deep nested config, and **14/15 (93.3%)** on sparse `~` vs. `null` tables (beating minified JSON's 10/15, with 5/5 on `read_sparse/q1`). All remaining 10 misses occurred on `read_logs` (`$hash`-dense 20-row table: 5× `q1` hash confusion, 5× `q3` row-max lookup on `flash-lite`).
 
 ## Methodology Notes
 
