@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.0)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.0` Specification (ADR 0001–0006, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.0.1`), Language-Agnostic Conformance Suite (**105 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.0.1`) are live.
+> **Status:** `v1.0` Specification (ADR 0001–0006, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.0.2`), Language-Agnostic Conformance Suite (**105 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.0.2`) are live.
 
 ## Why TAUT?
 

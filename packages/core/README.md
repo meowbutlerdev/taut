@@ -46,7 +46,7 @@ const patched = applyPatch(
 ## Key Properties
 
 - **Zero runtime dependencies**, strict TypeScript ESM (`Node >= 20`, browsers, Cloudflare Workers, Deno, Bun)
-- **Linear O(N) single-pass LL(1) parser** (`67–76 MB/s` in pure JS/TS, verified up to 10 MB streaming)
+- **Linear O(N) single-pass LL(1) parser** (`80–92 MB/s` in pure JS/TS, verified up to 10 MB streaming)
 - **105 language-agnostic conformance vectors** + 3,000-case randomized JSON round-trip fuzzing
 - **Verified `llama.cpp` GBNF grammar** (`spec/taut.gbnf`)
 
