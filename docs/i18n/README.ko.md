@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.0)**는 LLM 에이전트, 제약 디코딩(Constrained Decoding), 스트리밍 파이프라인, 그리고 **Zero-Noise Git Diff**를 위해 처음부터 설계된 **AI-네이티브** 데이터 직렬화 포맷입니다. **JSON 1:1 100% 무손실 왕복 변환**을 보장하며, 사람을 위한 인터랙티브 뷰어·편집 경험을 함께 제공합니다.
 
-> **현재 상태:** `v1.0` 공식 명세(ADR 0001–0006, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.0.0`), 언어 중립적 Conformance 스위트(**105개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut/playground@1.0.0`)가 공개되었습니다.
+> **현재 상태:** `v1.0` 공식 명세(ADR 0001–0006, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.0.1`), 언어 중립적 Conformance 스위트(**105개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut/playground@1.0.0`)가 공개되었습니다.
 
 ## 왜 TAUT인가?
 
@@ -24,7 +24,7 @@ AI 에이전트 시대에는 **데이터의 작성 주체가 LLM이고, 사람�
 ### 3대 필수 기반
 
 - **JSON 1:1 무손실 왕복 변환 (Layer 1 Core):** 순수 JSON 6타입(`null`, `boolean`, `number`, `string`, `array`, `object`), `~`(키 부재) vs. `null` 엄격 구분, 노르웨이 문제 원천 차단(`"NO"`, `"yes"`, `"0123"`, `"true"` 무손실 왕복).
-- **Constrained Decoding 네이티브:** 들여쓰기에 의존하지 않는 순수 CFG로, `llama.cpp` · `xgrammar` · `Outlines`에 즉시 적용 가능한 33개 규칙 [`spec/taut.gbnf`](../../spec/taut.gbnf)(2,491바이트, 748 `o200k_base` 토큰) 제공.
+- **Constrained Decoding 네이티브:** 들여쓰기에 의존하지 않는 순수 CFG로, `llama.cpp` · `xgrammar` · `Outlines`에 즉시 적용 가능한 33개 규칙 [`spec/taut.gbnf`](../../spec/taut.gbnf)(2,387바이트) 제공.
 - **선형 $O(N)$ 단일 패스 고속 파싱:** 역추적 없는 1바이트 LL(1) 줄·값 분기(무의존성 순수 TypeScript 기준 **67–76 MB/s** — TOON, `smol-toml`, `js-yaml`, `fast-xml-parser`보다 빠름).
 
 ## 문법 미리보기 (TAUT v1.0)

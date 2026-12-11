@@ -25,5 +25,5 @@ Paste minimal .taut or JSON input here
 
 ## Environment
 
-- Package & version: (e.g. `@taut/core@1.0.0`)
+- Package & version: (e.g. `@taut-format/core@1.0.1`)
 - Runtime: (e.g. Node.js 22, Chrome, Bun)
