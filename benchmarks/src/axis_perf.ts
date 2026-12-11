@@ -1,5 +1,5 @@
 import { performance } from "node:perf_hooks";
-import { parseCore, stringify as tautStringify, TautStreamParser, type JsonObject } from "@taut/core";
+import { parseCore, stringify as tautStringify, TautStreamParser, type JsonObject } from "@taut-format/core";
 import { decode as toonDecode, encode as toonEncode } from "@toon-format/toon";
 import yaml from "js-yaml";
 import * as TOML from "smol-toml";

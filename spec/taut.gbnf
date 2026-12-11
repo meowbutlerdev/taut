@@ -38,13 +38,7 @@ kv-line       ::= (key " " (inline-value "\n" | multiline)) | ("~" key "\n")
 multiline     ::= "|\n" ("|" [^\r\n]* "\n")+
 
 # Inline Values (1-byte LL(1) dispatch)
-inline-value  ::= quoted-string
-                | number
-                | inline-array
-                | inline-object
-                | alias-ref
-                | blob-ref
-                | bare-value
+inline-value  ::= quoted-string | number | inline-array | inline-object | alias-ref | blob-ref | bare-value
 
 inline-array  ::= "[]" | "[" inline-value (" " inline-value)* "]"
 inline-object ::= "{}" | "{" inline-kv (" " inline-kv)* "}"
@@ -60,7 +54,4 @@ bare-value    ::= [A-Za-z_][A-Za-z0-9_.\-/:]*
 number        ::= "-"? int ("." [0-9]+)? ([eE] [+-]? [0-9]+)?
 int           ::= "0" | [1-9][0-9]*
 
-quoted-string ::= "\"" (
-    [^"\\\x00-\x1F]
-  | "\\" (["\\/bfnrt] | "u" [0-9a-fA-F]{4})
-)* "\""
+quoted-string ::= "\"" ([^"\\\x00-\x1F] | "\\" (["\\/bfnrt] | "u" [0-9a-fA-F]{4}))* "\""

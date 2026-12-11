@@ -1,4 +1,4 @@
-import { stringify as tautStringify, type JsonValue } from "@taut/core";
+import { stringify as tautStringify, type JsonValue } from "@taut-format/core";
 import { encode as toonEncode } from "@toon-format/toon";
 import yaml from "js-yaml";
 import * as TOML from "smol-toml";

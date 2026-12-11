@@ -22,7 +22,7 @@ Full third-party copyright notices, modification statements, and license texts a
 
 ```bash
 pnpm install
-pnpm --filter @taut/core build
+pnpm --filter @taut-format/core build
 pnpm --filter @taut/benchmarks bench              # Offline 6-axis suite -> regenerates RESULTS.md
 pnpm --filter @taut/benchmarks verify:gbnf        # Static + Earley CFG verification of spec/taut.gbnf
 pnpm --filter @taut/benchmarks bench:llm -- --dry-run  # Offline self-test for LLM Read/Write harness

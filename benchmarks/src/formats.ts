@@ -1,4 +1,4 @@
-import { parseCore, stringify as tautStringify, type JsonObject, type JsonValue } from "@taut/core";
+import { parseCore, stringify as tautStringify, type JsonObject, type JsonValue } from "@taut-format/core";
 import { decode as toonDecode, encode as toonEncode } from "@toon-format/toon";
 import { XMLBuilder, XMLParser } from "fast-xml-parser";
 import yaml from "js-yaml";

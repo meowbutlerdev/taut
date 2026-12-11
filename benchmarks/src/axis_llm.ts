@@ -20,7 +20,7 @@
  */
 
 import { writeFileSync } from "node:fs";
-import { parseCore, stringify as tautStringify, type JsonObject, type JsonValue } from "@taut/core";
+import { parseCore, stringify as tautStringify, type JsonObject, type JsonValue } from "@taut-format/core";
 import { decode as toonDecode, encode as toonEncode } from "@toon-format/toon";
 import { encode as encodeO200k } from "gpt-tokenizer/encoding/o200k_base";
 import yaml from "js-yaml";
@@ -269,7 +269,7 @@ interface LlmCallResult {
 }
 
 const DEFAULT_MODELS: Record<Provider, string> = {
-  gemini: "gemini-2.5-flash",
+  gemini: "gemini-3.5-flash-lite",
   openai: "gpt-4o-mini",
   anthropic: "claude-3-5-haiku-latest",
 };
@@ -290,6 +290,18 @@ function detectProvider(explicit?: string): { provider: Provider; apiKey: string
   return null;
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function parseRetryDelayMs(errText: string, attempt: number): number {
+  const secMatch = /retry in ([0-9]+(?:\.[0-9]+)?)s/i.exec(errText) ?? /"retryDelay":\s*"([0-9]+)s"/i.exec(errText);
+  if (secMatch) {
+    return Math.ceil(Number.parseFloat(secMatch[1]!) * 1000) + 2000;
+  }
+  return Math.min(60000, 5000 * attempt);
+}
+
 async function callLlm(
   provider: Provider,
   apiKey: string,
@@ -297,90 +309,115 @@ async function callLlm(
   systemPrompt: string,
   userPrompt: string,
 ): Promise<LlmCallResult> {
-  const t0 = performance.now();
+  const maxRetries = 5;
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    const t0 = performance.now();
 
-  if (provider === "gemini") {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 2048 },
-      }),
-    });
-    if (!res.ok) throw new Error(`Gemini API ${res.status}: ${await res.text()}`);
-    const json = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
-    };
-    const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-    return {
-      text,
-      latencyMs: performance.now() - t0,
-      inputTokensApi: json.usageMetadata?.promptTokenCount,
-      outputTokensApi: json.usageMetadata?.candidatesTokenCount,
-    };
-  }
+    if (provider === "gemini") {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 2048 },
+        }),
+      });
+      if (res.status === 429 && attempt < maxRetries) {
+        const errBody = await res.text();
+        const waitMs = parseRetryDelayMs(errBody, attempt);
+        console.log(`  [429 rate-limit] waiting ${(waitMs / 1000).toFixed(1)}s before retry ${attempt}/${maxRetries - 1}...`);
+        await sleep(waitMs);
+        continue;
+      }
+      if (!res.ok) throw new Error(`Gemini API ${res.status}: ${await res.text()}`);
+      const json = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+      };
+      const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+      return {
+        text,
+        latencyMs: performance.now() - t0,
+        inputTokensApi: json.usageMetadata?.promptTokenCount,
+        outputTokensApi: json.usageMetadata?.candidatesTokenCount,
+      };
+    }
 
-  if (provider === "openai") {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    if (provider === "openai") {
+      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0,
+          max_tokens: 2048,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt },
+          ],
+        }),
+      });
+      if (res.status === 429 && attempt < maxRetries) {
+        const errBody = await res.text();
+        const waitMs = parseRetryDelayMs(errBody, attempt);
+        console.log(`  [429 rate-limit] waiting ${(waitMs / 1000).toFixed(1)}s before retry ${attempt}/${maxRetries - 1}...`);
+        await sleep(waitMs);
+        continue;
+      }
+      if (!res.ok) throw new Error(`OpenAI API ${res.status}: ${await res.text()}`);
+      const json = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
+      };
+      return {
+        text: json.choices?.[0]?.message?.content ?? "",
+        latencyMs: performance.now() - t0,
+        inputTokensApi: json.usage?.prompt_tokens,
+        outputTokensApi: json.usage?.completion_tokens,
+      };
+    }
+
+    // Anthropic
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
         model,
-        temperature: 0,
         max_tokens: 2048,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
+        temperature: 0,
+        system: systemPrompt,
+        messages: [{ role: "user", content: userPrompt }],
       }),
     });
-    if (!res.ok) throw new Error(`OpenAI API ${res.status}: ${await res.text()}`);
+    if (res.status === 429 && attempt < maxRetries) {
+      const errBody = await res.text();
+      const waitMs = parseRetryDelayMs(errBody, attempt);
+      console.log(`  [429 rate-limit] waiting ${(waitMs / 1000).toFixed(1)}s before retry ${attempt}/${maxRetries - 1}...`);
+      await sleep(waitMs);
+      continue;
+    }
+    if (!res.ok) throw new Error(`Anthropic API ${res.status}: ${await res.text()}`);
     const json = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-      usage?: { prompt_tokens?: number; completion_tokens?: number };
+      content?: Array<{ text?: string }>;
+      usage?: { input_tokens?: number; output_tokens?: number };
     };
     return {
-      text: json.choices?.[0]?.message?.content ?? "",
+      text: json.content?.map((c) => c.text ?? "").join("") ?? "",
       latencyMs: performance.now() - t0,
-      inputTokensApi: json.usage?.prompt_tokens,
-      outputTokensApi: json.usage?.completion_tokens,
+      inputTokensApi: json.usage?.input_tokens,
+      outputTokensApi: json.usage?.output_tokens,
     };
   }
-
-  // Anthropic
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 2048,
-      temperature: 0,
-      system: systemPrompt,
-      messages: [{ role: "user", content: userPrompt }],
-    }),
-  });
-  if (!res.ok) throw new Error(`Anthropic API ${res.status}: ${await res.text()}`);
-  const json = (await res.json()) as {
-    content?: Array<{ text?: string }>;
-    usage?: { input_tokens?: number; output_tokens?: number };
-  };
-  return {
-    text: json.content?.map((c) => c.text ?? "").join("") ?? "",
-    latencyMs: performance.now() - t0,
-    inputTokensApi: json.usage?.input_tokens,
-    outputTokensApi: json.usage?.output_tokens,
-  };
+  throw new Error(`Exceeded ${maxRetries} retries due to rate limiting`);
 }
 
 function stripCodeFences(raw: string): string {
