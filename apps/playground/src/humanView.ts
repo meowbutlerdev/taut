@@ -1,4 +1,4 @@
-import type { JsonObject, JsonPrimitive, JsonValue } from "@taut/core";
+import type { JsonObject, JsonPrimitive, JsonValue } from "@taut-format/core";
 
 const OMIT_MARKER = Symbol("OMIT");
 

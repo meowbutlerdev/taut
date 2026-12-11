@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseCore, stringify as tautStringify, type JsonObject, type JsonValue } from "@taut/core";
+import { parseCore, stringify as tautStringify, type JsonObject, type JsonValue } from "@taut-format/core";
 import { decode as toonDecode, encode as toonEncode } from "@toon-format/toon";
 import { encode as encodeO200k } from "gpt-tokenizer/encoding/o200k_base";
 import yaml from "js-yaml";

@@ -1,4 +1,4 @@
-import { recover, stringify as tautStringify, TautStreamParser, type JsonObject } from "@taut/core";
+import { recover, stringify as tautStringify, TautStreamParser, type JsonObject } from "@taut-format/core";
 import { decode as toonDecode, encode as toonEncode } from "@toon-format/toon";
 import yaml from "js-yaml";
 
