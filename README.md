@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.0)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.0` Specification (ADR 0001–0006, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.0.0`), Language-Agnostic Conformance Suite (**105 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut/playground@1.0.0`) are live.
+> **Status:** `v1.0` Specification (ADR 0001–0006, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.0.1`), Language-Agnostic Conformance Suite (**105 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut/playground@1.0.0`) are live.
 
 ## Why TAUT?
 
@@ -24,7 +24,7 @@ In the age of AI agents, **LLMs write most structured data while humans review d
 ### Three Non-Negotiable Foundations
 
 - **Lossless JSON 1:1 Round-Trip (Layer 1 Core):** Pure JSON 6-type model (`null`, `boolean`, `number`, `string`, `array`, `object`), strict `~` (absent key) vs. `null` distinction, zero Norway-problem coercion (`"NO"`, `"yes"`, `"0123"`, `"true"` round-trip losslessly).
-- **Constrained Decoding Native:** Pure indentation-free CFG with an official 33-rule [`spec/taut.gbnf`](spec/taut.gbnf) (2,491 bytes, 748 `o200k_base` tokens) for `llama.cpp`, `xgrammar`, and `Outlines`.
+- **Constrained Decoding Native:** Pure indentation-free CFG with an official 33-rule [`spec/taut.gbnf`](spec/taut.gbnf) (2,387 bytes) for `llama.cpp`, `xgrammar`, and `Outlines`.
 - **Linear $O(N)$ Single-Pass Parsing:** 1-byte LL(1) line & value dispatch with zero backtracking (**67–76 MB/s** in pure zero-dependency TypeScript—faster than TOON, `smol-toml`, `js-yaml`, and `fast-xml-parser`).
 
 ## Syntax Preview (TAUT v1.0)
