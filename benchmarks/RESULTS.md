@@ -87,10 +87,27 @@
 | __proto__ own-property safety | **PASS** | PASS | PASS | PASS | FAIL | FAIL | FAIL |
 | Canonical determinism (key-order) | **PASS** | FAIL | FAIL | FAIL | FAIL | FAIL | FAIL |
 
-## 6. Constrained Decoding Grammar Footprint (`spec/taut.gbnf`)
+## 6. Constrained Decoding Grammar (`spec/taut.gbnf`) & Axis 6-B Verification
+
+### 6-A. Grammar Footprint
 
 - **Rules:** 33 pure CFG productions (0 indentation-sensitive rules)
 - **Size:** 2,491 bytes (67 lines, 748 `o200k_base` tokens)
+
+### 6-B. GBNF Static/Dynamic Verification & Opt-in LLM Harness
+
+Verified via `pnpm --filter @taut/benchmarks verify:gbnf` (llama.cpp-compatible GBNF parser + static CFG analyzer + Earley recognizer with ambiguity detection):
+
+- **Static CFG Checks:** `root` present, **0** undefined symbols, **0** unreachable rules, **0** left-recursive rules, **0** nullable loops (81 desugared CFG symbols).
+- **Dynamic Corpus Acceptance:**
+  - Canonical roundtrip conformance: **25/25 PASS** (0 ambiguous derivations)
+  - Canonicalized valid conformance: **38/38 PASS** (raw non-canonical inputs with CRLF/blank lines/missing trailing LF rejected by design in strict canonical GBNF: 35/38 raw)
+  - Layer 2 conformance (envelope, patch, blob): **4/4 PASS** (0 ambiguous derivations)
+  - Invalid conformance (lexical + syntax): **18/20 rejected** (remaining 2 are table column-count mismatches intentionally deferred from generic CFG to schema-compiled GBNF)
+  - Targeted edge-case probes & synthetic benchmark datasets: **11/11 probes PASS**, **8/8 synthetic datasets PASS** (0 ambiguous derivations)
+- **Opt-in Live LLM Read/Write Benchmark (`pnpm --filter @taut/benchmarks bench:llm`):**
+  - Supports `GEMINI_API_KEY`, `OPENAI_API_KEY`, and `ANTHROPIC_API_KEY` via native `fetch` (zero extra SDK dependencies; exits cleanly when no key is set).
+  - Offline `--dry-run` self-test (**4/4 formats PASS**): Read input data tokens (`o200k_base`) = TAUT **1,318** vs. TOON 2,103 (-37.3%) · JSON min 2,427 (-45.7%) · YAML 2,922 (-54.9%); Write ground-truth output tokens = TAUT **207** vs. TOON 281 · JSON min 293 · YAML 367.
 
 ## Methodology Notes
 

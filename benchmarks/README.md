@@ -23,7 +23,17 @@ Full third-party copyright notices, modification statements, and license texts a
 ```bash
 pnpm install
 pnpm --filter @taut/core build
-pnpm --filter @taut/benchmarks bench
+pnpm --filter @taut/benchmarks bench              # Offline 6-axis suite -> regenerates RESULTS.md
+pnpm --filter @taut/benchmarks verify:gbnf        # Static + Earley CFG verification of spec/taut.gbnf
+pnpm --filter @taut/benchmarks bench:llm -- --dry-run  # Offline self-test for LLM Read/Write harness
 ```
 
-Results are printed to stdout and written to [`RESULTS.md`](RESULTS.md).
+### Opt-in Live LLM Read/Write Benchmark (`Axis 6-B`)
+
+Compares `JSON (min)`, `YAML`, `TOON`, and `TAUT v1.0` on exact-match extraction accuracy (12 questions across 4 datasets) and free-form generation (syntax validity, semantic fidelity, output tokens, latency). Requires an API key via environment variable (`GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`):
+
+```bash
+GEMINI_API_KEY=... pnpm --filter @taut/benchmarks bench:llm -- --trials=3
+```
+
+Results are printed to stdout and written to [`RESULTS.md`](RESULTS.md) (or `--out=<path>` for `bench:llm`).
