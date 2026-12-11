@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.0)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.0` Specification (ADR 0001–0006, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.0.1`), Language-Agnostic Conformance Suite (**105 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut/playground@1.0.0`) are live.
+> **Status:** `v1.0` Specification (ADR 0001–0006, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.0.1`), Language-Agnostic Conformance Suite (**105 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.0.1`) are live.
 
 ## Why TAUT?
 
@@ -109,10 +109,10 @@ Measured in [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md) *(Node v26.13.1, da
 ```bash
 pnpm install
 pnpm build && pnpm test                              # Build packages + 105 conformance vectors + GBNF check + 3,000-case fuzzing
-pnpm --filter @taut/benchmarks bench                 # Reproduce all offline benchmark axes & regenerate RESULTS.md
-pnpm --filter @taut/benchmarks verify:gbnf           # Static + Earley CFG verification of spec/taut.gbnf
-pnpm --filter @taut/benchmarks bench:llm -- --dry-run  # Opt-in LLM Read/Write harness (set GEMINI/OPENAI/ANTHROPIC key for live runs)
-pnpm --filter @taut/playground dev                   # Launch 3-pane Web Playground with live 4-format byte/token comparison
+pnpm --filter @taut-format/benchmarks bench                 # Reproduce all offline benchmark axes & regenerate RESULTS.md
+pnpm --filter @taut-format/benchmarks verify:gbnf           # Static + Earley CFG verification of spec/taut.gbnf
+pnpm --filter @taut-format/benchmarks bench:llm -- --dry-run  # Opt-in LLM Read/Write harness (set GEMINI/OPENAI/ANTHROPIC key for live runs)
+pnpm --filter @taut-format/playground dev                   # Launch 3-pane Web Playground with live 4-format byte/token comparison
 ```
 
 ```ts

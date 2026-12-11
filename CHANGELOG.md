@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **TAUT** (Specification, `@taut-format/core`, and `@taut/playground`) will be documented in this file.
+All notable changes to **TAUT** (Specification, `@taut-format/core`, and `@taut-format/playground`) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
@@ -8,8 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - **Axis 6-B Constrained Decoding & LLM Verification (`benchmarks/`):**
-  - Added static + Earley CFG grammar verifier (`pnpm --filter @taut/benchmarks verify:gbnf`) checking reachability, productivity, left-recursion, and ambiguity across `spec/taut.gbnf`.
-  - Added opt-in live LLM Read/Write benchmark harness (`pnpm --filter @taut/benchmarks bench:llm`, zero extra SDK dependencies) comparing JSON (min), YAML, TOON, and TAUT v1.0 across Gemini, OpenAI, and Anthropic, with live `gemini-3.5-flash-lite` measurements recorded in `benchmarks/RESULTS.md`.
+  - Added static + Earley CFG grammar verifier (`pnpm --filter @taut-format/benchmarks verify:gbnf`) checking reachability, productivity, left-recursion, and ambiguity across `spec/taut.gbnf`.
+  - Added opt-in live LLM Read/Write benchmark harness (`pnpm --filter @taut-format/benchmarks bench:llm`, zero extra SDK dependencies) comparing JSON (min), YAML, TOON, and TAUT v1.0 across Gemini, OpenAI, and Anthropic, with live `gemini-3.5-flash-lite` measurements recorded in `benchmarks/RESULTS.md`.
 - **Playground Multi-Format Live Comparison (`apps/playground/`):**
   - Added zero-dependency YAML 1.2 & TOON serializers and an `o200k_base`-calibrated BPE token estimator (`src/compare.ts`) comparing **TAUT v1.0, JSON (min), TOON, and YAML** bytes and tokens in real time (`14.00 kB` gzipped JS).
   - Polished typography, spacing, and responsive comparison cards while preserving fixed-height panes and truncation recovery lab layout.
@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Published `@taut-format/core@1.0.1` to npm with `packages/core/README.md`, `packages/core/LICENSE`, `files`, `keywords`, and `publishConfig.access = "public"`.
 
 ### Changed
-- Renamed workspace core package from `@taut/core` to `@taut-format/core` across all packages, benchmarks, playground, and documentation.
+- Unified workspace package scope and lockstep version (`1.0.1`) under `@taut-format/*` (`@taut-format/core`, `@taut-format/playground`, `@taut-format/benchmarks`) across all packages and documentation.
 - Reordered `.github/workflows/ci.yml` to run `pnpm build` before `pnpm typecheck` and removed duplicate `pnpm` version specification in `pnpm/action-setup@v4`.
 
 ### Fixed

@@ -6,7 +6,7 @@ Security issues relevant to **TAUT** include, but are not limited to:
 
 - **Parser Denial of Service (ReDoS, Infinite Loops, Unbounded Memory Growth, or Stack Overflow)** triggered by crafted `.taut` documents or streaming chunks.
 - **Prototype Pollution** during object or tabular row reconstruction (e.g., crafted `__proto__`, `constructor`, or `prototype` keys).
-- **Cross-Site Scripting (XSS)** or unsafe client-side handling in `@taut/playground`.
+- **Cross-Site Scripting (XSS)** or unsafe client-side handling in `@taut-format/playground`.
 
 ## Reporting a Vulnerability
 
