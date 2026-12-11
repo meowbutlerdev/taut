@@ -1,10 +1,13 @@
 {
   "name": "@taut-format/core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-dependency 1-byte LL(1) parser, canonical serializer, streaming truncation recovery engine, and incremental patch applier for TAUT v1.0",
   "license": "MIT",
   "type": "module",
-  "repository": "github:meowbutlerdev/taut",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meowbutlerdev/taut.git"
+  },
   "keywords": [
     "taut",
     "llm",
