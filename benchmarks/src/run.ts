@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { runAxisDiff } from "./axis_diff.js";
 import { runAxisFidelity } from "./axis_fidelity.js";
 import { runAxisPerf } from "./axis_perf.js";
-import { runAxisTokens, type TokenTotals } from "./axis_tokens.js";
+import { loadOptionalTokenizers, runAxisTokens, type TokenTotals } from "./axis_tokens.js";
 import { runAxisTruncation } from "./axis_truncation.js";
 import { getBenchmarkDatasets } from "./datasets.js";
 
@@ -25,7 +25,7 @@ function fmtInt(n: number): string {
 function formatTotalRow(
   label: string,
   totals: Record<string, TokenTotals>,
-  field: keyof TokenTotals,
+  field: "o200k" | "cl100k" | "bytes",
 ): string {
   const t = totals["taut"]![field];
   const cell = (id: string): string => {
@@ -35,15 +35,29 @@ function formatTotalRow(
   return `| **${label}** | **${fmtInt(t)}** | ${cell("json_min")} | ${cell("json_pretty")} | ${cell("toon")} | ${cell("yaml")} | N/A | N/A | ${cell("xml")} | N/A | N/A |`;
 }
 
-function main(): void {
+function formatExtraTotalRow(
+  label: string,
+  totals: Record<string, TokenTotals>,
+  extraId: string,
+): string {
+  const t = totals["taut"]!.extra[extraId] ?? 0;
+  const cell = (id: string): string => {
+    const v = totals[id]!.extra[extraId] ?? 0;
+    return `${fmtInt(v)} (${pctDelta(t, v)})`;
+  };
+  return `| **${label}** | **${fmtInt(t)}** | ${cell("json_min")} | ${cell("json_pretty")} | ${cell("toon")} | ${cell("yaml")} | N/A | N/A | ${cell("xml")} | N/A | N/A |`;
+}
+
+async function main(): Promise<void> {
   const datasets = getBenchmarkDatasets();
   const dsCount = datasets.length;
   const syntheticCount = datasets.filter((d) => d.category === "synthetic").length;
   const realWorldCount = datasets.filter((d) => d.category === "real-world").length;
   const cpuModel = cpus()[0]?.model.trim() ?? "unknown";
+  const extraTokenizers = await loadOptionalTokenizers();
 
   console.log("Running Axis 1: Token & Size Efficiency...");
-  const tokens = runAxisTokens(datasets);
+  const tokens = runAxisTokens(datasets, extraTokenizers);
 
   console.log("Running Axis 2: Streaming & Truncation Recovery...");
   const truncation = runAxisTruncation();
@@ -62,7 +76,12 @@ function main(): void {
   md.push("");
   md.push(`- **Generated:** ${new Date().toISOString().slice(0, 10)}`);
   md.push(`- **Runtime:** Node ${process.version} (${process.platform} ${process.arch}, ${cpuModel})`);
-  md.push("- **Tokenizers:** `o200k_base` (GPT-4o / o1 / o3) & `cl100k_base` (GPT-4) via `gpt-tokenizer`");
+  const tokHeader = [
+    "`o200k_base` (GPT-4o / o1 / o3)",
+    "`cl100k_base` (GPT-4)",
+    ...extraTokenizers.map((et) => et.label),
+  ].join(", ");
+  md.push(`- **Tokenizers:** ${tokHeader}`);
   md.push(`- **Datasets:** ${dsCount} total (${syntheticCount} synthetic + ${realWorldCount} real-world open-source fixtures)`);
   md.push("- **Headline Comparison:** `TAUT v1.0` vs. `JSON (min / pretty)`, `TOON`, `JSONL`, `YAML`, `TOML`, `XML (min)`, `CSV/TSV (Flat Lower Bound)`");
   md.push("");
@@ -85,6 +104,9 @@ function main(): void {
   md.push(formatTotalRow(`Real-World ${realWorldCount} Fixtures Subtotal (\`o200k_base\`)`, tokens.totalsRealWorld, "o200k"));
   md.push(formatTotalRow(`All ${dsCount} Datasets Total (\`o200k_base\`)`, tokens.totalsUniversal, "o200k"));
   md.push(formatTotalRow(`All ${dsCount} Datasets Total (\`cl100k_base\`)`, tokens.totalsUniversal, "cl100k"));
+  for (const et of extraTokenizers) {
+    md.push(formatExtraTotalRow(`All ${dsCount} Datasets Total (${et.label})`, tokens.totalsUniversal, et.id));
+  }
   md.push(formatTotalRow(`All ${dsCount} Datasets Total (UTF-8 Bytes)`, tokens.totalsUniversal, "bytes"));
 
   const fTaut = tokens.totalsFlat["taut"]!;
@@ -179,7 +201,9 @@ function main(): void {
   // Methodology notes
   md.push("## Methodology Notes");
   md.push("");
-  md.push("- **Real-World Fixtures:** Datasets 9 and 10 are unmodified/sliced open-source JSON payloads (`SchemaStore/schemastore` `dependabot-2.0.json`, Apache-2.0; `simdjson/simdjson` `twitter.json` first 10 statuses + `search_metadata`, Apache-2.0/MIT) bundled in `fixtures/` for offline reproducibility. Every dataset is verified for lossless `parseCore(stringify(v))` roundtrip during Axis 1.");
+  md.push(
+    `- **Real-World Fixtures:** Datasets 9–${dsCount} are unmodified/sliced open-source JSON payloads bundled in \`fixtures/\` for offline reproducibility (see \`fixtures/THIRD_PARTY_NOTICES.md\` for exact provenance, licenses, and slice modifications). Every dataset is verified for lossless \`parseCore(stringify(v))\` roundtrip during Axis 1.`,
+  );
   md.push("- **XML Fairness:** Axis 1 (Token/Byte Efficiency) and Axis 4 (Performance) use minified XML (`format: false`); Axis 3 (Git Diff) uses pretty-printed XML (`format: true`) so XML is evaluated in its strongest form on every axis.");
   md.push("- **Performance Metrics:** Axis 4-1 uses equal JIT warmup (5 iterations) and median latency (`>= 15` samples and `>= 150 ms` per format) on the same 1,500-row logical dataset. `ms/op` measures end-to-end wall-clock speed for the same data; `MB/s` measures raw wire-byte throughput on each format's own payload size (`Payload (KB)`).");
   md.push("- **TTFR (Axis 2):** Both TAUT (`TautStreamParser`) and JSONL are fed through an identical 4 KB chunked loop with 5 warmup runs and median over 50 iterations.");
@@ -199,4 +223,4 @@ function main(): void {
   );
 }
 
-main();
+await main();

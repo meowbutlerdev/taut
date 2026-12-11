@@ -4,6 +4,21 @@ All notable changes to **TAUT** (Specification, `@taut-format/core`, and `@taut-
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-11
+
+### Added
+- **Multi-Tokenizer & Expanded Real-World Benchmark Suite (`benchmarks/`):**
+  - Added optional non-OpenAI tokenizer evaluation (`llama3-tokenizer-js` for Meta Llama 3 128k BPE, `mistral-tokenizer-js` for SentencePiece BPE) alongside `o200k_base` and `cl100k_base` in `axis_tokens.ts`.
+  - Bundled 2 additional open-source real-world fixtures (`openapi-petstore3.json` from `swagger-api/swagger-petstore`, Apache-2.0; `simdjson-github-events-15.json` from `simdjson/simdjson-data`, Apache-2.0 / MIT) with full provenance and modification notices in `benchmarks/fixtures/THIRD_PARTY_NOTICES.md` (12 datasets total).
+  - Added multi-trial support (`--trials=N`) with Wilson 95% confidence intervals, symmetric format read guides, and digit-leading string quoting guidance in `axis_llm.ts`, recording 5-trial `gemini-3.5-flash-lite` results (`n=60` read / `n=20` write) in `benchmarks/RESULTS.md`.
+
+### Changed
+- **100% `%v 1`-Compatible Canonical Serializer Optimization (`packages/core/`, `docs/adr/0004`):**
+  - Enabled inline object emission (`key {k1 v1 k2 v2}`) for compact flat child objects (1–4 primitive keys, `childPath.length >= 16`, without duplicating parent headers), eliminating redundant deep `@path` header repetition.
+  - Tuned `$hash` string-interning break-even threshold to `(bytes - 14) * freq > bytes + 18` to better reflect BPE token savings.
+  - Improved real-world token efficiency on `SchemaStore` (`+3.7%` → `-3.2%` vs. JSON min) and `simdjson` Twitter (`-6.3%` → `-8.1%`), and synthetic 8-dataset savings (`-43.5%` → `-44.7%`), with zero Git Diff regression and 109/109 tests passing.
+- Synchronized `benchmarks/RESULTS.md`, `README.md`, `docs/i18n/README.ko.md`, and `packages/core/README.md` to 12-dataset / 3-tokenizer-family / 5-trial LLM results and lockstep version `1.0.2`.
+
 ## [1.0.1] - 2026-12-11
 
 ### Added

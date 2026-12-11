@@ -160,7 +160,9 @@ function selectInternedStrings(v: JsonValue): {
   for (const [s, freq] of counts.entries()) {
     if (freq < 2) continue;
     const bytes = utf8ByteLength(s);
-    if ((bytes - 6) * freq > bytes + 8) {
+    // Token-aware break-even: a 4-char Base36 $hash alias costs ~3-4 BPE tokens
+    // (~14 UTF-8 bytes of normal text), avoiding token-negative interning on short strings.
+    if ((bytes - 14) * freq > bytes + 18) {
       candidates.push(s);
     }
   }
@@ -217,6 +219,16 @@ function emitTable(
   }
 }
 
+const MIN_INLINE_OBJECT_PATH_LEN = 16;
+
+function shouldInlineCompactObject(val: JsonObject, childPath: string): boolean {
+  return (
+    childPath.length >= MIN_INLINE_OBJECT_PATH_LEN &&
+    Object.keys(val).length > 0 &&
+    isCompactInlineValue(val)
+  );
+}
+
 function emitObjectBody(
   obj: JsonObject,
   pathPrefix: string,
@@ -226,15 +238,46 @@ function emitObjectBody(
   const keys = Object.keys(obj).sort(compareCodepoint);
   const directKeys: string[] = [];
   const sectionKeys: string[] = [];
+  const inlinableCompactKeys: string[] = [];
 
   for (const k of keys) {
     const val = obj[k]!;
+    const seg = formatKey(k);
+    const childPath = pathPrefix.length > 0 ? `${pathPrefix}.${seg}` : seg;
     if (isPlainObject(val) && Object.keys(val).length > 0) {
-      sectionKeys.push(k);
+      if (shouldInlineCompactObject(val, childPath)) {
+        inlinableCompactKeys.push(k);
+      } else {
+        sectionKeys.push(k);
+      }
     } else if (Array.isArray(val) && isObjectArray(val)) {
       sectionKeys.push(k);
     } else {
       directKeys.push(k);
+    }
+  }
+
+  // Only inline compact child objects when doing so actually eliminates a @header:
+  // if pathPrefix is non-empty, directKeys is empty, and there is only 1 inlinable child,
+  // collapsing into `@parent.child` avoids both a redundant `@parent` header and `{}` braces.
+  const canInlineChildren =
+    pathPrefix.length === 0 ||
+    directKeys.length > 0 ||
+    inlinableCompactKeys.length >= 2;
+
+  if (canInlineChildren) {
+    for (const k of inlinableCompactKeys) {
+      directKeys.push(k);
+    }
+    if (inlinableCompactKeys.length > 0) {
+      directKeys.sort(compareCodepoint);
+    }
+  } else {
+    for (const k of inlinableCompactKeys) {
+      sectionKeys.push(k);
+    }
+    if (inlinableCompactKeys.length > 0) {
+      sectionKeys.sort(compareCodepoint);
     }
   }
 
@@ -282,7 +325,12 @@ function emitCursorElement(
 
   for (const k of keys) {
     const val = elem[k]!;
-    if (isPlainObject(val) && Object.keys(val).length > 0) {
+    const childPath = `${cursorPath}.${formatKey(k)}`;
+    if (
+      isPlainObject(val) &&
+      Object.keys(val).length > 0 &&
+      !shouldInlineCompactObject(val, childPath)
+    ) {
       sectionKeys.push(k);
     } else if (Array.isArray(val) && isObjectArray(val)) {
       sectionKeys.push(k);

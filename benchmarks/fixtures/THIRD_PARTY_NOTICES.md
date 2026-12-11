@@ -1,6 +1,6 @@
 # Third-Party Notices (`benchmarks/fixtures/`)
 
-The JSON fixtures in this directory are redistributed from open-source projects solely for reproducible, offline benchmarking of TAUT. They are not bundled into `@taut/core` or `@taut/playground`.
+The JSON fixtures in this directory are redistributed from open-source projects solely for reproducible, offline benchmarking of TAUT. They are not bundled into `@taut-format/core` or `@taut-format/playground`.
 
 ## 1. `schemastore-dependabot.json`
 
@@ -11,10 +11,24 @@ The JSON fixtures in this directory are redistributed from open-source projects 
 
 ## 2. `simdjson-twitter-10.json`
 
-- **Source:** [`simdjson/simdjson`](https://github.com/simdjson/simdjson) — `jsonexamples/twitter.json`
+- **Source:** [`simdjson/simdjson-data`](https://github.com/simdjson/simdjson-data) — `jsonexamples/twitter.json`
 - **License:** Dual-licensed under Apache License 2.0 or MIT License (redistributed here under the MIT License; Apache-2.0 text also included below)
 - **Copyright:** Copyright (c) simdjson authors (Daniel Lemire, Geoff Langdale, John Keiser, et al.)
 - **Modifications:** Extracted a deterministic subset containing the first 10 entries of `statuses` and the original `search_metadata` object to keep repository fixture size compact.
+
+## 3. `openapi-petstore3.json`
+
+- **Source:** [`swagger-api/swagger-petstore`](https://github.com/swagger-api/swagger-petstore) — Swagger Petstore OpenAPI 3.0.4 JSON (`https://petstore3.swagger.io/api/v3/openapi.json`, v1.0.27)
+- **License:** Apache License 2.0
+- **Copyright:** Copyright Swagger / SmartBear Software Contributors
+- **Modifications:** None (unmodified copy)
+
+## 4. `simdjson-github-events-15.json`
+
+- **Source:** [`simdjson/simdjson-data`](https://github.com/simdjson/simdjson-data) — `jsonexamples/github_events.json`
+- **License:** Dual-licensed under Apache License 2.0 or MIT License (redistributed here under the MIT License; Apache-2.0 text also included below)
+- **Copyright:** Copyright (c) simdjson authors (Daniel Lemire, Geoff Langdale, John Keiser, et al.)
+- **Modifications:** Extracted a deterministic subset containing the first 15 event entries from the root array to keep repository fixture size compact.
 
 ---
 
