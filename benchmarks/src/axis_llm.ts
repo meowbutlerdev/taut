@@ -7,16 +7,16 @@
  *      output tokens, latency (ms), and categorized failure diagnostics.
  *
  * Strictly opt-in:
- *   - Runs only when invoked explicitly (`pnpm --filter @taut/benchmarks bench:llm`).
+ *   - Runs only when invoked explicitly (`pnpm --filter @taut-format/benchmarks bench:llm`).
  *   - Supports GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY via native fetch
  *     (zero extra SDK dependencies).
  *   - Exits cleanly (code 0) with setup instructions if no API key is configured.
  *   - Supports `--dry-run` to verify prompts, token budgets, and parsers offline.
  *
  * Usage:
- *   pnpm --filter @taut/benchmarks bench:llm -- --dry-run
- *   GEMINI_API_KEY=... pnpm --filter @taut/benchmarks bench:llm
- *   OPENAI_API_KEY=... pnpm --filter @taut/benchmarks bench:llm -- --provider=openai --model=gpt-4o-mini --trials=3
+ *   pnpm --filter @taut-format/benchmarks bench:llm -- --dry-run
+ *   GEMINI_API_KEY=... pnpm --filter @taut-format/benchmarks bench:llm
+ *   OPENAI_API_KEY=... pnpm --filter @taut-format/benchmarks bench:llm -- --provider=openai --model=gpt-4o-mini --trials=3
  */
 
 import { writeFileSync } from "node:fs";

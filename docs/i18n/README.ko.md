@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.0)**는 LLM 에이전트, 제약 디코딩(Constrained Decoding), 스트리밍 파이프라인, 그리고 **Zero-Noise Git Diff**를 위해 처음부터 설계된 **AI-네이티브** 데이터 직렬화 포맷입니다. **JSON 1:1 100% 무손실 왕복 변환**을 보장하며, 사람을 위한 인터랙티브 뷰어·편집 경험을 함께 제공합니다.
 
-> **현재 상태:** `v1.0` 공식 명세(ADR 0001–0006, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.0.1`), 언어 중립적 Conformance 스위트(**105개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut/playground@1.0.0`)가 공개되었습니다.
+> **현재 상태:** `v1.0` 공식 명세(ADR 0001–0006, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.0.1`), 언어 중립적 Conformance 스위트(**105개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.0.1`)가 공개되었습니다.
 
 ## 왜 TAUT인가?
 
@@ -109,10 +109,10 @@ min_version "1.4"
 ```bash
 pnpm install
 pnpm build && pnpm test                              # 패키지 빌드 + 105개 Conformance 벡터 + GBNF 검증 + 3,000건 퍼징
-pnpm --filter @taut/benchmarks bench                 # 오프라인 6대 축 벤치마크 재현 및 RESULTS.md 갱신
-pnpm --filter @taut/benchmarks verify:gbnf           # spec/taut.gbnf 정적 + Earley CFG 동적 검증
-pnpm --filter @taut/benchmarks bench:llm -- --dry-run  # Opt-in LLM 읽기·쓰기 벤치마크 (실측 시 API 키 설정)
-pnpm --filter @taut/playground dev                   # 4포맷 실시간 비교가 포함된 3단 인터랙티브 웹 플레이그라운드 실행
+pnpm --filter @taut-format/benchmarks bench                 # 오프라인 6대 축 벤치마크 재현 및 RESULTS.md 갱신
+pnpm --filter @taut-format/benchmarks verify:gbnf           # spec/taut.gbnf 정적 + Earley CFG 동적 검증
+pnpm --filter @taut-format/benchmarks bench:llm -- --dry-run  # Opt-in LLM 읽기·쓰기 벤치마크 (실측 시 API 키 설정)
+pnpm --filter @taut-format/playground dev                   # 4포맷 실시간 비교가 포함된 3단 인터랙티브 웹 플레이그라운드 실행
 ```
 
 ```ts

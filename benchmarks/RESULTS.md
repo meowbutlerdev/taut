@@ -98,10 +98,10 @@
 
 1. **Upstream `llama.cpp` Native C++ Cross-Check (`b12977-1579b0254`):**
    - Compiled `spec/taut.gbnf` directly via `llama-cli --grammar-file spec/taut.gbnf` with `Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M` — **0 grammar parse errors**, live token masking active (`63.4 t/s` on Apple M1).
-2. **Offline Static & Earley CFG Verifier (`pnpm --filter @taut/benchmarks verify:gbnf`):**
+2. **Offline Static & Earley CFG Verifier (`pnpm --filter @taut-format/benchmarks verify:gbnf`):**
    - **Static CFG Checks:** `root` present, **0** undefined symbols, **0** unreachable rules, **0** left-recursive rules, **0** nullable loops (81 desugared CFG symbols).
    - **Dynamic Corpus Acceptance:** Canonical roundtrip **25/25 PASS**, canonicalized valid **38/38 PASS**, Layer 2 **4/4 PASS**, targeted edge-case probes **11/11 PASS**, synthetic benchmark datasets **8/8 PASS** (**0 ambiguous derivations**); invalid lexical/syntax **18/20 rejected** (remaining 2 are table column-count mismatches intentionally deferred from generic CFG to schema-compiled GBNF).
-3. **Live LLM Read & Write Benchmark (`gemini-3.5-flash-lite`, 1 trial, `pnpm --filter @taut/benchmarks bench:llm`):**
+3. **Live LLM Read & Write Benchmark (`gemini-3.5-flash-lite`, 1 trial, `pnpm --filter @taut-format/benchmarks bench:llm`):**
 
 | Format | Read Accuracy | Read Data Tokens | Read Avg Latency | Write Syntax Valid | Write Semantic Match | Write Output Tokens | Write Avg Latency |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
