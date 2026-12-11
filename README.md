@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.0)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.0` Specification (ADR 0001–0006, EBNF, GBNF), Reference Implementation (`@taut/core@1.0.0`), Language-Agnostic Conformance Suite (**105 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut/playground@1.0.0`) are live.
+> **Status:** `v1.0` Specification (ADR 0001–0006, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.0.0`), Language-Agnostic Conformance Suite (**105 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut/playground@1.0.0`) are live.
 
 ## Why TAUT?
 
@@ -102,7 +102,7 @@ Measured in [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md) *(Node v26.13.1, da
 - **Zero-Noise Git Diff:** Moving a nested config block up 1 level touches **`2L / 32c`** in TAUT vs. `16L / 269c` in JSON pretty, `13L / 182c` in YAML, `11L / 172c` in TOON, and `14L / 303c` in XML (pretty).
 - **Parsing Throughput (1,500 rows, warmed median):** **TAUT `0.67 ms` (`73.4 MB/s`)** — #1 among pure JS/TS parsers (vs. TOON `1.01 ms`, `smol-toml` `2.12 ms`, `js-yaml` `4.39 ms`, `fast-xml-parser` `10.45 ms`), `$hash` interned workload `0.58 ms` parse / `0.72 ms` stringify, scaling linearly to **200,000 rows (~10 MB) in `109.04 ms` (`67.3 MB/s`)** (streaming heap delta `11.40 MB` with `--expose-gc`).
 - **Lossless Fidelity Matrix:** **9/9 PASS** (`null` vs. `~`, Norway problem, reserved words, `"0123"`, `-0`, Unicode/emoji, 6-level nesting, `__proto__` safety, canonical key-order determinism) + verified 100% lossless roundtrip across all 10 datasets.
-- **Constrained Decoding Grammar (`spec/taut.gbnf`):** Verified with zero static errors, zero left-recursion, and zero ambiguous derivations across **25/25** canonical roundtrip, **38/38** canonicalized valid, **4/4** Layer 2, **11/11** edge-case probes, and **8/8** synthetic datasets (`verify:gbnf`), paired with an opt-in multi-provider LLM Read/Write benchmark (`bench:llm`).
+- **Constrained Decoding & Live LLM Validation (Axis 6-B):** `spec/taut.gbnf` (33 rules, 2,387 B) compiles cleanly on upstream **`llama.cpp` (`b12977`)** with live token masking (`63.4 t/s`) and passes offline Earley CFG verification with 0 ambiguities (`verify:gbnf`). In live `gemini-3.5-flash-lite` Read/Write tests (`bench:llm`), TAUT achieved **100% syntax validity & 100% semantic fidelity** on free-form generation (vs. TOON 50%) with **-31.4% fewer output tokens** and **-21.5% lower latency** than minified JSON, and **-45.7% fewer read input tokens** (`83.3%` read accuracy vs. JSON `91.7%`).
 
 ## Quick Start
 
@@ -123,7 +123,7 @@ import {
   parseCore,
   recover,
   stringify,
-} from "@taut/core";
+} from "@taut-format/core";
 
 const taut = stringify({
   users: [
@@ -149,7 +149,7 @@ const patched = applyPatch(
 ## Repository Layout
 
 - `spec/` — Formal EBNF (`grammar.ebnf`), Constrained Decoding (`taut.gbnf`), edge cases (`EDGE_CASES.md`), and language-agnostic conformance suite (`spec/conformance/`, 105 vectors across `valid`, `invalid`, `roundtrip`, `truncation`, `layer2`)
-- `packages/core/` — Zero-dependency `@taut/core` v1.0 parser, canonical serializer, streaming recovery engine, and incremental patch applier
+- `packages/core/` — Zero-dependency `@taut-format/core` v1.0 parser, canonical serializer, streaming recovery engine, and incremental patch applier
 - `apps/playground/` — 3-pane static Web Playground (`JSON` · `TAUT v1.0 Canonical` · `Interactive View` + `@.` Truncation Recovery Simulator)
 - `benchmarks/` — Reproducible 4-group × 6-axis benchmark suite and `RESULTS.md`
 - `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0006`)
