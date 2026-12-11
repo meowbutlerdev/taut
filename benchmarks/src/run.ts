@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { runAxisDiff } from "./axis_diff.js";
 import { runAxisFidelity } from "./axis_fidelity.js";
 import { runAxisPerf } from "./axis_perf.js";
-import { runAxisTokens, type TokenTotals } from "./axis_tokens.js";
+import { loadOptionalTokenizers, runAxisTokens, type TokenTotals } from "./axis_tokens.js";
 import { runAxisTruncation } from "./axis_truncation.js";
 import { getBenchmarkDatasets } from "./datasets.js";
 
@@ -25,7 +25,7 @@ function fmtInt(n: number): string {
 function formatTotalRow(
   label: string,
   totals: Record<string, TokenTotals>,
-  field: keyof TokenTotals,
+  field: "o200k" | "cl100k" | "bytes",
 ): string {
   const t = totals["taut"]![field];
   const cell = (id: string): string => {
@@ -35,15 +35,29 @@ function formatTotalRow(
   return `| **${label}** | **${fmtInt(t)}** | ${cell("json_min")} | ${cell("json_pretty")} | ${cell("toon")} | ${cell("yaml")} | N/A | N/A | ${cell("xml")} | N/A | N/A |`;
 }
 
-function main(): void {
+function formatExtraTotalRow(
+  label: string,
+  totals: Record<string, TokenTotals>,
+  extraId: string,
+): string {
+  const t = totals["taut"]!.extra[extraId] ?? 0;
+  const cell = (id: string): string => {
+    const v = totals[id]!.extra[extraId] ?? 0;
+    return `${fmtInt(v)} (${pctDelta(t, v)})`;
+  };
+  return `| **${label}** | **${fmtInt(t)}** | ${cell("json_min")} | ${cell("json_pretty")} | ${cell("toon")} | ${cell("yaml")} | N/A | N/A | ${cell("xml")} | N/A | N/A |`;
+}
+
+async function main(): Promise<void> {
   const datasets = getBenchmarkDatasets();
   const dsCount = datasets.length;
   const syntheticCount = datasets.filter((d) => d.category === "synthetic").length;
   const realWorldCount = datasets.filter((d) => d.category === "real-world").length;
   const cpuModel = cpus()[0]?.model.trim() ?? "unknown";
+  const extraTokenizers = await loadOptionalTokenizers();
 
   console.log("Running Axis 1: Token & Size Efficiency...");
-  const tokens = runAxisTokens(datasets);
+  const tokens = runAxisTokens(datasets, extraTokenizers);
 
   console.log("Running Axis 2: Streaming & Truncation Recovery...");
   const truncation = runAxisTruncation();
@@ -85,6 +99,9 @@ function main(): void {
   md.push(formatTotalRow(`Real-World ${realWorldCount} Fixtures Subtotal (\`o200k_base\`)`, tokens.totalsRealWorld, "o200k"));
   md.push(formatTotalRow(`All ${dsCount} Datasets Total (\`o200k_base\`)`, tokens.totalsUniversal, "o200k"));
   md.push(formatTotalRow(`All ${dsCount} Datasets Total (\`cl100k_base\`)`, tokens.totalsUniversal, "cl100k"));
+  for (const et of extraTokenizers) {
+    md.push(formatExtraTotalRow(`All ${dsCount} Datasets Total (${et.label})`, tokens.totalsUniversal, et.id));
+  }
   md.push(formatTotalRow(`All ${dsCount} Datasets Total (UTF-8 Bytes)`, tokens.totalsUniversal, "bytes"));
 
   const fTaut = tokens.totalsFlat["taut"]!;
@@ -199,4 +216,4 @@ function main(): void {
   );
 }
 
-main();
+await main();

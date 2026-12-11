@@ -35,6 +35,7 @@ interface LlmFormat {
   readonly label: string;
   readonly serialize: (v: JsonValue) => string;
   readonly parse: (text: string) => unknown;
+  readonly readGuide: string;
   readonly writeGuide: string;
 }
 
@@ -44,6 +45,7 @@ const LLM_FORMATS: readonly LlmFormat[] = [
     label: "JSON (min)",
     serialize: (v) => JSON.stringify(v),
     parse: (t) => JSON.parse(t) as unknown,
+    readGuide: "Format note: Standard minified JSON. Omitted object keys are absent; explicit `null` is null.",
     writeGuide: "Output valid minified JSON (no markdown fences, no comments, single object or array).",
   },
   {
@@ -51,6 +53,7 @@ const LLM_FORMATS: readonly LlmFormat[] = [
     label: "YAML",
     serialize: (v) => yaml.dump(v, { noRefs: true, lineWidth: -1 }),
     parse: (t) => yaml.load(t),
+    readGuide: "Format note: Standard YAML 1.2 indentation-based mapping/sequence syntax. Omitted keys are absent; explicit `null` is null.",
     writeGuide: "Output valid YAML 1.2 (no markdown fences, no comments). Quote strings that look like booleans/null/numbers.",
   },
   {
@@ -58,6 +61,7 @@ const LLM_FORMATS: readonly LlmFormat[] = [
     label: "TOON",
     serialize: (v) => toonEncode(v),
     parse: (t) => toonDecode(t),
+    readGuide: "Format note: In TOON, `name[N]{col1,col2,...}:` declares comma-separated positional columns for the N indented rows below; omitted keys are absent and `null` is null.",
     writeGuide: [
       "Output valid TOON (Token-Oriented Object Notation, no markdown fences).",
       "Example:",
@@ -72,6 +76,10 @@ const LLM_FORMATS: readonly LlmFormat[] = [
     label: "TAUT v1.0",
     serialize: (v) => tautStringify(v),
     parse: (t) => parseCore(t),
+    readGuide: [
+      "Format note: In TAUT v1.0, `@path[col1 col2 ...]` declares space-separated positional columns for each row below (map every cell strictly by column index; quoted strings count as 1 cell).",
+      "Top `$hash` lines define reusable string aliases referenced by `$hash` below; `~` in a table cell means the key is ABSENT (omitted), while `null` is an explicit JSON null.",
+    ].join("\n"),
     writeGuide: [
       "Output valid TAUT v1.0 (no markdown fences, 0-indent, LF newlines, MUST end with `@.` on its own line).",
       "Core syntax rules:",
@@ -470,9 +478,7 @@ function buildReadPrompt(format: LlmFormat, task: ReadTask): { system: string; u
     "You are a precise data-extraction engine. Read the provided structured data and answer all questions. Return ONLY a single valid JSON object mapping each question id (q1, q2, q3) to its exact answer value. No markdown fences or explanation.";
   const user = [
     `Data format: ${format.label}`,
-    format.id === "taut"
-      ? "Note: In TAUT v1.0, `$hash` entries at the top are string dictionary definitions referenced by `$hash` below, `~` in a table cell means the key is absent (omitted), and `null` is an explicit JSON null."
-      : "",
+    format.readGuide,
     "",
     "--- DATA START ---",
     payload.trimEnd(),
@@ -480,9 +486,7 @@ function buildReadPrompt(format: LlmFormat, task: ReadTask): { system: string; u
     "",
     "Questions:",
     qList,
-  ]
-    .filter((l) => l !== undefined)
-    .join("\n");
+  ].join("\n");
 
   return { system, user, dataTokens };
 }
@@ -635,19 +639,32 @@ async function main(): Promise<void> {
   }
 
   const avg = (arr: number[]): number => (arr.length === 0 ? 0 : arr.reduce((a, b) => a + b, 0) / arr.length);
+  // Wilson score 95% confidence interval for binomial accuracy
+  const wilson95 = (k: number, n: number): string => {
+    if (n === 0) return "[0.0%, 0.0%]";
+    const z = 1.959963984540054;
+    const p = k / n;
+    const denom = 1 + (z * z) / n;
+    const center = (p + (z * z) / (2 * n)) / denom;
+    const half = (z * Math.sqrt((p * (1 - p) + (z * z) / (4 * n)) / n)) / denom;
+    const lo = Math.max(0, (center - half) * 100).toFixed(1);
+    const hi = Math.min(100, (center + half) * 100).toFixed(1);
+    return `[${lo}%, ${hi}%]`;
+  };
 
   const lines: string[] = [];
   lines.push(`### Axis 6-B: LLM Read & Write Results (${provider} / \`${model}\`, ${args.trials} trial${args.trials > 1 ? "s" : ""})`);
   lines.push("");
-  lines.push("| Format | Read Accuracy | Read Data Tokens | Read Avg Latency | Write Syntax Valid | Write Semantic Match | Write Output Tokens | Write Avg Latency |");
+  lines.push("| Format | Read Accuracy (95% CI) | Read Data Tokens | Read Avg Latency | Write Syntax Valid | Write Semantic Match | Write Output Tokens | Write Avg Latency |");
   lines.push("| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
   for (const fmt of LLM_FORMATS) {
     const st = stats.get(fmt.id)!;
     const readAcc = ((st.readCorrect / st.readTotal) * 100).toFixed(1);
+    const readCi = wilson95(st.readCorrect, st.readTotal);
     const synAcc = ((st.writeSyntaxOk / st.writeTotal) * 100).toFixed(1);
     const semAcc = ((st.writeSemanticOk / st.writeTotal) * 100).toFixed(1);
     lines.push(
-      `| ${fmt.label} | ${readAcc}% (${st.readCorrect}/${st.readTotal}) | ${Math.round(st.readInputTokens / args.trials)} | ${avg(st.readLatencyMs).toFixed(0)} ms | ${synAcc}% (${st.writeSyntaxOk}/${st.writeTotal}) | ${semAcc}% (${st.writeSemanticOk}/${st.writeTotal}) | ${Math.round(st.writeOutputTokens / args.trials)} | ${avg(st.writeLatencyMs).toFixed(0)} ms |`,
+      `| ${fmt.label} | ${readAcc}% (${st.readCorrect}/${st.readTotal}) ${readCi} | ${Math.round(st.readInputTokens / args.trials)} | ${avg(st.readLatencyMs).toFixed(0)} ms | ${synAcc}% (${st.writeSyntaxOk}/${st.writeTotal}) | ${semAcc}% (${st.writeSemanticOk}/${st.writeTotal}) | ${Math.round(st.writeOutputTokens / args.trials)} | ${avg(st.writeLatencyMs).toFixed(0)} ms |`,
     );
   }
   lines.push("");

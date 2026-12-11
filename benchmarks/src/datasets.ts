@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { JsonObject, JsonValue } from "@taut-format/core";
@@ -212,7 +212,7 @@ export function getBenchmarkDatasets(): BenchmarkDataset[] {
   const dependabotSchema = loadJsonFixture("schemastore-dependabot.json");
   const twitterSlice = loadJsonFixture("simdjson-twitter-10.json");
 
-  return [
+  const datasets: BenchmarkDataset[] = [
     {
       id: "uniform_table",
       name: "1. Uniform Table (50 rows)",
@@ -307,4 +307,48 @@ export function getBenchmarkDatasets(): BenchmarkDataset[] {
       data: twitterSlice,
     },
   ];
+
+  const optionalFixtures: Array<{
+    file: string;
+    id: string;
+    name: string;
+    description: string;
+  }> = [
+    {
+      file: "openapi-uspto.json",
+      id: "realworld_openapi_uspto",
+      name: "11. Real-World: OpenAPI 3.0 USPTO Spec",
+      description: "Apache-2.0 OpenAPI 3.0 specification (OAI/OpenAPI-Specification)",
+    },
+    {
+      file: "simdjson-github-events-15.json",
+      id: "realworld_github_events",
+      name: "12. Real-World: simdjson GitHub Events (15 events)",
+      description: "Apache-2.0/MIT GitHub Events API stream (simdjson/simdjson github_events.json)",
+    },
+    {
+      file: "k8s-statefulset.json",
+      id: "realworld_k8s_statefulset",
+      name: "13. Real-World: Kubernetes StatefulSet Manifest",
+      description: "Apache-2.0 Kubernetes StatefulSet/Service manifest (kubernetes/kubernetes)",
+    },
+  ];
+
+  for (const opt of optionalFixtures) {
+    const fullPath = join(FIXTURES_DIR, opt.file);
+    if (existsSync(fullPath)) {
+      const data = loadJsonFixture(opt.file);
+      datasets.push({
+        id: opt.id,
+        name: opt.name,
+        description: opt.description,
+        category: "real-world",
+        isFlatTable: false,
+        hasNullOrRootArray: containsNull(data) || Array.isArray(data),
+        data,
+      });
+    }
+  }
+
+  return datasets;
 }

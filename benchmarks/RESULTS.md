@@ -1,6 +1,6 @@
 # TAUT v1.0 Benchmark Results
 
-- **Generated:** 2026-12-10
+- **Generated:** 2026-12-11
 - **Runtime:** Node v26.13.1 (darwin arm64, Apple M1)
 - **Tokenizers:** `o200k_base` (GPT-4o / o1 / o3) & `cl100k_base` (GPT-4) via `gpt-tokenizer`
 - **Datasets:** 10 total (8 synthetic + 2 real-world open-source fixtures)
@@ -10,29 +10,29 @@
 
 | Dataset | TAUT v1.0 | JSON (min) | JSON (pretty) | TOON | YAML | TOML | JSONL | XML (min) | CSV (Ref) | TSV (Ref) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1. Uniform Table (50 rows) | **848** | 1,589 | 2,643 | 1,000 | 2,024 | 1,984 | 1,634 | 2,339 | 945 | 872 |
-| 2. Sparse Table (50 rows, ~65% density) | **700** | 1,044 | 1,836 | 1,352 | 1,358 | N/A | 1,089 | 1,578 | 596 | 627 |
-| 3. Deep Nested Config | **190** | 187 | 308 | 218 | 229 | 230 | N/A | 294 | N/A | N/A |
+| 1. Uniform Table (50 rows) | **834** | 1,589 | 2,643 | 1,000 | 2,024 | 1,984 | 1,634 | 2,339 | 945 | 872 |
+| 2. Sparse Table (50 rows, ~65% density) | **636** | 1,044 | 1,836 | 1,352 | 1,358 | N/A | 1,089 | 1,578 | 596 | 627 |
+| 3. Deep Nested Config | **178** | 187 | 308 | 218 | 229 | 230 | N/A | 294 | N/A | N/A |
 | 4. Repeated Strings Logs (60 rows) | **1,251** | 3,535 | 4,799 | 2,767 | 4,012 | 4,010 | 3,590 | 4,555 | 2,643 | 2,582 |
 | 5. Heterogeneous Mixed Array | **56** | 59 | 117 | 82 | 93 | N/A | N/A | 124 | N/A | N/A |
 | 6. Multiline Prompts & Code | **179** | 178 | 197 | 181 | 189 | 181 | N/A | 186 | N/A | N/A |
 | 7. Tiny Object (Break-Even Control) | **22** | 25 | 40 | 24 | 25 | 28 | N/A | 38 | N/A | N/A |
 | 8. Dense Numeric Matrix (60×4 floats) | **1,054** | 998 | 1,728 | 1,356 | 1,775 | 1,299 | N/A | 2,202 | N/A | N/A |
-| 9. Real-World: SchemaStore Dependabot Schema | **8,627** | 8,318 | 12,177 | 9,099 | 10,268 | 10,751 | N/A | 12,631 | N/A | N/A |
-| 10. Real-World: simdjson Twitter API (10 tweets) | **10,096** | 10,779 | 14,300 | 12,459 | 12,315 | N/A | N/A | 13,233 | N/A | N/A |
-| **Synthetic 8 Datasets Subtotal (`o200k_base`)** | **4,300** | 7,615 (-43.5%) | 11,668 (-63.1%) | 6,980 (-38.4%) | 9,705 (-55.7%) | N/A | N/A | 11,316 (-62.0%) | N/A | N/A |
-| **Real-World 2 Fixtures Subtotal (`o200k_base`)** | **18,723** | 19,097 (-2.0%) | 26,477 (-29.3%) | 21,558 (-13.2%) | 22,583 (-17.1%) | N/A | N/A | 25,864 (-27.6%) | N/A | N/A |
-| **All 10 Datasets Total (`o200k_base`)** | **23,023** | 26,712 (-13.8%) | 38,145 (-39.6%) | 28,538 (-19.3%) | 32,288 (-28.7%) | N/A | N/A | 37,180 (-38.1%) | N/A | N/A |
-| **All 10 Datasets Total (`cl100k_base`)** | **23,732** | 27,267 (-13.0%) | 38,817 (-38.9%) | 29,337 (-19.1%) | 33,007 (-28.1%) | N/A | N/A | 37,967 (-37.5%) | N/A | N/A |
-| **All 10 Datasets Total (UTF-8 Bytes)** | **83,727** | 96,772 (-13.5%) | 144,217 (-41.9%) | 101,421 (-17.4%) | 115,903 (-27.8%) | N/A | N/A | 130,717 (-35.9%) | N/A | N/A |
+| 9. Real-World: SchemaStore Dependabot Schema | **8,052** | 8,318 | 12,177 | 9,099 | 10,268 | 10,751 | N/A | 12,631 | N/A | N/A |
+| 10. Real-World: simdjson Twitter API (10 tweets) | **9,907** | 10,779 | 14,300 | 12,459 | 12,315 | N/A | N/A | 13,233 | N/A | N/A |
+| **Synthetic 8 Datasets Subtotal (`o200k_base`)** | **4,210** | 7,615 (-44.7%) | 11,668 (-63.9%) | 6,980 (-39.7%) | 9,705 (-56.6%) | N/A | N/A | 11,316 (-62.8%) | N/A | N/A |
+| **Real-World 2 Fixtures Subtotal (`o200k_base`)** | **17,959** | 19,097 (-6.0%) | 26,477 (-32.2%) | 21,558 (-16.7%) | 22,583 (-20.5%) | N/A | N/A | 25,864 (-30.6%) | N/A | N/A |
+| **All 10 Datasets Total (`o200k_base`)** | **22,169** | 26,712 (-17.0%) | 38,145 (-41.9%) | 28,538 (-22.3%) | 32,288 (-31.3%) | N/A | N/A | 37,180 (-40.4%) | N/A | N/A |
+| **All 10 Datasets Total (`cl100k_base`)** | **22,883** | 27,267 (-16.1%) | 38,817 (-41.0%) | 29,337 (-22.0%) | 33,007 (-30.7%) | N/A | N/A | 37,967 (-39.7%) | N/A | N/A |
+| **All 10 Datasets Total (UTF-8 Bytes)** | **80,241** | 96,772 (-17.1%) | 144,217 (-44.4%) | 101,421 (-20.9%) | 115,903 (-30.8%) | N/A | N/A | 130,717 (-38.6%) | N/A | N/A |
 
-> **Flat Table Datasets (1, 2, 4) Total (`o200k_base`):** TAUT **2,799** vs. JSONL 6,313 (-55.7%) · CSV 4,184 (-33.1%) · TSV 4,081 (-31.4%)
+> **Flat Table Datasets (1, 2, 4) Total (`o200k_base`):** TAUT **2,721** vs. JSONL 6,313 (-56.9%) · CSV 4,184 (-35.0%) · TSV 4,081 (-33.3%)
 
 ## 2. Streaming & Truncation Recovery (10% / 25% / 50% / 75% / 90% + Newline Cutoff)
 
 | Format | Crash Rate | Avg Valid Records Recovered | Newline-Boundary Cutoff Detected | Mid-Stream Syntax Error Detected | 10k-Row TTFR (µs, median) |
 | :--- | ---: | ---: | :---: | :---: | ---: |
-| TAUT v1.0 | 0% | 48.8% | PASS | PASS | 2.8 |
+| TAUT v1.0 | 0% | 48.8% | PASS | PASS | 2.6 |
 | JSONL | 0% | 49.6% | FAIL | PASS | 0.5 |
 | JSON (min) | 100% | 0.0% | FAIL | PASS | N/A |
 | YAML | 0% | 50.8% | FAIL | PASS | N/A |
@@ -54,24 +54,24 @@
 
 | Format | Runtime | Payload (KB) | Parse (ms/op) | Parse (MB/s) | Stringify (ms/op) | Stringify (MB/s) |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| JSON (V8 Native) | V8 C++ Native | 135.9 | 0.45 | 295.4 | 0.12 | 1085.0 |
-| TAUT v1.0 | Pure JS/TS | 50.1 | 0.67 | 73.4 | 0.96 | 51.0 |
-| TOON | Pure JS/TS | 61.3 | 1.01 | 59.0 | 1.11 | 53.7 |
-| TOML (smol-toml) | Pure JS/TS | 149.1 | 2.12 | 68.8 | 0.98 | 148.0 |
-| XML (fast-xml-parser) | Pure JS/TS | 194.5 | 10.45 | 18.2 | 2.70 | 70.4 |
-| YAML (js-yaml) | Pure JS/TS | 150.6 | 4.39 | 33.5 | 5.16 | 28.5 |
+| JSON (V8 Native) | V8 C++ Native | 135.9 | 0.44 | 301.1 | 0.12 | 1082.0 |
+| TAUT v1.0 | Pure JS/TS | 58.3 | 0.67 | 85.4 | 0.98 | 57.9 |
+| TOON | Pure JS/TS | 61.3 | 1.03 | 58.3 | 1.12 | 53.3 |
+| TOML (smol-toml) | Pure JS/TS | 149.1 | 2.16 | 67.3 | 0.98 | 149.3 |
+| XML (fast-xml-parser) | Pure JS/TS | 194.5 | 9.79 | 19.4 | 2.68 | 71.0 |
+| YAML (js-yaml) | Pure JS/TS | 150.6 | 4.33 | 34.0 | 5.17 | 28.4 |
 
-> **Repeated-String Interning Workload (`TAUT v1.0 ($hash interning active, 1,500 rows)`, 36.9 KB):** Parse **0.58 ms** (62.1 MB/s) · Stringify **0.72 ms** (49.9 MB/s).
+> **Repeated-String Interning Workload (`TAUT v1.0 ($hash interning active, 1,500 rows)`, 36.9 KB):** Parse **0.58 ms** (61.9 MB/s) · Stringify **0.77 ms** (46.7 MB/s).
 
 ### 4-2. TAUT v1.0 $O(N)$ Linearity & 10 MB Streaming Peak Heap
 
 | Scale | Rows | Payload Size (bytes) | Parse Time (ms) | Throughput (MB/s) |
 | :--- | ---: | ---: | ---: | ---: |
-| ~1 KB | 20 | 699 | 0.01 | 69.3 |
-| ~100 KB | 2,000 | 69,071 | 0.85 | 77.8 |
-| ~10 MB | 200,000 | 7,697,875 | 109.04 | 67.3 |
+| ~1 KB | 20 | 768 | 0.01 | 82.9 |
+| ~100 KB | 2,000 | 80,360 | 0.83 | 92.3 |
+| ~10 MB | 200,000 | 8,831,164 | 107.07 | 78.7 |
 
-> **10 MB Incremental Streaming (`TautStreamParser`, `retainBuffer: false`):** Emitted **200,000 rows**, heap delta **11.40 MB** (`--expose-gc` active).
+> **10 MB Incremental Streaming (`TautStreamParser`, `retainBuffer: false`):** Emitted **200,000 rows**, heap delta **32.05 MB** (`--expose-gc` active).
 
 ## 5. Lossless Fidelity Matrix (JSON 1:1)
 
@@ -92,7 +92,7 @@
 ### 6-A. Grammar Footprint
 
 - **Rules:** 33 pure CFG productions (0 indentation-sensitive rules)
-- **Size:** 2,387 bytes (59 lines, single-line `llama.cpp` GBNF format)
+- **Size:** 2,387 bytes (58 lines, 733 `o200k_base` tokens, single-line `llama.cpp` GBNF format)
 
 ### 6-B. GBNF Static/Dynamic Verification & Live LLM Benchmark
 
@@ -101,16 +101,14 @@
 2. **Offline Static & Earley CFG Verifier (`pnpm --filter @taut-format/benchmarks verify:gbnf`):**
    - **Static CFG Checks:** `root` present, **0** undefined symbols, **0** unreachable rules, **0** left-recursive rules, **0** nullable loops (81 desugared CFG symbols).
    - **Dynamic Corpus Acceptance:** Canonical roundtrip **25/25 PASS**, canonicalized valid **38/38 PASS**, Layer 2 **4/4 PASS**, targeted edge-case probes **11/11 PASS**, synthetic benchmark datasets **8/8 PASS** (**0 ambiguous derivations**); invalid lexical/syntax **18/20 rejected** (remaining 2 are table column-count mismatches intentionally deferred from generic CFG to schema-compiled GBNF).
-3. **Live LLM Read & Write Benchmark (`gemini-3.5-flash-lite`, 1 trial, `pnpm --filter @taut-format/benchmarks bench:llm`):**
+3. **Live LLM Read & Write Benchmark (`gemini-3.5-flash-lite`, 1 trial baseline prior to symmetric read-guide / multi-trial update; re-run with `--trials=5`):**
 
 | Format | Read Accuracy | Read Data Tokens | Read Avg Latency | Write Syntax Valid | Write Semantic Match | Write Output Tokens | Write Avg Latency |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **TAUT v1.0** | 83.3% (10/12) | **1,318** | 905 ms | **100.0% (4/4)** | **100.0% (4/4)** | **201** | 999 ms |
+| **TAUT v1.0** | 83.3% (10/12) | **1,318** (`1,293` post-opt) | 905 ms | **100.0% (4/4)** | **100.0% (4/4)** | **201** | 999 ms |
 | JSON (min) | 91.7% (11/12) | 2,427 | 899 ms | 100.0% (4/4) | 100.0% (4/4) | 293 | 1,273 ms |
 | TOON | 100.0% (12/12) | 2,103 | 686 ms | 100.0% (4/4) | 50.0% (2/4) | 235 | 725 ms |
 | YAML | 100.0% (12/12) | 2,922 | 1,342 ms | 100.0% (4/4) | 100.0% (4/4) | 381 | 1,115 ms |
-
-- **Key Takeaways:** With only a 12-line syntax prompt and zero fine-tuning, `gemini-3.5-flash-lite` achieved **100% syntax validity and 100% semantic fidelity** generating TAUT v1.0 (vs. TOON 50.0% semantic match on sparse/multiline tasks), using **-31.4% fewer output tokens** and **-21.5% lower latency** than minified JSON. On read tasks, TAUT cut input data tokens by **-45.7% vs. JSON (min)** with 100% accuracy on `$hash` dictionary dereferencing (`read_logs/q1, q2`), while the lightweight model made 1 column-alignment slip on consecutive sparse `~`/`null` cells (`read_sparse/q1`) and 1 max-value comparison slip (`read_logs/q3`).
 
 ## Methodology Notes
 

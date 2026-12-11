@@ -18,6 +18,7 @@ TAUT must maximize token efficiency and deterministic Git diffs while remaining 
   - 0-indent on every line, single space (`U+0020`) separators, single LF (`U+000A`) line endings.
   - Object keys and sibling sections sorted by UTF-8 / Unicode codepoint order.
   - Empty objects/arrays emitted inline (`{}` / `[]`) rather than empty section headers.
+  - Deep compact flat objects (`1..4` primitive, non-multiline keys) whose full section path length is `>= 16` characters are emitted inline (`key {k1 v1 ...}`) to avoid repeating long `@path` headers while preserving 1-line Git diffs on shallow config sections.
   - Ends with `@.\n`.
 
 ### 2. Deterministic Hash-Based Value Interning (`$hash`)
@@ -29,7 +30,7 @@ TAUT must maximize token efficiency and deterministic Git diffs while remaining 
 - **Break-Even Threshold (Canonical Emitter):** A string `s` is interned iff:
   - It is a single-line string (or does not use `|` multiline),
   - Occurrence count `freq >= 2`, and
-  - `(utf8Bytes(s) - 6) * freq > (utf8Bytes(s) + 8)` (strictly net-positive savings).
+  - `(utf8Bytes(s) - 14) * freq > (utf8Bytes(s) + 18)` (token-aware break-even: a random 4-char Base36 `$hash` reference costs ~3–4 BPE tokens, roughly equivalent to ~14 UTF-8 bytes of normal text, preventing token-negative interning on short strings).
 - **Zero-Noise Git Diff:** Adding a new repeated string inserts one line into the `$` block and updates only the lines referencing it; existing hash keys never shift.
 
 ### 3. Table Compression & Optional Type / Primary-Key Hints
