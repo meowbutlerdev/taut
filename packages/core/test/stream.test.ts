@@ -64,4 +64,53 @@ describe("TAUT v1.0 Streaming & Deterministic Truncation Recovery", () => {
     expect(res.activeSection).toBe("http.tls");
     expect(res.value).toStrictEqual({ http: { tls: { enabled: true } } });
   });
+
+  it("streams v1.1 hybrid table rows across [.] and [+] transitions", () => {
+    const hybridDoc = [
+      "%v 1.1",
+      "@events[id type public]",
+      "1 PushEvent true",
+      "@events[].actor",
+      "login alice",
+      "@events[.]",
+      "note |",
+      "|first line",
+      "|second line",
+      "@events[+]",
+      "2 WatchEvent false",
+      "3 ForkEvent true",
+      "@.",
+      "",
+    ].join("\n");
+
+    const rows: unknown[] = [];
+    const stream = new TautStreamParser({
+      onRecord: (rec) => {
+        if (rec.kind === "row") rows.push(rec.value);
+      },
+    });
+
+    stream.push(hybridDoc);
+    const finalRes = stream.finish();
+    expect(finalRes.error).toBeNull();
+    expect(finalRes.truncated).toBe(false);
+    expect(rows).toStrictEqual([
+      { id: 1, type: "PushEvent", public: true },
+      { id: 2, type: "WatchEvent", public: false },
+      { id: 3, type: "ForkEvent", public: true },
+    ]);
+    expect(finalRes.value).toStrictEqual({
+      events: [
+        {
+          id: 1,
+          type: "PushEvent",
+          public: true,
+          actor: { login: "alice" },
+          note: "first line\nsecond line",
+        },
+        { id: 2, type: "WatchEvent", public: false },
+        { id: 3, type: "ForkEvent", public: true },
+      ],
+    });
+  });
 });

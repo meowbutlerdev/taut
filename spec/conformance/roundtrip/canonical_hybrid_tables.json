@@ -1,0 +1,46 @@
+{
+  "category": "roundtrip",
+  "suite": "canonical_hybrid_tables",
+  "cases": [
+    {
+      "id": "rt-hyb-nested-api-events",
+      "description": "Array of objects with common scalars and nested sub-objects compresses into hybrid table",
+      "json": {
+        "events": [
+          {
+            "created_at": "2026-12-10T10:00:00Z",
+            "event_id": "evt_1",
+            "event_type": "PushEvent",
+            "is_public": true,
+            "actor": { "id": 101, "login": "alice", "profile": { "org": "taut" } }
+          },
+          {
+            "created_at": "2026-12-10T10:01:00Z",
+            "event_id": "evt_2",
+            "event_type": "WatchEvent",
+            "is_public": false,
+            "actor": { "id": 202, "login": "bob", "profile": { "org": "taut" } }
+          },
+          {
+            "created_at": "2026-12-10T10:02:00Z",
+            "event_id": "evt_3",
+            "event_type": "ForkEvent",
+            "is_public": true,
+            "actor": { "id": 303, "login": "carol", "profile": { "org": "taut" } }
+          }
+        ]
+      },
+      "canonical": "@events[created_at event_id event_type is_public]\n\"2026-12-10T10:00:00Z\" evt_1 PushEvent true\n@events[].actor\nid 101\nlogin alice\nprofile {org taut}\n@events[+]\n\"2026-12-10T10:01:00Z\" evt_2 WatchEvent false\n@events[].actor\nid 202\nlogin bob\nprofile {org taut}\n@events[+]\n\"2026-12-10T10:02:00Z\" evt_3 ForkEvent true\n@events[].actor\nid 303\nlogin carol\nprofile {org taut}\n@.\n"
+    },
+    {
+      "id": "rt-hyb-root-array-with-multiline",
+      "description": "Root array of objects with common scalars and a multiline field uses @[cols], @[.], and @[+]",
+      "json": [
+        { "active": true, "id": 1, "name": "Alice", "role": "admin", "bio": "Line 1\nLine 2" },
+        { "active": true, "id": 2, "name": "Bob", "role": "editor" },
+        { "active": false, "id": 3, "name": "Carol", "role": "viewer" }
+      ],
+      "canonical": "@[active id name role]\ntrue 1 Alice admin\n@[.]\nbio |\n|Line 1\n|Line 2\n@[+]\ntrue 2 Bob editor\nfalse 3 Carol viewer\n@.\n"
+    }
+  ]
+}

@@ -170,7 +170,7 @@ export function parseDelimited(text: string, sep: string): Record<string, string
 export const FORMAT_ADAPTERS: readonly FormatAdapter[] = [
   {
     id: "taut",
-    label: "TAUT v1.0",
+    label: "TAUT",
     group: "TAUT",
     supports: () => true,
     serialize: (v) => tautStringify(v),

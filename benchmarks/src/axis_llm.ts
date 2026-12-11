@@ -1,7 +1,7 @@
 /**
- * TAUT v1.0 Axis 6-B: Opt-in LLM Read & Write Benchmark
+ * TAUT Axis 6-B: Opt-in LLM Read & Write Benchmark (Spec v1.1)
  *
- * Compares JSON (min), YAML, TOON, and TAUT v1.0 across two real-world LLM tasks:
+ * Compares JSON (min), YAML, TOON, and TAUT across two real-world LLM tasks:
  *   1. Read (Comprehension / Extraction): Accuracy (%), input tokens, latency (ms)
  *   2. Write (Free-form Generation): Syntax validity (%), semantic fidelity (%),
  *      output tokens, latency (ms), and categorized failure diagnostics.
@@ -73,15 +73,16 @@ const LLM_FORMATS: readonly LlmFormat[] = [
   },
   {
     id: "taut",
-    label: "TAUT v1.0",
+    label: "TAUT",
     serialize: (v) => tautStringify(v),
     parse: (t) => parseCore(t),
     readGuide: [
-      "Format note: In TAUT v1.0, `@path[col1 col2 ...]` declares space-separated positional columns for each row below (map every cell strictly by column index; quoted strings count as 1 cell).",
-      "Top `$hash` lines define reusable string aliases referenced by `$hash` below; `~` in a table cell means the key is ABSENT (omitted), while `null` is an explicit JSON null.",
+      "Format note: In TAUT, `@path[col1 col2 ...]` declares space-separated positional columns for each row below (map every cell strictly left-to-right by column index; quoted strings count as 1 cell).",
+      "Top `$hash` lines define reusable string aliases referenced by `$hash` below.",
+      "CRITICAL: In a table row, `~` means the key is ABSENT (omitted), whereas literal `null` means an explicit JSON null value—never confuse `~` and `null`.",
     ].join("\n"),
     writeGuide: [
-      "Output valid TAUT v1.0 (no markdown fences, 0-indent, LF newlines, MUST end with `@.` on its own line).",
+      "Output valid TAUT (no markdown fences, 0-indent, LF newlines, MUST end with `@.` on its own line).",
       "Core syntax rules:",
       "- Key-value: `key value` (space separated, no colons/commas). Quote strings containing spaces, reserved words (`true`, `false`, `null`), or starting with digits/symbols (e.g. `\"1.0.0\"`, `\"0.0.0.0\"`).",
       "- Nested section: `@parent.child` followed by `key value` lines.",
@@ -501,7 +502,7 @@ function buildWritePrompt(format: LlmFormat, task: WriteTask): { system: string;
 }
 
 function runDryRun(readTasks: ReadTask[], writeTasks: WriteTask[], trials: number): void {
-  console.log("=== TAUT v1.0 Axis 6-B LLM Benchmark (DRY RUN — Offline Self-Test) ===");
+  console.log("=== TAUT Axis 6-B LLM Benchmark (DRY RUN — Offline Self-Test) ===");
   console.log(`Read suite:  ${readTasks.length} datasets (${readTasks.reduce((s, t) => s + t.questions.length, 0)} exact-match questions)`);
   console.log(`Write suite: ${writeTasks.length} free-form generation tasks`);
   console.log(`Formats:     ${LLM_FORMATS.map((f) => f.label).join(", ")}`);
@@ -549,7 +550,7 @@ async function main(): Promise<void> {
   const { provider, apiKey } = detected;
   const model = args.model ?? DEFAULT_MODELS[provider];
 
-  console.log(`=== TAUT v1.0 Axis 6-B LLM Benchmark (LIVE) ===`);
+  console.log(`=== TAUT Axis 6-B LLM Benchmark (LIVE) ===`);
   console.log(`Provider: ${provider} | Model: ${model} | Trials: ${args.trials}\n`);
 
   interface FormatStats {

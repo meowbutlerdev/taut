@@ -1,5 +1,5 @@
 /**
- * TAUT v1.0 Axis 6-B: GBNF Grammar Static & Dynamic Verifier
+ * TAUT Axis 6-B: GBNF Grammar Static & Dynamic Verifier (Spec v1.1)
  *
  * Implements a strict llama.cpp-compatible GBNF parser, static analyzer
  * (undefined symbols, unreachable rules, left-recursion, nullable-loop,
@@ -867,7 +867,7 @@ export function runGbnfVerification(): void {
   const parsed = parser.parse();
   const report = analyzeGrammar(parsed);
 
-  console.log("=== TAUT v1.0 GBNF Static Verification ===");
+  console.log("=== TAUT GBNF Static Verification (Spec v1.1) ===");
   console.log(`File:              spec/taut.gbnf (${Buffer.byteLength(rawGbnf, "utf8")} bytes)`);
   console.log(`Rules:             ${report.ruleCount}`);
   console.log(`Has 'root':        ${report.hasRoot ? "PASS" : "FAIL"}`);

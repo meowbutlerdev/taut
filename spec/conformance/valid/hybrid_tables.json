@@ -1,0 +1,54 @@
+{
+  "category": "valid",
+  "suite": "hybrid_tables",
+  "cases": [
+    {
+      "id": "hyb-path-table-sub-and-resume",
+      "description": "Path hybrid table with @path[].sub nested section and @path[+] resume",
+      "input": "@events[id type public]\n1 PushEvent true\n@events[].actor\nid 101\nlogin alice\n@events[+]\n2 WatchEvent false\n3 ForkEvent true\n@.\n",
+      "expected": {
+        "events": [
+          { "id": 1, "type": "PushEvent", "public": true, "actor": { "id": 101, "login": "alice" } },
+          { "id": 2, "type": "WatchEvent", "public": false },
+          { "id": 3, "type": "ForkEvent", "public": true }
+        ]
+      }
+    },
+    {
+      "id": "hyb-curr-row-multiline-and-sparse",
+      "description": "Current-row extension @path[.] attaches multiline and sparse keys to last table row",
+      "input": "@events[id type public]\n1 PushEvent true\n@events[.]\nnote |\n|line one\n|line two\nrare_flag true\n@events[+]\n2 WatchEvent ~\n@.\n",
+      "expected": {
+        "events": [
+          { "id": 1, "type": "PushEvent", "public": true, "note": "line one\nline two", "rare_flag": true },
+          { "id": 2, "type": "WatchEvent" }
+        ]
+      }
+    },
+    {
+      "id": "hyb-root-table-resume-and-ext",
+      "description": "Root hybrid table @[cols] with @[].sub, @[.], and @[+]",
+      "input": "@[id name active]\n1 Alice true\n@[].meta\nrole admin\n@[.]\ntag primary\n@[+]\n2 Bob false\n@.\n",
+      "expected": [
+        { "id": 1, "name": "Alice", "active": true, "meta": { "role": "admin" }, "tag": "primary" },
+        { "id": 2, "name": "Bob", "active": false }
+      ]
+    },
+    {
+      "id": "hyb-nested-cursor-hybrid-table",
+      "description": "Nested hybrid table inside an array cursor (@orders[].items[+])",
+      "input": "@orders[]\nid ord_1\n@orders[].items[sku qty price]\nA1 2 10.5\n@orders[].items[].meta\nwarehouse seoul\n@orders[].items[+]\nB2 1 25\n@.\n",
+      "expected": {
+        "orders": [
+          {
+            "id": "ord_1",
+            "items": [
+              { "sku": "A1", "qty": 2, "price": 10.5, "meta": { "warehouse": "seoul" } },
+              { "sku": "B2", "qty": 1, "price": 25 }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

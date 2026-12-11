@@ -18,10 +18,12 @@ root-value    ::= "@= " (inline-value "\n" | multiline)
 root-block    ::= kv-line* section*
 
 # Structural Sections ("@" dispatch)
-section       ::= "@" (root-table | root-cursor | path-section)
+section       ::= "@" (root-table | root-cursor | root-resume | root-curr | path-section)
 root-table    ::= table-hdr table-row*
 root-cursor   ::= "[]" ("\n" kv-line* | "." path-section)
-path-section  ::= path (table-hdr table-row* | " ~\n" | "\n" kv-line*)
+root-resume   ::= "[+]\n" table-row*
+root-curr     ::= "[.]\n" kv-line*
+path-section  ::= path (table-hdr table-row* | "[+]\n" table-row* | "[.]\n" kv-line* | " ~\n" | "\n" kv-line*)
 
 path          ::= path-seg ("." path-seg)*
 path-seg      ::= key "[]"?

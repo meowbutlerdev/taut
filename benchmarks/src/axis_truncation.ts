@@ -177,7 +177,7 @@ export function runAxisTruncation(): TruncationFormatResult[] {
     }
   }
 
-  // 1. TAUT v1.0
+  // 1. TAUT
   let tautCrashes = 0;
   let tautRecSum = 0;
   for (const frac of cutFractions) {
@@ -251,7 +251,7 @@ export function runAxisTruncation(): TruncationFormatResult[] {
 
   return [
     {
-      format: "TAUT v1.0",
+      format: "TAUT",
       crashRatePct: (tautCrashes / cutFractions.length) * 100,
       avgRecoveredPct: Number((tautRecSum / cutFractions.length).toFixed(1)),
       newlineCutoffDetected: passedNewlineRecovery(tautNlProbe, 49),
