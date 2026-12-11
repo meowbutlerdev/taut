@@ -5,7 +5,7 @@
 
 # TAUT — Token-Aligned Unified Text (`.taut`)
 
-**TAUT (Spec v1.1)**는 LLM 에이전트, 제약 디코딩(Constrained Decoding), 스트리밍 파이프라인, 그리고 **Zero-Noise Git Diff**를 위해 처음부터 설계된 **AI-네이티브** 데이터 직렬화 포맷입니다. **JSON 1:1 100% 무손실 왕복 변환**을 보장하며, 사람을 위한 인터랙티브 뷰어·편집 경험을 함께 제공합니다.
+<strong>TAUT (Spec v1.1)</strong>는 LLM 에이전트, 제약 디코딩(Constrained Decoding), 스트리밍 파이프라인, 그리고 **Zero-Noise Git Diff**를 위해 처음부터 설계된 **AI-네이티브** 데이터 직렬화 포맷입니다. **JSON 1:1 100% 무손실 왕복 변환**을 보장하며, 사람을 위한 인터랙티브 뷰어·편집 경험을 함께 제공합니다.
 
 > **현재 상태:** `v1.1` 공식 명세(ADR 0001–0007, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.1.0`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.1.0`)가 공개되었습니다.
 
@@ -17,8 +17,8 @@ AI 에이전트 시대에는 **데이터의 작성 주체가 LLM이고, 사람�
 
 ## 3대 핵심 기둥
 
-1. **극단적인 토큰 효율성:** 닫는 괄호 없는 경로 섹션(`@http.tls`), **하이브리드 테이블**(`@users[cols]` + **Tail Sub-Section** `@path[.]` + **Table Append** `@path[+]`), 배열 추가 커서(`@orders[]`), 소형 평탄 객체 인라인화, 그리고 결정론적 **FNV-1a 64-bit 해시 기반 값 사전 압축(`$k9x2`)**을 결합해 합성 8종 워크로드 `o200k_base` 기준 **JSON(min) 대비 `-44.7%`**(**TOON 대비 `-39.7%`**, **CSV/TSV 대비 `-33~35%`**)를 절감하며, 비정형·중첩 실세계 오픈소스 픽스처 4종(`SchemaStore`, `simdjson` Twitter·GitHub Events, `Swagger Petstore OpenAPI 3.0`)에서도 **JSON(min) 대비 `-4.6%`**, **TOON 대비 `-15.3%`**, **YAML 대비 `-17.0%`**, **JSON(pretty) 대비 `-30.7%`**를 달성합니다(OpenAI `o200k_base`/`cl100k_base`, Meta Llama 3, Mistral SentencePiece 3개 토크나이저 패밀리 실측 완료).
-2. **휴리스틱 없는 결정론적 스트리밍 복구:** 모든 문서는 명시적 2바이트 EOF Sentinel(`@.`)로 종료합니다. 50행 중 49행 직후 줄바꿈에서 끊기는 경우까지 포함해 `@.` 이전의 모든 절단을 **휴리스틱 0%로 `truncated: true` 판정**하며, 직전까지 커밋된 모든 유효 데이터를 **크래시율 0%**로 복구합니다.
+1. **극단적인 토큰 효율성:** 닫는 괄호 없는 경로 섹션(`@http.tls`), **하이브리드 테이블**(`@users[cols]` + **Tail Sub-Section** `@path[.]` + **Table Append** `@path[+]`), 배열 추가 커서(`@orders[]`), 소형 평탄 객체 인라인화, 그리고 결정론적 <strong>FNV-1a 64-bit 해시 기반 값 사전 압축(<code>$k9x2</code>)</strong>을 결합해 합성 8종 워크로드 `o200k_base` 기준 **JSON(min) 대비 `-44.7%`**(**TOON 대비 `-39.7%`**, **CSV/TSV 대비 `-33~35%`**)를 절감하며, 비정형·중첩 실세계 오픈소스 픽스처 4종(`SchemaStore`, `simdjson` Twitter·GitHub Events, `Swagger Petstore OpenAPI 3.0`)에서도 **JSON(min) 대비 `-4.6%`**, **TOON 대비 `-15.3%`**, **YAML 대비 `-17.0%`**, <strong>JSON(pretty) 대비 <code>-30.7%</code></strong>를 달성합니다(OpenAI `o200k_base`/`cl100k_base`, Meta Llama 3, Mistral SentencePiece 3개 토크나이저 패밀리 실측 완료).
+2. **휴리스틱 없는 결정론적 스트리밍 복구:** 모든 문서는 명시적 2바이트 EOF Sentinel(`@.`)로 종료합니다. 50행 중 49행 직후 줄바꿈에서 끊기는 경우까지 포함해 `@.` 이전의 모든 절단을 **휴리스틱 0%로 `truncated: true` 판정**하며, 직전까지 커밋된 모든 유효 데이터를 <strong>크래시율 0%</strong>로 복구합니다.
 3. **Zero-Noise Git Diff:** 0-indent, 닫는 괄호·쉼표 제거, 코드포인트 순 정렬, 번호가 밀리지 않는 해시 별칭(`$k9x2`), 숫자 인덱스가 밀리지 않는 배열 커서(`@orders[]`), Zig 스타일 `|` 멀티라인으로 불필요한 연쇄 Diff를 원천 차단합니다.
 
 ### 3대 필수 기반
@@ -101,9 +101,9 @@ min_version "1.4"
 
 - **스트리밍 & 절단 복구:** **크래시율 0%**, 줄 경계 절단 감지 **PASS**(`@.`), 중간 구문 오류 감지 **PASS**(비교군 중 유일), 10,000행 스트림 중앙값 TTFR `2.7 µs` (4 KB 청크).
 - **Zero-Noise Git Diff:** 중첩 설정 블록 1단계 이동 시 TAUT **`2L / 32c`** vs. JSON(pretty) `16L / 269c`, YAML `13L / 182c`, TOON `11L / 172c`, XML(pretty) `14L / 303c`.
-- **파싱 성능 (동일 1,500행, 워밍업 중앙값):** **TAUT `0.66 ms` (`86.8 MB/s`)** — 순수 JS/TS 파서 비교군 1위 (TOON `1.03 ms`, `smol-toml` `2.12 ms`, `js-yaml` `4.60 ms`, `fast-xml-parser` `9.43 ms`), `$hash` 사전 압축 워크로드 `0.62 ms` 파싱 / `0.75 ms` 직렬화, 200,000행(~10 MB)도 **`116.72 ms` (`72.2 MB/s`)**로 완벽한 $O(N)$ 선형 확장(스트리밍 힙 증가 `6.37 MB`, `--expose-gc`).
+- **파싱 성능 (동일 1,500행, 워밍업 중앙값):** **TAUT `0.66 ms` (`86.8 MB/s`)** — V8 C++ 네이티브 `JSON.parse()`(`0.43 ms`, `305.7 MB/s`)의 ~1.5배 이내이며 순수 JS/TS 파서 비교군 1위 (TOON `1.03 ms`, `smol-toml` `2.12 ms`, `js-yaml` `4.60 ms`, `fast-xml-parser` `9.43 ms`), `$hash` 사전 압축 워크로드 `0.62 ms` 파싱 / `0.75 ms` 직렬화, 200,000행(~10 MB)도 <strong><code>116.72 ms</code> (<code>72.2 MB/s</code>)</strong>로 완벽한 $O(N)$ 선형 확장(스트리밍 힙 증가 `6.37 MB`, `--expose-gc`).
 - **무손실성 매트릭스:** **9/9 전항목 PASS** (`null` vs. `~`, 노르웨이 문제, 예약어 문자열, `"0123"`, `-0`, 유니코드/이모지, 6단계 중첩, `__proto__` 안전성, 키 순서 정규화 결정론성) + 전체 12종 데이터셋 100% 무손실 왕복 검증 완료.
-- **Constrained Decoding & 실전 LLM 검증 (축 6-B):** `spec/taut.gbnf`(35개 규칙, 2,525 B)가 오프라인 Earley CFG 검증(모호성 0, `verify:gbnf`)을 통과했습니다(`v1.0` 베이스는 원조 `llama.cpp` `b12977` `63.4 t/s` 검증 완료). `gemini-3.5-flash-lite` 5회 반복 실측(`bench:llm -- --trials=5`, 읽기 `n=60` / 쓰기 `n=20`)에서는 자유 생성 **구문 100.0% · 의미 일치 100.0% (20/20)**(TOON 의미 일치 `50.0%`)와 **쓰기 출력 토큰 -31.4%**(201 vs 293)를 기록했고, 읽기 입력 토큰은 **-46.7%** 절감(전체 정확도 `81.7% [70.1%, 89.4%]` — uniform·nested `100%`, 희소 `~` vs `null` `93.3%`로 JSON min `66.7%` 역전)했습니다.
+- **Constrained Decoding & 실전 LLM 검증 (축 6-B):** `spec/taut.gbnf`(35개 규칙, 2,525 B)가 오프라인 Earley CFG 검증(모호성 0, `verify:gbnf`)을 통과했습니다(`v1.0` 베이스는 원조 `llama.cpp` `b12977` `63.4 t/s` 검증 완료). 단일 경량 모델(`gemini-3.5-flash-lite`) 5회 반복 초기 실측(`bench:llm -- --trials=5`, 읽기 `n=60` / 쓰기 `n=20`)에서는 자유 생성 **구문 100.0% · 의미 일치 100.0% (20/20)**(TOON 의미 일치 `50.0%`)와 **쓰기 출력 토큰 -31.4%**(201 vs 293)를 기록했고, 읽기 입력 토큰은 **-46.7%** 절감(전체 정확도 `81.7% [70.1%, 89.4%]` vs. JSON min `91.7%` — 비-`$hash` 3종은 `44/45 = 97.8%`로 JSON min `88.9%` 상회, 오답 10건 전부가 `$hash` 밀집 테이블에서 발생하므로 경량 모델 읽기 정확도가 최우선이면 `stringify(data, { intern: false })`로 비활성화 가능)했습니다.
 
 ## 빠른 시작
 
