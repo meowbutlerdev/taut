@@ -188,6 +188,7 @@ class Scanner {
   private readonly warnings: string[] = [];
   private readonly patchOps: PatchOp[] = [];
   private readonly explicitlyOpened = new Set<object>();
+  private readonly tableSchemas = new WeakMap<TautArray, TautColumnDef[]>();
 
   private rootValue: TautValue | null = null;
   private hasRootValue = false;
@@ -619,9 +620,12 @@ class Scanner {
       return false;
     }
 
-    // 3. "@[...]" Root table or "@[]" Root array cursor (including "@[].sub")
+    // 3. "@[...]" Root table, "@[]" Root array cursor, "@[+]" Root table resume, or "@[.]" Root current-row ext
     if (next === 91 /* [ */) {
-      if (this.pos + 1 < this.len && this.src.charCodeAt(this.pos + 1) === 93 /* ] */) {
+      const second = this.pos + 1 < this.len ? this.src.charCodeAt(this.pos + 1) : -1;
+      const third = this.pos + 2 < this.len ? this.src.charCodeAt(this.pos + 2) : -1;
+
+      if (second === 93 /* ] */) {
         this.advance(); // '['
         this.advance(); // ']'
         if (this.peek() === 46 /* . */) {
@@ -637,6 +641,34 @@ class Scanner {
           }
           const after = this.peek();
           if (after === 91 /* [ */) {
+            const sub2 = this.pos + 1 < this.len ? this.src.charCodeAt(this.pos + 1) : -1;
+            const sub3 = this.pos + 2 < this.len ? this.src.charCodeAt(this.pos + 2) : -1;
+            if (sub2 === 43 /* + */ && sub3 === 93 /* ] */) {
+              this.advance(); // '['
+              this.advance(); // '+'
+              this.advance(); // ']'
+              this.consumeLineEnd();
+              const resumed = this.resolveTableResumeTargetFrom(lastElem as TautObject, segs);
+              this.activePath = segs;
+              this.activeSection = `[].${formatPathLabel(segs)}`;
+              this.mode = "table";
+              this.activeTable = resumed.arr;
+              this.activeColumns = resumed.cols;
+              this.activeObject = null;
+              return false;
+            }
+            if (sub2 === 46 /* . */ && sub3 === 93 /* ] */) {
+              this.advance(); // '['
+              this.advance(); // '.'
+              this.advance(); // ']'
+              this.consumeLineEnd();
+              this.activePath = segs;
+              this.activeSection = `[].${formatPathLabel(segs)}`;
+              this.mode = "object";
+              this.activeTable = null;
+              this.activeObject = this.resolveCurrentElemTargetFrom(lastElem as TautObject, segs);
+              return false;
+            }
             const cols = this.readTableHeader();
             this.activePath = segs;
             this.activeSection = `[].${formatPathLabel(segs)}`;
@@ -644,6 +676,7 @@ class Scanner {
             this.activeColumns = cols;
             this.activeObject = null;
             this.activeTable = this.resolveTableTargetFrom(lastElem as TautObject, segs);
+            this.tableSchemas.set(this.activeTable, cols);
             return false;
           }
           this.consumeLineEnd();
@@ -666,9 +699,59 @@ class Scanner {
         this.activeSection = "[]";
         return false;
       }
+
+      // "@[+]" Root table resume (v1.1)
+      if (second === 43 /* + */ && third === 93 /* ] */) {
+        this.advance(); // '['
+        this.advance(); // '+'
+        this.advance(); // ']'
+        this.consumeLineEnd();
+        if (this.rootKind !== "array" || this.rootValue === null) {
+          this.fail("EMPTY_CURSOR_TARGET", "Root table resume '@[+]' requires an existing root table");
+        }
+        const rootArr = this.rootValue as TautArray;
+        const cols = this.tableSchemas.get(rootArr);
+        if (cols === undefined) {
+          this.fail("EMPTY_CURSOR_TARGET", "Root table resume '@[+]' referenced before '@[cols]' was declared");
+        }
+        this.mode = "table";
+        this.activeTable = rootArr;
+        this.activeColumns = cols;
+        this.activeObject = null;
+        this.activePath = [];
+        this.activeSection = "[]";
+        return false;
+      }
+
+      // "@[.]" Root current-row extension (v1.1)
+      if (second === 46 /* . */ && third === 93 /* ] */) {
+        this.advance(); // '['
+        this.advance(); // '.'
+        this.advance(); // ']'
+        this.consumeLineEnd();
+        if (this.rootKind !== "array" || this.rootValue === null) {
+          this.fail("EMPTY_CURSOR_TARGET", "Root current-row extension '@[.]' requires a non-empty root array");
+        }
+        const rootArr = this.rootValue as TautArray;
+        if (rootArr.length === 0) {
+          this.fail("EMPTY_CURSOR_TARGET", "Root current-row extension '@[.]' has no active element");
+        }
+        const lastElem = rootArr[rootArr.length - 1];
+        if (typeof lastElem !== "object" || lastElem === null || Array.isArray(lastElem) || isBlobRef(lastElem)) {
+          this.fail("PATH_CONFLICT", "Active element of root array is not an object");
+        }
+        this.mode = "object";
+        this.activeObject = lastElem as TautObject;
+        this.activeTable = null;
+        this.activePath = [];
+        this.activeSection = "[]";
+        return false;
+      }
+
       // "@[cols]" Root table
       const cols = this.readTableHeader();
       const rootArr = this.ensureRootArray();
+      this.tableSchemas.set(rootArr, cols);
       this.mode = "table";
       this.activeTable = rootArr;
       this.activeObject = null;
@@ -678,12 +761,43 @@ class Scanner {
       return false;
     }
 
-    // 4. "@path..." Path section, table, array cursor, or patch section delete
+    // 4. "@path..." Path section, table, array cursor, hybrid resume/ext, or patch section delete
     const segs = this.readPath();
     const after = this.peek();
 
-    // 4a. "@path[cols]" Table section
+    // 4a. "@path[cols]", "@path[+]", or "@path[.]"
     if (after === 91 /* [ */) {
+      const sub2 = this.pos + 1 < this.len ? this.src.charCodeAt(this.pos + 1) : -1;
+      const sub3 = this.pos + 2 < this.len ? this.src.charCodeAt(this.pos + 2) : -1;
+
+      if (sub2 === 43 /* + */ && sub3 === 93 /* ] */) {
+        this.advance(); // '['
+        this.advance(); // '+'
+        this.advance(); // ']'
+        this.consumeLineEnd();
+        const resumed = this.resolveTableResumeTargetFrom(this.ensureRootObject(), segs);
+        this.activePath = segs;
+        this.activeSection = formatPathLabel(segs);
+        this.mode = "table";
+        this.activeTable = resumed.arr;
+        this.activeColumns = resumed.cols;
+        this.activeObject = null;
+        return false;
+      }
+
+      if (sub2 === 46 /* . */ && sub3 === 93 /* ] */) {
+        this.advance(); // '['
+        this.advance(); // '.'
+        this.advance(); // ']'
+        this.consumeLineEnd();
+        this.activePath = segs;
+        this.activeSection = formatPathLabel(segs);
+        this.mode = "object";
+        this.activeTable = null;
+        this.activeObject = this.resolveCurrentElemTargetFrom(this.ensureRootObject(), segs);
+        return false;
+      }
+
       const cols = this.readTableHeader();
       this.activePath = segs;
       this.activeSection = formatPathLabel(segs);
@@ -694,6 +808,7 @@ class Scanner {
         this.activeTable = null;
       } else {
         this.activeTable = this.resolveTableTarget(segs);
+        this.tableSchemas.set(this.activeTable, cols);
       }
       return false;
     }
@@ -729,6 +844,52 @@ class Scanner {
       this.activeObject = this.resolveObjectOrCursorTarget(segs);
     }
     return false;
+  }
+
+  private resolveTableResumeTargetFrom(
+    base: TautObject,
+    segs: readonly PathSegment[],
+  ): { readonly arr: TautArray; readonly cols: TautColumnDef[] } {
+    const parent = this.resolveParentObjectFrom(base, segs);
+    const last = segs[segs.length - 1]!;
+    if (last.cursor) {
+      this.fail("INVALID_PATH", "Table resume '[+]' cannot directly follow '[]' cursor without a property name");
+    }
+    if (!hasOwn(parent, last.key)) {
+      this.fail("EMPTY_CURSOR_TARGET", `Table resume '@${formatPathLabel(segs)}[+]' referenced before table was declared`);
+    }
+    const existing = parent[last.key];
+    if (!Array.isArray(existing)) {
+      this.fail("PATH_CONFLICT", `Table resume '@${formatPathLabel(segs)}[+]' conflicts with non-array value`);
+    }
+    const cols = this.tableSchemas.get(existing);
+    if (cols === undefined) {
+      this.fail("EMPTY_CURSOR_TARGET", `Table resume '@${formatPathLabel(segs)}[+]' requires an existing table schema`);
+    }
+    return { arr: existing, cols };
+  }
+
+  private resolveCurrentElemTargetFrom(
+    base: TautObject,
+    segs: readonly PathSegment[],
+  ): TautObject {
+    const parent = this.resolveParentObjectFrom(base, segs);
+    const last = segs[segs.length - 1]!;
+    if (last.cursor) {
+      this.fail("INVALID_PATH", "Current-row extension '[.]' cannot directly follow '[]' cursor without a property name");
+    }
+    if (!hasOwn(parent, last.key)) {
+      this.fail("EMPTY_CURSOR_TARGET", `Current-row extension '@${formatPathLabel(segs)}[.]' referenced before any element was appended`);
+    }
+    const existing = parent[last.key];
+    if (!Array.isArray(existing) || existing.length === 0) {
+      this.fail("EMPTY_CURSOR_TARGET", `Current-row extension '@${formatPathLabel(segs)}[.]' has no active element`);
+    }
+    const lastElem = existing[existing.length - 1];
+    if (typeof lastElem !== "object" || lastElem === null || Array.isArray(lastElem) || isBlobRef(lastElem)) {
+      this.fail("PATH_CONFLICT", `Active element of '@${formatPathLabel(segs)}' is not an object`);
+    }
+    return lastElem as TautObject;
   }
 
   private resolveParentObjectFrom(base: TautObject, segs: readonly PathSegment[]): TautObject {

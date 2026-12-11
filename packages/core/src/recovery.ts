@@ -49,6 +49,7 @@ export class TautStreamParser {
   private sawEof = false;
   private currentSection: string | null = null;
   private currentTableHeaderLine: string | null = null;
+  private readonly tableHeaders = new Map<string, string>();
   private dictBlock = "";
   private inBody = false;
   private emittedCount = 0;
@@ -131,11 +132,31 @@ export class TautStreamParser {
         }
         return;
       }
-      const bracketIdx = trimmed.indexOf("[");
-      if (bracketIdx !== -1 && !trimmed.endsWith("[]")) {
+      if (trimmed.endsWith("[+]")) {
+        const sec = trimmed === "@[+]" ? "[]" : trimmed.slice(1, -3);
+        this.currentSection = sec;
+        this.currentTableHeaderLine = this.tableHeaders.get(sec) ?? null;
+        return;
+      }
+      if (trimmed.endsWith("[.]")) {
+        const sec = trimmed === "@[.]" ? "[]" : trimmed.slice(1, -3);
+        this.currentSection = sec;
+        this.currentTableHeaderLine = null;
+        return;
+      }
+      const lastBracketIdx = trimmed.lastIndexOf("[");
+      if (
+        trimmed.endsWith("]") &&
+        lastBracketIdx !== -1 &&
+        !trimmed.endsWith("[]") &&
+        !trimmed.endsWith("[+]") &&
+        !trimmed.endsWith("[.]")
+      ) {
         // Table header
+        const sec = lastBracketIdx === 1 ? "[]" : trimmed.slice(1, lastBracketIdx);
+        this.tableHeaders.set(sec, rawLine);
         this.currentTableHeaderLine = rawLine;
-        this.currentSection = bracketIdx === 1 ? "[]" : trimmed.slice(1, bracketIdx);
+        this.currentSection = sec;
       } else {
         this.currentTableHeaderLine = null;
         this.currentSection = trimmed.slice(1);
@@ -213,6 +234,7 @@ export class TautStreamParser {
     this.sawEof = false;
     this.currentSection = null;
     this.currentTableHeaderLine = null;
+    this.tableHeaders.clear();
     this.dictBlock = "";
     this.inBody = false;
     this.emittedCount = 0;

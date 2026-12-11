@@ -77,8 +77,9 @@ const LLM_FORMATS: readonly LlmFormat[] = [
     serialize: (v) => tautStringify(v),
     parse: (t) => parseCore(t),
     readGuide: [
-      "Format note: In TAUT v1.0, `@path[col1 col2 ...]` declares space-separated positional columns for each row below (map every cell strictly by column index; quoted strings count as 1 cell).",
-      "Top `$hash` lines define reusable string aliases referenced by `$hash` below; `~` in a table cell means the key is ABSENT (omitted), while `null` is an explicit JSON null.",
+      "Format note: In TAUT v1.0, `@path[col1 col2 ...]` declares space-separated positional columns for each row below (map every cell strictly left-to-right by column index; quoted strings count as 1 cell).",
+      "Top `$hash` lines define reusable string aliases referenced by `$hash` below.",
+      "CRITICAL: In a table row, `~` means the key is ABSENT (omitted), whereas literal `null` means an explicit JSON null value—never confuse `~` and `null`.",
     ].join("\n"),
     writeGuide: [
       "Output valid TAUT v1.0 (no markdown fences, 0-indent, LF newlines, MUST end with `@.` on its own line).",

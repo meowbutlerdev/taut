@@ -35,18 +35,24 @@ root_block    = { [ hws ] , ( kv_line | patch_del_key | blank_line ) }
 (* Structural Sections: 1-byte dispatch after "@"                             *)
 (*   "." -> eof_sentinel                                                      *)
 (*   "=" -> root_value                                                        *)
-(*   "[" -> root table "@[cols]" or root array cursor "@[]"                   *)
+(*   "[" -> root table "@[cols]", cursor "@[]", resume "@[+]", or ext "@[.]"  *)
 (*   key -> path section "@a.b", table "@a.b[cols]", cursor "@a.b[]",         *)
-(*          or Layer 2 patch delete "@a.b ~"                                  *)
+(*          table resume "@a.b[+]", row ext "@a.b[.]", or patch "@a.b ~"      *)
 section       = "@" , ( root_table
                       | root_cursor
+                      | root_table_resume
+                      | root_curr_ext
                       | path_section ) ;
 
-root_table    = table_hdr , { [ hws ] , ( table_row | patch_del_row | blank_line ) } ;
-root_cursor   = "[]" , ( [ hws ] , nl , { [ hws ] , ( kv_line | patch_del_key | blank_line ) }
-                       | "." , path_section ) ;
+root_table        = table_hdr , { [ hws ] , ( table_row | patch_del_row | blank_line ) } ;
+root_table_resume = "[+]" , [ hws ] , nl , { [ hws ] , ( table_row | patch_del_row | blank_line ) } ;
+root_curr_ext     = "[.]" , [ hws ] , nl , { [ hws ] , ( kv_line | patch_del_key | blank_line ) } ;
+root_cursor       = "[]" , ( [ hws ] , nl , { [ hws ] , ( kv_line | patch_del_key | blank_line ) }
+                           | "." , path_section ) ;
 
 path_section  = path , ( table_hdr , { [ hws ] , ( table_row | patch_del_row | blank_line ) }
+                       | "[+]" , [ hws ] , nl , { [ hws ] , ( table_row | patch_del_row | blank_line ) }
+                       | "[.]" , [ hws ] , nl , { [ hws ] , ( kv_line | patch_del_key | blank_line ) }
                        | hws , "~" , [ hws ] , nl                       (* Layer 2: %mode patch delete *)
                        | [ hws ] , nl , { [ hws ] , ( kv_line | patch_del_key | blank_line ) } ) ;
 

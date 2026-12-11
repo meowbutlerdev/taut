@@ -229,6 +229,151 @@ function shouldInlineCompactObject(val: JsonObject, childPath: string): boolean 
   );
 }
 
+function selectHybridTableColumns(
+  arr: readonly JsonObject[],
+  pathLen: number,
+): string[] | null {
+  if (arr.length < 2) return null;
+  const allKeys = new Set<string>();
+  const freq = new Map<string, number>();
+  const allCompact = new Map<string, boolean>();
+
+  for (const el of arr) {
+    for (const k of Object.keys(el)) {
+      allKeys.add(k);
+      freq.set(k, (freq.get(k) ?? 0) + 1);
+      if (allCompact.get(k) !== false) {
+        allCompact.set(k, isCompactInlineValue(el[k]!));
+      }
+    }
+  }
+
+  const minFreq = Math.ceil(arr.length * 0.5);
+  const hoisted: string[] = [];
+  for (const k of allKeys) {
+    if (allCompact.get(k) === true && (freq.get(k) ?? 0) >= minFreq) {
+      hoisted.push(k);
+    }
+  }
+
+  if (hoisted.length < 3) return null;
+
+  const colSet = new Set(hoisted);
+  let savedChars = 0;
+  let absentCount = 0;
+  let resumeCount = 0;
+
+  for (let i = 0; i < arr.length; i++) {
+    const el = arr[i]!;
+    for (const k of hoisted) {
+      if (hasOwn(el, k)) {
+        if (i > 0) savedChars += formatKey(k).length + 1;
+      } else {
+        absentCount++;
+      }
+    }
+    const hasTail = Object.keys(el).some((k) => !colSet.has(k));
+    if (hasTail && i < arr.length - 1) {
+      resumeCount++;
+    }
+  }
+
+  const overheadChars = resumeCount * (pathLen + 5) + absentCount * 2;
+  if (savedChars <= overheadChars + 16) return null;
+
+  return hoisted.sort(compareCodepoint);
+}
+
+function emitHybridTable(
+  headerPrefix: string,
+  cursorPath: string,
+  rows: readonly JsonObject[],
+  cols: readonly string[],
+  dict: Map<string, string>,
+  out: string[],
+): void {
+  const colSet = new Set(cols);
+  out.push(`${headerPrefix}[${cols.map(formatKey).join(" ")}]\n`);
+  let inTableMode = true;
+
+  for (const row of rows) {
+    if (!inTableMode) {
+      out.push(`${headerPrefix}[+]\n`);
+      inTableMode = true;
+    }
+
+    const cells: string[] = [];
+    for (const col of cols) {
+      if (!hasOwn(row, col)) {
+        cells.push("~");
+      } else {
+        cells.push(formatScalarValue(row[col]!, dict));
+      }
+    }
+    out.push(`${cells.join(" ")}\n`);
+
+    const tailKeys = Object.keys(row)
+      .filter((k) => !colSet.has(k))
+      .sort(compareCodepoint);
+    if (tailKeys.length === 0) continue;
+
+    const extraDirectKeys: string[] = [];
+    const sectionKeys: string[] = [];
+
+    for (const k of tailKeys) {
+      const val = row[k]!;
+      const childPath = `${cursorPath}.${formatKey(k)}`;
+      if (
+        isPlainObject(val) &&
+        Object.keys(val).length > 0 &&
+        !shouldInlineCompactObject(val, childPath)
+      ) {
+        sectionKeys.push(k);
+      } else if (Array.isArray(val) && isObjectArray(val)) {
+        sectionKeys.push(k);
+      } else {
+        extraDirectKeys.push(k);
+      }
+    }
+
+    if (extraDirectKeys.length > 0) {
+      out.push(`${headerPrefix}[.]\n`);
+      for (const k of extraDirectKeys) {
+        const val = row[k]!;
+        if (typeof val === "string" && canUseMultiline(val)) {
+          out.push(`${formatKey(k)} ${formatMultiline(val)}`);
+        } else {
+          out.push(`${formatKey(k)} ${formatScalarValue(val, dict)}\n`);
+        }
+      }
+      inTableMode = false;
+    }
+
+    if (sectionKeys.length > 0) {
+      for (const k of sectionKeys) {
+        const val = row[k]!;
+        const childPath = `${cursorPath}.${formatKey(k)}`;
+        if (isPlainObject(val)) {
+          emitObjectBody(val, childPath, dict, out);
+        } else if (Array.isArray(val) && isTableEligible(val)) {
+          emitTable(`@${childPath}`, val, dict, out);
+        } else if (Array.isArray(val) && isObjectArray(val)) {
+          const subCols = selectHybridTableColumns(val, childPath.length);
+          if (subCols !== null) {
+            emitHybridTable(`@${childPath}`, `${childPath}[]`, val, subCols, dict, out);
+          } else {
+            for (const subElem of val) {
+              out.push(`@${childPath}[]\n`);
+              emitCursorElement(subElem, `${childPath}[]`, dict, out);
+            }
+          }
+        }
+      }
+      inTableMode = false;
+    }
+  }
+}
+
 function emitObjectBody(
   obj: JsonObject,
   pathPrefix: string,
@@ -305,9 +450,14 @@ function emitObjectBody(
     } else if (Array.isArray(val) && isTableEligible(val)) {
       emitTable(`@${childPath}`, val, dict, out);
     } else if (Array.isArray(val) && isObjectArray(val)) {
-      for (const elem of val) {
-        out.push(`@${childPath}[]\n`);
-        emitCursorElement(elem, `${childPath}[]`, dict, out);
+      const hybridCols = selectHybridTableColumns(val, childPath.length);
+      if (hybridCols !== null) {
+        emitHybridTable(`@${childPath}`, `${childPath}[]`, val, hybridCols, dict, out);
+      } else {
+        for (const elem of val) {
+          out.push(`@${childPath}[]\n`);
+          emitCursorElement(elem, `${childPath}[]`, dict, out);
+        }
       }
     }
   }
@@ -356,16 +506,21 @@ function emitCursorElement(
     } else if (Array.isArray(val) && isTableEligible(val)) {
       emitTable(`@${childPath}`, val, dict, out);
     } else if (Array.isArray(val) && isObjectArray(val)) {
-      for (const subElem of val) {
-        out.push(`@${childPath}[]\n`);
-        emitCursorElement(subElem, `${childPath}[]`, dict, out);
+      const hybridCols = selectHybridTableColumns(val, childPath.length);
+      if (hybridCols !== null) {
+        emitHybridTable(`@${childPath}`, `${childPath}[]`, val, hybridCols, dict, out);
+      } else {
+        for (const subElem of val) {
+          out.push(`@${childPath}[]\n`);
+          emitCursorElement(subElem, `${childPath}[]`, dict, out);
+        }
       }
     }
   }
 }
 
 /**
- * Serializes any valid JSON value into deterministic TAUT v1.0 Canonical Form.
+ * Serializes any valid JSON value into deterministic TAUT Canonical Form.
  */
 export function stringify(
   value: JsonValue,
@@ -398,9 +553,14 @@ export function stringify(
     } else if (isTableEligible(value)) {
       emitTable("@", value, stringToId, out);
     } else if (isObjectArray(value)) {
-      for (const elem of value) {
-        out.push("@[]\n");
-        emitCursorElement(elem, "[]", stringToId, out);
+      const hybridCols = selectHybridTableColumns(value, 0);
+      if (hybridCols !== null) {
+        emitHybridTable("@", "[]", value, hybridCols, stringToId, out);
+      } else {
+        for (const elem of value) {
+          out.push("@[]\n");
+          emitCursorElement(elem, "[]", stringToId, out);
+        }
       }
     } else {
       out.push(`@= ${formatScalarValue(value, stringToId)}\n`);

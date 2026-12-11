@@ -67,6 +67,30 @@
       "description": "Strict Core Full mode rejects ~key patch deletion",
       "input": "~old_key\n@.\n",
       "errorCode": "PATCH_OP_IN_FULL_MODE"
+    },
+    {
+      "id": "sem-hybrid-resume-before-table",
+      "description": "Table resume @events[+] before @events[cols] was declared",
+      "input": "@events[+]\n1 Push\n@.\n",
+      "errorCode": "EMPTY_CURSOR_TARGET"
+    },
+    {
+      "id": "sem-hybrid-root-resume-before-table",
+      "description": "Root table resume @[+] before @[cols] was declared",
+      "input": "@[+]\n1 Push\n@.\n",
+      "errorCode": "EMPTY_CURSOR_TARGET"
+    },
+    {
+      "id": "sem-hybrid-curr-ext-empty-table",
+      "description": "Current-row extension @events[.] when table has zero rows",
+      "input": "@events[id type]\n@events[.]\nnote hi\n@.\n",
+      "errorCode": "EMPTY_CURSOR_TARGET"
+    },
+    {
+      "id": "sem-hybrid-curr-ext-duplicate-key",
+      "description": "Current-row extension @events[.] overwriting a key already populated by the table row",
+      "input": "@events[id type]\n1 Push\n@events[.]\ntype Watch\n@.\n",
+      "errorCode": "DUPLICATE_KEY"
     }
   ]
 }
