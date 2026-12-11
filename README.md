@@ -17,7 +17,7 @@ In the age of AI agents, **LLMs write most structured data while humans review d
 
 ## Three Core Pillars
 
-1. **Extreme Token Efficiency:** Closing-brace-free flat path sections (`@http.tls`), tabular compression (`@users[id!:i name:s role:s?]`), array append cursors (`@orders[]`), and deterministic **FNV-1a 64-bit hash-based value interning (`$k9x2`)** cut `o200k_base` tokens by **43.5% vs. minified JSON** (**-38.4% vs. TOON**, **-31–33% vs. CSV/TSV**) across 8 synthetic structured workloads, while still beating minified JSON (**-2.0%**), TOON (**-13.2%**), YAML (**-17.1%**), and pretty JSON (**-29.3%**) on 2 real-world unstructured open-source fixtures (`SchemaStore` + `simdjson`).
+1. **Extreme Token Efficiency:** Closing-brace-free flat path sections (`@http.tls`), tabular compression (`@users[id!:i name:s role:s?]`), array append cursors (`@orders[]`), compact flat-object inlining, and deterministic **FNV-1a 64-bit hash-based value interning (`$k9x2`)** cut `o200k_base` tokens by **44.7% vs. minified JSON** (**-39.7% vs. TOON**, **-33–35% vs. CSV/TSV**) across 8 synthetic structured workloads, while still beating minified JSON (**-2.5%**), TOON (**-13.4%**), YAML (**-15.2%**), and pretty JSON (**-29.2%**) across 4 real-world unstructured open-source fixtures (`SchemaStore`, `simdjson` Twitter & GitHub Events, `Swagger Petstore OpenAPI 3.0`)—validated across OpenAI (`o200k_base`/`cl100k_base`), Meta Llama 3, and Mistral SentencePiece tokenizers.
 2. **Heuristic-Free Deterministic Streaming Recovery:** Every document ends with an explicit 2-byte EOF sentinel (`@.`). Any cutoff prior to `@.`—including cleanly after a newline between row 49 and row 50—deterministically reports `truncated: true` while recovering 100% of prior committed records with **0% crash rate**.
 3. **Zero-Noise Git Diffs:** Zero indentation, no closing braces, no commas, sorted canonical keys, hash-addressed `$` aliases (no sequential renumbering), `@orders[]` append cursors (no numeric index shifting), and Zig-style `|` multiline strings eliminate structural diff cascades.
 
@@ -25,7 +25,7 @@ In the age of AI agents, **LLMs write most structured data while humans review d
 
 - **Lossless JSON 1:1 Round-Trip (Layer 1 Core):** Pure JSON 6-type model (`null`, `boolean`, `number`, `string`, `array`, `object`), strict `~` (absent key) vs. `null` distinction, zero Norway-problem coercion (`"NO"`, `"yes"`, `"0123"`, `"true"` round-trip losslessly).
 - **Constrained Decoding Native:** Pure indentation-free CFG with an official 33-rule [`spec/taut.gbnf`](spec/taut.gbnf) (2,387 bytes) for `llama.cpp`, `xgrammar`, and `Outlines`.
-- **Linear $O(N)$ Single-Pass Parsing:** 1-byte LL(1) line & value dispatch with zero backtracking (**67–76 MB/s** in pure zero-dependency TypeScript—faster than TOON, `smol-toml`, `js-yaml`, and `fast-xml-parser`).
+- **Linear $O(N)$ Single-Pass Parsing:** 1-byte LL(1) line & value dispatch with zero backtracking (**80–92 MB/s** in pure zero-dependency TypeScript—faster than TOON, `smol-toml`, `js-yaml`, and `fast-xml-parser`).
 
 ## Syntax Preview (TAUT v1.0)
 
@@ -81,28 +81,29 @@ min_version "1.4"
 
 ## Benchmarks (4 Format Groups × 6 Axes)
 
-Measured in [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md) *(Node v26.13.1, darwin arm64, Apple M1)* across **10 datasets** — 8 synthetic structured workloads + 2 real-world open-source fixtures (`SchemaStore/schemastore` `dependabot-2.0.json` 51 KB + `simdjson/simdjson` `twitter.json` 10-tweet slice 53 KB):
+Measured in [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md) *(Node v26.13.1, darwin arm64, Apple M1)* across **12 datasets** — 8 synthetic structured workloads + 4 real-world open-source fixtures (`SchemaStore/schemastore` `dependabot-2.0.json`, `simdjson/simdjson` `twitter.json` 10-tweet slice, `swagger-api/swagger-petstore` OpenAPI 3.0.4, and `simdjson/simdjson-data` `github_events.json` 15-event slice):
 
 ### 1. Token & Byte Efficiency (`o200k_base`)
 
-| Format | Synthetic 8 (`o200k_base`) | Real-World 2 (`o200k_base`) | All 10 Total (`o200k_base`) | All 10 UTF-8 Bytes |
+| Format | Synthetic 8 (`o200k_base`) | Real-World 4 (`o200k_base`) | All 12 Total (`o200k_base`) | All 12 UTF-8 Bytes |
 | :--- | ---: | ---: | ---: | ---: |
-| **TAUT v1.0** | **4,300** | **18,723** | **23,023** | **83,727 B** |
-| JSON (min) | 7,615 (**-43.5%**) | 19,097 (**-2.0%**) | 26,712 (**-13.8%**) | 96,772 B (**-13.5%**) |
-| TOON | 6,980 (**-38.4%**) | 21,558 (**-13.2%**) | 28,538 (**-19.3%**) | 101,421 B (**-17.4%**) |
-| YAML (`js-yaml`) | 9,705 (**-55.7%**) | 22,583 (**-17.1%**) | 32,288 (**-28.7%**) | 115,903 B (**-27.8%**) |
-| XML (min, `fast-xml-parser`) | 11,316 (**-62.0%**) | 25,864 (**-27.6%**) | 37,180 (**-38.1%**) | 130,717 B (**-35.9%**) |
-| JSON (pretty) | 11,668 (**-63.1%**) | 26,477 (**-29.3%**) | 38,145 (**-39.6%**) | 144,217 B (**-41.9%**) |
+| **TAUT v1.0** | **4,210** | **31,401** | **35,611** | **123,186 B** |
+| JSON (min) | 7,615 (**-44.7%**) | 32,202 (**-2.5%**) | 39,817 (**-10.6%**) | 140,729 B (**-12.5%**) |
+| TOON | 6,980 (**-39.7%**) | 36,271 (**-13.4%**) | 43,251 (**-17.7%**) | 153,381 B (**-19.7%**) |
+| YAML (`js-yaml`) | 9,705 (**-56.6%**) | 37,017 (**-15.2%**) | 46,722 (**-23.8%**) | 166,678 B (**-26.1%**) |
+| XML (min, `fast-xml-parser`) | 11,316 (**-62.8%**) | 41,754 (**-24.8%**) | 53,070 (**-32.9%**) | 184,066 B (**-33.1%**) |
+| JSON (pretty) | 11,668 (**-63.9%**) | 44,326 (**-29.2%**) | 55,994 (**-36.4%**) | 209,623 B (**-41.2%**) |
 
-> **Flat Table Datasets (1, 2, 4) Total (`o200k_base`):** TAUT **2,799** vs. JSONL 6,313 (**-55.7%**) · CSV 4,184 (**-33.1%**) · TSV 4,081 (**-31.4%**)
+> **Flat Table Datasets (1, 2, 4) Total (`o200k_base`):** TAUT **2,721** vs. JSONL 6,313 (**-56.9%**) · CSV 4,184 (**-35.0%**) · TSV 4,081 (**-33.3%**)
+> **Cross-Tokenizer Consistency (All 12 Total vs. JSON min / TOON):** `cl100k_base` **-9.7% / -17.5%** · Meta Llama 3 128k BPE **-9.9% / -17.7%** · Mistral SentencePiece BPE **-8.7% / -13.7%**
 
 ### 2. Streaming, Git Diff, Throughput & Fidelity Highlights
 
-- **Streaming & Truncation Recovery:** **0% crash rate**, **PASS** newline-boundary cutoff detection (`@.`), **PASS** mid-stream syntax error detection (only format in the benchmark passing all checks), `2.8 µs` median TTFR on 10,000 rows (4 KB chunks).
+- **Streaming & Truncation Recovery:** **0% crash rate**, **PASS** newline-boundary cutoff detection (`@.`), **PASS** mid-stream syntax error detection (only format in the benchmark passing all checks), `2.5 µs` median TTFR on 10,000 rows (4 KB chunks).
 - **Zero-Noise Git Diff:** Moving a nested config block up 1 level touches **`2L / 32c`** in TAUT vs. `16L / 269c` in JSON pretty, `13L / 182c` in YAML, `11L / 172c` in TOON, and `14L / 303c` in XML (pretty).
-- **Parsing Throughput (1,500 rows, warmed median):** **TAUT `0.67 ms` (`73.4 MB/s`)** — #1 among pure JS/TS parsers (vs. TOON `1.01 ms`, `smol-toml` `2.12 ms`, `js-yaml` `4.39 ms`, `fast-xml-parser` `10.45 ms`), `$hash` interned workload `0.58 ms` parse / `0.72 ms` stringify, scaling linearly to **200,000 rows (~10 MB) in `109.04 ms` (`67.3 MB/s`)** (streaming heap delta `11.40 MB` with `--expose-gc`).
-- **Lossless Fidelity Matrix:** **9/9 PASS** (`null` vs. `~`, Norway problem, reserved words, `"0123"`, `-0`, Unicode/emoji, 6-level nesting, `__proto__` safety, canonical key-order determinism) + verified 100% lossless roundtrip across all 10 datasets.
-- **Constrained Decoding & Live LLM Validation (Axis 6-B):** `spec/taut.gbnf` (33 rules, 2,387 B) compiles cleanly on upstream **`llama.cpp` (`b12977`)** with live token masking (`63.4 t/s`) and passes offline Earley CFG verification with 0 ambiguities (`verify:gbnf`). In live `gemini-3.5-flash-lite` Read/Write tests (`bench:llm`), TAUT achieved **100% syntax validity & 100% semantic fidelity** on free-form generation (vs. TOON 50%) with **-31.4% fewer output tokens** and **-21.5% lower latency** than minified JSON, and **-45.7% fewer read input tokens** (`83.3%` read accuracy vs. JSON `91.7%`).
+- **Parsing Throughput (1,500 rows, warmed median):** **TAUT `0.62 ms` (`92.1 MB/s`)** — #1 among pure JS/TS parsers (vs. TOON `1.01 ms`, `smol-toml` `2.02 ms`, `js-yaml` `4.30 ms`, `fast-xml-parser` `9.83 ms`), `$hash` interned workload `0.58 ms` parse / `0.77 ms` stringify, scaling linearly to **200,000 rows (~10 MB) in `104.45 ms` (`80.6 MB/s`)** (streaming heap delta `31.97 MB` with `--expose-gc`).
+- **Lossless Fidelity Matrix:** **9/9 PASS** (`null` vs. `~`, Norway problem, reserved words, `"0123"`, `-0`, Unicode/emoji, 6-level nesting, `__proto__` safety, canonical key-order determinism) + verified 100% lossless roundtrip across all 12 datasets.
+- **Constrained Decoding & Live LLM Validation (Axis 6-B):** `spec/taut.gbnf` (33 rules, 2,387 B) compiles cleanly on upstream **`llama.cpp` (`b12977`)** with live token masking (`63.4 t/s`) and passes offline Earley CFG verification with 0 ambiguities (`verify:gbnf`). Across 5-trial live `gemini-3.5-flash-lite` Read/Write runs (`bench:llm -- --trials=5`, `n=60` read / `n=20` write), TAUT used **-46.7% fewer read input tokens** (`85.0%` read accuracy `[73.9%, 91.9%]` vs. JSON `93.3%`, 100% on uniform/nested/`$hash`) and **-31.4% fewer write output tokens** (`85.0%` syntax & semantic match vs. TOON `45.0%` semantic, `933 ms` avg latency vs. JSON `1,020 ms`).
 
 ## Quick Start
 

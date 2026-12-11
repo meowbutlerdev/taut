@@ -201,7 +201,9 @@ async function main(): Promise<void> {
   // Methodology notes
   md.push("## Methodology Notes");
   md.push("");
-  md.push("- **Real-World Fixtures:** Datasets 9 and 10 are unmodified/sliced open-source JSON payloads (`SchemaStore/schemastore` `dependabot-2.0.json`, Apache-2.0; `simdjson/simdjson` `twitter.json` first 10 statuses + `search_metadata`, Apache-2.0/MIT) bundled in `fixtures/` for offline reproducibility. Every dataset is verified for lossless `parseCore(stringify(v))` roundtrip during Axis 1.");
+  md.push(
+    `- **Real-World Fixtures:** Datasets 9–${dsCount} are unmodified/sliced open-source JSON payloads bundled in \`fixtures/\` for offline reproducibility (see \`fixtures/THIRD_PARTY_NOTICES.md\` for exact provenance, licenses, and slice modifications). Every dataset is verified for lossless \`parseCore(stringify(v))\` roundtrip during Axis 1.`,
+  );
   md.push("- **XML Fairness:** Axis 1 (Token/Byte Efficiency) and Axis 4 (Performance) use minified XML (`format: false`); Axis 3 (Git Diff) uses pretty-printed XML (`format: true`) so XML is evaluated in its strongest form on every axis.");
   md.push("- **Performance Metrics:** Axis 4-1 uses equal JIT warmup (5 iterations) and median latency (`>= 15` samples and `>= 150 ms` per format) on the same 1,500-row logical dataset. `ms/op` measures end-to-end wall-clock speed for the same data; `MB/s` measures raw wire-byte throughput on each format's own payload size (`Payload (KB)`).");
   md.push("- **TTFR (Axis 2):** Both TAUT (`TautStreamParser`) and JSONL are fed through an identical 4 KB chunked loop with 5 warmup runs and median over 50 iterations.");

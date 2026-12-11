@@ -315,16 +315,16 @@ export function getBenchmarkDatasets(): BenchmarkDataset[] {
     description: string;
   }> = [
     {
-      file: "openapi-uspto.json",
-      id: "realworld_openapi_uspto",
-      name: "11. Real-World: OpenAPI 3.0 USPTO Spec",
-      description: "Apache-2.0 OpenAPI 3.0 specification (OAI/OpenAPI-Specification)",
+      file: "openapi-petstore3.json",
+      id: "realworld_openapi_petstore3",
+      name: "11. Real-World: Swagger Petstore OpenAPI 3.0",
+      description: "Apache-2.0 OpenAPI 3.0.4 specification (swagger-api/swagger-petstore)",
     },
     {
       file: "simdjson-github-events-15.json",
       id: "realworld_github_events",
       name: "12. Real-World: simdjson GitHub Events (15 events)",
-      description: "Apache-2.0/MIT GitHub Events API stream (simdjson/simdjson github_events.json)",
+      description: "Apache-2.0/MIT GitHub Events API stream (simdjson/simdjson-data github_events.json)",
     },
     {
       file: "k8s-statefulset.json",
