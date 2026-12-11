@@ -1,4 +1,4 @@
-import type { JsonValue } from "@taut/core";
+import type { JsonValue } from "@taut-format/core";
 
 export interface PlaygroundPreset {
   id: string;

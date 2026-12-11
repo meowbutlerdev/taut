@@ -6,7 +6,7 @@
  * ~3.5 MB BPE rank table to the browser.
  */
 
-import type { JsonObject, JsonValue } from "@taut/core";
+import type { JsonObject, JsonValue } from "@taut-format/core";
 
 const UTF8 = new TextEncoder();
 
