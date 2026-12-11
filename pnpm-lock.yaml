@@ -197,7 +197,7 @@ importers:
 
   apps/playground:
     dependencies:
-      '@taut/core':
+      '@taut-format/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
@@ -207,7 +207,7 @@ importers:
 
   benchmarks:
     dependencies:
-      '@taut/core':
+      '@taut-format/core':
         specifier: workspace:*
         version: link:../packages/core
       '@toon-format/toon':
