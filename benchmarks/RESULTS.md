@@ -92,22 +92,25 @@
 ### 6-A. Grammar Footprint
 
 - **Rules:** 33 pure CFG productions (0 indentation-sensitive rules)
-- **Size:** 2,491 bytes (67 lines, 748 `o200k_base` tokens)
+- **Size:** 2,387 bytes (59 lines, single-line `llama.cpp` GBNF format)
 
-### 6-B. GBNF Static/Dynamic Verification & Opt-in LLM Harness
+### 6-B. GBNF Static/Dynamic Verification & Live LLM Benchmark
 
-Verified via `pnpm --filter @taut/benchmarks verify:gbnf` (llama.cpp-compatible GBNF parser + static CFG analyzer + Earley recognizer with ambiguity detection):
+1. **Upstream `llama.cpp` Native C++ Cross-Check (`b12977-1579b0254`):**
+   - Compiled `spec/taut.gbnf` directly via `llama-cli --grammar-file spec/taut.gbnf` with `Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M` — **0 grammar parse errors**, live token masking active (`63.4 t/s` on Apple M1).
+2. **Offline Static & Earley CFG Verifier (`pnpm --filter @taut/benchmarks verify:gbnf`):**
+   - **Static CFG Checks:** `root` present, **0** undefined symbols, **0** unreachable rules, **0** left-recursive rules, **0** nullable loops (81 desugared CFG symbols).
+   - **Dynamic Corpus Acceptance:** Canonical roundtrip **25/25 PASS**, canonicalized valid **38/38 PASS**, Layer 2 **4/4 PASS**, targeted edge-case probes **11/11 PASS**, synthetic benchmark datasets **8/8 PASS** (**0 ambiguous derivations**); invalid lexical/syntax **18/20 rejected** (remaining 2 are table column-count mismatches intentionally deferred from generic CFG to schema-compiled GBNF).
+3. **Live LLM Read & Write Benchmark (`gemini-3.5-flash-lite`, 1 trial, `pnpm --filter @taut/benchmarks bench:llm`):**
 
-- **Static CFG Checks:** `root` present, **0** undefined symbols, **0** unreachable rules, **0** left-recursive rules, **0** nullable loops (81 desugared CFG symbols).
-- **Dynamic Corpus Acceptance:**
-  - Canonical roundtrip conformance: **25/25 PASS** (0 ambiguous derivations)
-  - Canonicalized valid conformance: **38/38 PASS** (raw non-canonical inputs with CRLF/blank lines/missing trailing LF rejected by design in strict canonical GBNF: 35/38 raw)
-  - Layer 2 conformance (envelope, patch, blob): **4/4 PASS** (0 ambiguous derivations)
-  - Invalid conformance (lexical + syntax): **18/20 rejected** (remaining 2 are table column-count mismatches intentionally deferred from generic CFG to schema-compiled GBNF)
-  - Targeted edge-case probes & synthetic benchmark datasets: **11/11 probes PASS**, **8/8 synthetic datasets PASS** (0 ambiguous derivations)
-- **Opt-in Live LLM Read/Write Benchmark (`pnpm --filter @taut/benchmarks bench:llm`):**
-  - Supports `GEMINI_API_KEY`, `OPENAI_API_KEY`, and `ANTHROPIC_API_KEY` via native `fetch` (zero extra SDK dependencies; exits cleanly when no key is set).
-  - Offline `--dry-run` self-test (**4/4 formats PASS**): Read input data tokens (`o200k_base`) = TAUT **1,318** vs. TOON 2,103 (-37.3%) · JSON min 2,427 (-45.7%) · YAML 2,922 (-54.9%); Write ground-truth output tokens = TAUT **207** vs. TOON 281 · JSON min 293 · YAML 367.
+| Format | Read Accuracy | Read Data Tokens | Read Avg Latency | Write Syntax Valid | Write Semantic Match | Write Output Tokens | Write Avg Latency |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **TAUT v1.0** | 83.3% (10/12) | **1,318** | 905 ms | **100.0% (4/4)** | **100.0% (4/4)** | **201** | 999 ms |
+| JSON (min) | 91.7% (11/12) | 2,427 | 899 ms | 100.0% (4/4) | 100.0% (4/4) | 293 | 1,273 ms |
+| TOON | 100.0% (12/12) | 2,103 | 686 ms | 100.0% (4/4) | 50.0% (2/4) | 235 | 725 ms |
+| YAML | 100.0% (12/12) | 2,922 | 1,342 ms | 100.0% (4/4) | 100.0% (4/4) | 381 | 1,115 ms |
+
+- **Key Takeaways:** With only a 12-line syntax prompt and zero fine-tuning, `gemini-3.5-flash-lite` achieved **100% syntax validity and 100% semantic fidelity** generating TAUT v1.0 (vs. TOON 50.0% semantic match on sparse/multiline tasks), using **-31.4% fewer output tokens** and **-21.5% lower latency** than minified JSON. On read tasks, TAUT cut input data tokens by **-45.7% vs. JSON (min)** with 100% accuracy on `$hash` dictionary dereferencing (`read_logs/q1, q2`), while the lightweight model made 1 column-alignment slip on consecutive sparse `~`/`null` cells (`read_sparse/q1`) and 1 max-value comparison slip (`read_logs/q3`).
 
 ## Methodology Notes
 

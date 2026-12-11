@@ -14,7 +14,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { stringify as tautStringify, type JsonValue } from "@taut/core";
+import { stringify as tautStringify, type JsonValue } from "@taut-format/core";
 import { getBenchmarkDatasets } from "./datasets.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -161,15 +161,15 @@ class GbnfParser {
     return this.src.startsWith("::=", i);
   }
 
-  private parseAlternation(): GbnfNode {
-    const branches: GbnfNode[] = [this.parseSequence()];
+  private parseAlternation(inParens = false): GbnfNode {
+    const branches: GbnfNode[] = [this.parseSequence(inParens)];
     while (true) {
       const saved = this.pos;
-      this.skipSpaceAndComments(true);
+      this.skipSpaceAndComments(inParens);
       if (this.peek() === "|") {
         this.pos++;
-        this.skipSpaceAndComments(true);
-        branches.push(this.parseSequence());
+        this.skipSpaceAndComments(inParens);
+        branches.push(this.parseSequence(inParens));
       } else {
         this.pos = saved;
         break;
@@ -178,14 +178,15 @@ class GbnfParser {
     return branches.length === 1 ? branches[0]! : { kind: "alt", branches };
   }
 
-  private parseSequence(): GbnfNode {
+  private parseSequence(inParens = false): GbnfNode {
     const items: GbnfNode[] = [];
     while (this.pos < this.src.length) {
       this.skipSpaceAndComments(false);
       const ch = this.peek();
       if (ch === "" || ch === "|" || ch === ")") break;
       if (ch === "\n") {
-        // Inside parens or multiline rule continuation
+        // llama.cpp GBNF ends top-level rules on newline (multiline allowed only inside parens)
+        if (!inParens) break;
         if (this.isNewRuleAhead()) break;
         const saved = this.pos;
         this.skipSpaceAndComments(true);
@@ -261,7 +262,7 @@ class GbnfParser {
     if (ch === "(") {
       this.pos++;
       this.skipSpaceAndComments(true);
-      const inner = this.parseAlternation();
+      const inner = this.parseAlternation(true);
       this.skipSpaceAndComments(true);
       if (this.peek() !== ")") {
         throw this.error("Expected ')' closing group");
