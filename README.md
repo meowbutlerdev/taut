@@ -102,14 +102,17 @@ Measured in [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md) *(Node v26.13.1, da
 - **Zero-Noise Git Diff:** Moving a nested config block up 1 level touches **`2L / 32c`** in TAUT vs. `16L / 269c` in JSON pretty, `13L / 182c` in YAML, `11L / 172c` in TOON, and `14L / 303c` in XML (pretty).
 - **Parsing Throughput (1,500 rows, warmed median):** **TAUT `0.67 ms` (`73.4 MB/s`)** — #1 among pure JS/TS parsers (vs. TOON `1.01 ms`, `smol-toml` `2.12 ms`, `js-yaml` `4.39 ms`, `fast-xml-parser` `10.45 ms`), `$hash` interned workload `0.58 ms` parse / `0.72 ms` stringify, scaling linearly to **200,000 rows (~10 MB) in `109.04 ms` (`67.3 MB/s`)** (streaming heap delta `11.40 MB` with `--expose-gc`).
 - **Lossless Fidelity Matrix:** **9/9 PASS** (`null` vs. `~`, Norway problem, reserved words, `"0123"`, `-0`, Unicode/emoji, 6-level nesting, `__proto__` safety, canonical key-order determinism) + verified 100% lossless roundtrip across all 10 datasets.
+- **Constrained Decoding Grammar (`spec/taut.gbnf`):** Verified with zero static errors, zero left-recursion, and zero ambiguous derivations across **25/25** canonical roundtrip, **38/38** canonicalized valid, **4/4** Layer 2, **11/11** edge-case probes, and **8/8** synthetic datasets (`verify:gbnf`), paired with an opt-in multi-provider LLM Read/Write benchmark (`bench:llm`).
 
 ## Quick Start
 
 ```bash
 pnpm install
-pnpm build && pnpm test                # Build packages + 105 conformance vectors + streaming + 3,000-case fuzzing
-pnpm --filter @taut/benchmarks bench   # Reproduce all 6 benchmark axes & regenerate RESULTS.md
-pnpm --filter @taut/playground dev     # Launch 3-pane interactive Web Playground
+pnpm build && pnpm test                              # Build packages + 105 conformance vectors + GBNF check + 3,000-case fuzzing
+pnpm --filter @taut/benchmarks bench                 # Reproduce all offline benchmark axes & regenerate RESULTS.md
+pnpm --filter @taut/benchmarks verify:gbnf           # Static + Earley CFG verification of spec/taut.gbnf
+pnpm --filter @taut/benchmarks bench:llm -- --dry-run  # Opt-in LLM Read/Write harness (set GEMINI/OPENAI/ANTHROPIC key for live runs)
+pnpm --filter @taut/playground dev                   # Launch 3-pane Web Playground with live 4-format byte/token comparison
 ```
 
 ```ts

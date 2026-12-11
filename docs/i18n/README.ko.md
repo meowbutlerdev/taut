@@ -102,14 +102,17 @@ min_version "1.4"
 - **Zero-Noise Git Diff:** 중첩 설정 블록 1단계 이동 시 TAUT **`2L / 32c`** vs. JSON(pretty) `16L / 269c`, YAML `13L / 182c`, TOON `11L / 172c`, XML(pretty) `14L / 303c`.
 - **파싱 성능 (동일 1,500행, 워밍업 중앙값):** **TAUT `0.67 ms` (`73.4 MB/s`)** — 순수 JS/TS 파서 비교군 1위 (TOON `1.01 ms`, `smol-toml` `2.12 ms`, `js-yaml` `4.39 ms`, `fast-xml-parser` `10.45 ms`), `$hash` 사전 압축 워크로드 `0.58 ms` 파싱 / `0.72 ms` 직렬화, 200,000행(~10 MB)도 **`109.04 ms` (`67.3 MB/s`)**로 완벽한 $O(N)$ 선형 확장(스트리밍 힙 증가 `11.40 MB`, `--expose-gc`).
 - **무손실성 매트릭스:** **9/9 전항목 PASS** (`null` vs. `~`, 노르웨이 문제, 예약어 문자열, `"0123"`, `-0`, 유니코드/이모지, 6단계 중첩, `__proto__` 안전성, 키 순서 정규화 결정론성) + 전체 10종 데이터셋 100% 무손실 왕복 검증 완료.
+- **Constrained Decoding 문법(`spec/taut.gbnf`) 검증:** 정적 오류 0건, 좌재귀 0건, 모호성 0건으로 Canonical roundtrip **25/25**, 정규화 valid **38/38**, Layer 2 **4/4**, 엣지 케이스 **11/11**, 합성 데이터셋 **8/8** 전량 통과(`verify:gbnf`) + Opt-in LLM 읽기·쓰기 벤치마크(`bench:llm`) 탑재.
 
 ## 빠른 시작
 
 ```bash
 pnpm install
-pnpm build && pnpm test                # 패키지 빌드 + 105개 Conformance 벡터 + 스트리밍 + 3,000건 퍼징
-pnpm --filter @taut/benchmarks bench   # 6대 축 벤치마크 재현 및 RESULTS.md 갱신
-pnpm --filter @taut/playground dev     # 3단 인터랙티브 웹 플레이그라운드 실행
+pnpm build && pnpm test                              # 패키지 빌드 + 105개 Conformance 벡터 + GBNF 검증 + 3,000건 퍼징
+pnpm --filter @taut/benchmarks bench                 # 오프라인 6대 축 벤치마크 재현 및 RESULTS.md 갱신
+pnpm --filter @taut/benchmarks verify:gbnf           # spec/taut.gbnf 정적 + Earley CFG 동적 검증
+pnpm --filter @taut/benchmarks bench:llm -- --dry-run  # Opt-in LLM 읽기·쓰기 벤치마크 (실측 시 API 키 설정)
+pnpm --filter @taut/playground dev                   # 4포맷 실시간 비교가 포함된 3단 인터랙티브 웹 플레이그라운드 실행
 ```
 
 ```ts
