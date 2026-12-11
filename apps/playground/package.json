@@ -1,6 +1,6 @@
 {
-  "name": "@taut/playground",
-  "version": "1.0.0",
+  "name": "@taut-format/playground",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node -e \"console.log('@taut/playground: verified via typecheck & vite build')\""
+    "test": "node -e \"console.log('@taut-format/playground: verified via typecheck & vite build')\""
   },
   "dependencies": {
     "@taut-format/core": "workspace:*"
