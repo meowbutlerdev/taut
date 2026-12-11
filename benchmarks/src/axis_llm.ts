@@ -83,7 +83,7 @@ const LLM_FORMATS: readonly LlmFormat[] = [
     writeGuide: [
       "Output valid TAUT v1.0 (no markdown fences, 0-indent, LF newlines, MUST end with `@.` on its own line).",
       "Core syntax rules:",
-      "- Key-value: `key value` (space separated, no colons/commas). Quote strings containing spaces or reserved words (`true`, `false`, `null`, numbers).",
+      "- Key-value: `key value` (space separated, no colons/commas). Quote strings containing spaces, reserved words (`true`, `false`, `null`), or starting with digits/symbols (e.g. `\"1.0.0\"`, `\"0.0.0.0\"`).",
       "- Nested section: `@parent.child` followed by `key value` lines.",
       "- Uniform/sparse table: `@users[id name note]` then one space-separated row per line. Use `~` for an absent key and `null` for an explicit JSON null.",
       "- Multiline string: `key |` followed by lines prefixed with `|` (e.g. `|line 1`).",

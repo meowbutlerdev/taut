@@ -42,12 +42,19 @@ export async function loadOptionalTokenizers(): Promise<ExtraTokenizer[]> {
       default?: { encode: (s: string) => number[] };
       encode?: (s: string) => number[];
     };
-    const enc = mod.default?.encode ?? mod.encode;
-    if (typeof enc === "function") {
+    const inst = mod.default;
+    if (inst && typeof inst.encode === "function") {
       loaded.push({
         id: "llama3",
         label: "`llama3` (Meta Llama 3 128k BPE)",
-        count: (text: string) => enc(text).length,
+        count: (text: string) => inst.encode(text).length,
+      });
+    } else if (typeof mod.encode === "function") {
+      const fn = mod.encode;
+      loaded.push({
+        id: "llama3",
+        label: "`llama3` (Meta Llama 3 128k BPE)",
+        count: (text: string) => fn(text).length,
       });
     }
   } catch {
@@ -60,12 +67,19 @@ export async function loadOptionalTokenizers(): Promise<ExtraTokenizer[]> {
       default?: { encode: (s: string) => number[] };
       encode?: (s: string) => number[];
     };
-    const enc = mod.default?.encode ?? mod.encode;
-    if (typeof enc === "function") {
+    const inst = mod.default;
+    if (inst && typeof inst.encode === "function") {
       loaded.push({
         id: "mistral_sp",
         label: "`mistral_sp` (SentencePiece BPE)",
-        count: (text: string) => enc(text).length,
+        count: (text: string) => inst.encode(text).length,
+      });
+    } else if (typeof mod.encode === "function") {
+      const fn = mod.encode;
+      loaded.push({
+        id: "mistral_sp",
+        label: "`mistral_sp` (SentencePiece BPE)",
+        count: (text: string) => fn(text).length,
       });
     }
   } catch {

@@ -21,6 +21,8 @@
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
+    "llama3-tokenizer-js": "^1.2.0",
+    "mistral-tokenizer-js": "^1.0.0",
     "tsx": "^4.19.2"
   }
 }

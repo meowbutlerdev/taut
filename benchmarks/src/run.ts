@@ -76,7 +76,12 @@ async function main(): Promise<void> {
   md.push("");
   md.push(`- **Generated:** ${new Date().toISOString().slice(0, 10)}`);
   md.push(`- **Runtime:** Node ${process.version} (${process.platform} ${process.arch}, ${cpuModel})`);
-  md.push("- **Tokenizers:** `o200k_base` (GPT-4o / o1 / o3) & `cl100k_base` (GPT-4) via `gpt-tokenizer`");
+  const tokHeader = [
+    "`o200k_base` (GPT-4o / o1 / o3)",
+    "`cl100k_base` (GPT-4)",
+    ...extraTokenizers.map((et) => et.label),
+  ].join(", ");
+  md.push(`- **Tokenizers:** ${tokHeader}`);
   md.push(`- **Datasets:** ${dsCount} total (${syntheticCount} synthetic + ${realWorldCount} real-world open-source fixtures)`);
   md.push("- **Headline Comparison:** `TAUT v1.0` vs. `JSON (min / pretty)`, `TOON`, `JSONL`, `YAML`, `TOML`, `XML (min)`, `CSV/TSV (Flat Lower Bound)`");
   md.push("");
