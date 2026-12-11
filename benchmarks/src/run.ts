@@ -72,8 +72,9 @@ async function main(): Promise<void> {
   const { matrix, gbnf } = runAxisFidelity();
 
   const md: string[] = [];
-  md.push("# TAUT v1.0 Benchmark Results");
+  md.push("# TAUT Benchmark Results");
   md.push("");
+  md.push("- **Spec:** `v1.1` (Hybrid Table + Tail Sub-Section, `%v 1`-compatible)");
   md.push(`- **Generated:** ${new Date().toISOString().slice(0, 10)}`);
   md.push(`- **Runtime:** Node ${process.version} (${process.platform} ${process.arch}, ${cpuModel})`);
   const tokHeader = [
@@ -83,13 +84,13 @@ async function main(): Promise<void> {
   ].join(", ");
   md.push(`- **Tokenizers:** ${tokHeader}`);
   md.push(`- **Datasets:** ${dsCount} total (${syntheticCount} synthetic + ${realWorldCount} real-world open-source fixtures)`);
-  md.push("- **Headline Comparison:** `TAUT v1.0` vs. `JSON (min / pretty)`, `TOON`, `JSONL`, `YAML`, `TOML`, `XML (min)`, `CSV/TSV (Flat Lower Bound)`");
+  md.push("- **Headline Comparison:** `TAUT` vs. `JSON (min / pretty)`, `TOON`, `JSONL`, `YAML`, `TOML`, `XML (min)`, `CSV/TSV (Flat Lower Bound)`");
   md.push("");
 
   // Axis 1
   md.push("## 1. Token & Size Efficiency (`o200k_base`)");
   md.push("");
-  md.push("| Dataset | TAUT v1.0 | JSON (min) | JSON (pretty) | TOON | YAML | TOML | JSONL | XML (min) | CSV (Ref) | TSV (Ref) |");
+  md.push("| Dataset | TAUT | JSON (min) | JSON (pretty) | TOON | YAML | TOML | JSONL | XML (min) | CSV (Ref) | TSV (Ref) |");
   md.push("| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
   for (const row of tokens.rows) {
     const fmt = (id: string): string => {
@@ -134,7 +135,7 @@ async function main(): Promise<void> {
   // Axis 3
   md.push("## 3. Zero-Noise Git Diff (Changed Lines / Changed Chars)");
   md.push("");
-  md.push("| Scenario | TAUT v1.0 | JSON (pretty) | JSON (min) | YAML | TOML | TOON | XML (pretty) |");
+  md.push("| Scenario | TAUT | JSON (pretty) | JSON (min) | YAML | TOML | TOON | XML (pretty) |");
   md.push("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |");
   for (const sc of diffs) {
     const cell = (k: string): string => {
@@ -165,7 +166,7 @@ async function main(): Promise<void> {
     `> **Repeated-String Interning Workload (\`${ir.label}\`, ${ir.payloadKb.toFixed(1)} KB):** Parse **${ir.parseMs.toFixed(2)} ms** (${ir.parseMbPerSec.toFixed(1)} MB/s) · Stringify **${ir.stringifyMs.toFixed(2)} ms** (${ir.stringifyMbPerSec.toFixed(1)} MB/s).`,
   );
   md.push("");
-  md.push("### 4-2. TAUT v1.0 $O(N)$ Linearity & 10 MB Streaming Peak Heap");
+  md.push("### 4-2. TAUT $O(N)$ Linearity & 10 MB Streaming Peak Heap");
   md.push("");
   md.push("| Scale | Rows | Payload Size (bytes) | Parse Time (ms) | Throughput (MB/s) |");
   md.push("| :--- | ---: | ---: | ---: | ---: |");
@@ -181,7 +182,7 @@ async function main(): Promise<void> {
   // Axis 5
   md.push("## 5. Lossless Fidelity Matrix (JSON 1:1)");
   md.push("");
-  md.push("| Check | TAUT v1.0 | JSON | YAML | TOML | TOON | XML | CSV |");
+  md.push("| Check | TAUT | JSON | YAML | TOML | TOON | XML | CSV |");
   md.push("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |");
   for (const row of matrix) {
     const b = (k: string): string => (row.results[k] ? "PASS" : "FAIL");

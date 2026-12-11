@@ -119,7 +119,7 @@ export function runAxisPerf(): PerfSuiteResult {
       parse: (s) => JSON.parse(s) as unknown,
     },
     {
-      label: "TAUT v1.0",
+      label: "TAUT",
       runtime: "Pure JS/TS",
       serialize: () => tautStringify(payload1500),
       parse: (s) => parseCore(s),
@@ -168,7 +168,7 @@ export function runAxisPerf(): PerfSuiteResult {
     };
   });
 
-  // 1b. TAUT v1.0 throughput with heavy $hash value interning (1,500 repeated-string log rows)
+  // 1b. TAUT throughput with heavy $hash value interning (1,500 repeated-string log rows)
   const internedPayload = makeInternedRows(1500);
   const internedText = tautStringify(internedPayload);
   const internedBytes = UTF8_ENCODER.encode(internedText).length;
@@ -176,7 +176,7 @@ export function runAxisPerf(): PerfSuiteResult {
   const internedParseMs = measureMedianMs(() => parseCore(internedText), 5, 15, 150);
   const internedStringifyMs = measureMedianMs(() => tautStringify(internedPayload), 5, 15, 150);
   const internedThroughput: PerfFormatRow = {
-    label: "TAUT v1.0 ($hash interning active, 1,500 rows)",
+    label: "TAUT ($hash interning active, 1,500 rows)",
     runtime: "Pure JS/TS",
     payloadKb: Number((internedBytes / 1024).toFixed(1)),
     parseMs: Number(internedParseMs.toFixed(2)),

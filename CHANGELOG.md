@@ -4,6 +4,23 @@ All notable changes to **TAUT** (Specification, `@taut-format/core`, and `@taut-
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-11
+
+### Added
+- **TAUT v1.1 Hybrid Table + Tail Sub-Section (`ADR-0007`, `%v 1`-compatible):**
+  - Added **Tail Sub-Section (`@path[.]`)** to attach nested objects or extra keys onto the most recently parsed object element of a table or cursor array, and **Table Append (`@path[+]`)** to resume a previously declared table schema without repeating column headers (including root `@[+]`/`@[.]` and nested cursor paths).
+  - Updated formal grammars (`spec/grammar.ebnf`, `spec/taut.gbnf` — 35 rules, 2,525 bytes, 0 Earley ambiguities), edge-case documentation (`spec/EDGE_CASES.md`), and conformance suite (+10 vectors → **115 vectors** across `valid`, `invalid`, `roundtrip`, `truncation`, `layer2`, **120/120 tests passing**).
+  - Implemented Hybrid Table selection and emission (`selectHybridTableColumns`, `emitHybridTable`) in `@taut-format/core`, improving real-world token efficiency on `simdjson` Twitter (`-8.1%` → `-13.1%`), `simdjson` GitHub Events (`-4.2%` → `-5.8%`), Real-World 4 subtotal (`-2.5%` → `-4.6%` vs. JSON min, `-15.3%` vs. TOON), and All-12 total (`-10.6%` → `-12.3%` `o200k_base`, `-11.6%` `llama3`, `-10.6%` `mistral_sp`).
+
+### Changed
+- **Benchmark Label & Guide Refinement (`benchmarks/`):**
+  - Clarified `~` (absent key) vs. `null` distinction in `axis_llm.ts` `readGuide`; 5-trial `gemini-3.5-flash-lite` re-run achieved **100.0% syntax & 100.0% semantic match (20/20)** on free-form generation (vs. TOON `50.0%`) and **93.3% (14/15)** on sparse table reading (beating minified JSON's `66.7%`).
+  - Simplified benchmark output format labels from hardcoded `TAUT v1.0` to `TAUT` with `Spec: v1.1` header metadata across `benchmarks/src/` and `benchmarks/RESULTS.md`.
+- Synchronized lockstep version `1.1.0` across `@taut-format/core`, `@taut-format/playground`, and `@taut-format/benchmarks`, and updated `README.md`, `docs/i18n/README.ko.md`, `packages/core/README.md`, and `docs/adr/README.md`.
+
+### Fixed
+- Fixed a pre-existing streaming parser classification bug in `TautStreamParser` (`packages/core/src/recovery.ts`) where nested cursor sub-section headers (`@path[].sub`) could be misclassified as table headers.
+
 ## [1.0.2] - 2026-12-11
 
 ### Added

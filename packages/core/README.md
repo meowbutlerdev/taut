@@ -1,6 +1,6 @@
 # `@taut-format/core`
 
-Zero-dependency TypeScript ESM reference implementation of **TAUT v1.0** (*Token-Aligned Unified Text*) — an AI-native, 100% lossless 1:1 JSON wire format engineered for LLM token efficiency, constrained decoding (`spec/taut.gbnf`), deterministic mid-stream truncation recovery (`@.`), and zero-noise Git diffs.
+Zero-dependency TypeScript ESM reference implementation of **TAUT (Spec v1.1)** (*Token-Aligned Unified Text*) — an AI-native, 100% lossless 1:1 JSON wire format engineered for LLM token efficiency, constrained decoding (`spec/taut.gbnf`), deterministic mid-stream truncation recovery (`@.`), and zero-noise Git diffs.
 
 ## Install
 
@@ -21,7 +21,7 @@ import {
   TautStreamParser,
 } from "@taut-format/core";
 
-// 1. Canonical JSON -> TAUT v1.0 (sorted keys, 0-indent, $hash interning, @. EOF)
+// 1. Canonical JSON -> TAUT (sorted keys, 0-indent, Hybrid Tables, $hash interning, @. EOF)
 const taut = stringify({
   users: [
     { id: 1, name: "Alice", role: "admin" },
@@ -46,9 +46,9 @@ const patched = applyPatch(
 ## Key Properties
 
 - **Zero runtime dependencies**, strict TypeScript ESM (`Node >= 20`, browsers, Cloudflare Workers, Deno, Bun)
-- **Linear O(N) single-pass LL(1) parser** (`80–92 MB/s` in pure JS/TS, verified up to 10 MB streaming)
-- **105 language-agnostic conformance vectors** + 3,000-case randomized JSON round-trip fuzzing
-- **Verified `llama.cpp` GBNF grammar** (`spec/taut.gbnf`)
+- **Linear O(N) single-pass LL(1) parser** (`72–87 MB/s` in pure JS/TS, verified up to 10 MB streaming)
+- **115 language-agnostic conformance vectors** (v1.0 + v1.1 Hybrid Tables) + 3,000-case randomized JSON round-trip fuzzing
+- **Verified 35-rule GBNF grammar** (`spec/taut.gbnf`, 2,525 bytes)
 
 ## License
 

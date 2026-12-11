@@ -1,6 +1,6 @@
-# TAUT v1.0 Edge Cases Specification
+# TAUT Edge Cases Specification (v1.0 & v1.1)
 
-This document specifies the normative behavior of conforming TAUT v1.0 parsers, serializers, and streaming recovery engines across edge cases.
+This document specifies the normative behavior of conforming TAUT (v1.0 & v1.1) parsers, serializers, and streaming recovery engines across edge cases.
 
 ---
 
@@ -99,7 +99,7 @@ Bare strings in value position MUST start with `[A-Za-z_]` and contain only `[A-
 
 ---
 
-## 7. Tables, Absent Keys (`~`), Type Hints, and `@path[]` Cursors
+## 7. Tables, Absent Keys (`~`), Type Hints, `@path[]` Cursors, and v1.1 Hybrid Tables
 
 - **Absent (`~`) vs. `null`:**
   - Row `1 ~ null` for `@users[id name bio]` parses as `{"id": 1, "bio": null}` (`name` key is absent, `bio` key is present with `null`).
@@ -112,6 +112,14 @@ Bare strings in value position MUST start with `[A-Za-z_]` and contain only `[A-
   - `@orders[]` appends a new `{}` to `orders` (creating `orders: []` if absent).
   - `@orders[].items[sku qty]` binds to the **most recently appended** element of `orders`.
   - Referencing `@orders[].items` before any `@orders[]` element exists is a parse error.
+- **Hybrid Table — Tail Sub-Section (`@path[.]`) & Table Append (`@path[+]`) (v1.1 / ADR-0007):**
+  - **Tail Sub-Section (`@path[.]`):** Extends the **most recently parsed object element** of `path` (whether appended by a `@path[cols]` table row or `@path[]`) with additional keys or nested sub-sections (`@path[.].meta`, `@path[.].tags[id]`). Also valid at root (`@[.]`, `@[.].child`).
+  - **Table Append (`@path[+]`):** Resumes the previously declared column schema of `path` to append subsequent tabular rows without repeating the column header. Also valid at root (`@[+]`) and inside nested cursors (`@orders[].items[+]`).
+  - **Invalid Context Errors:**
+    - Emitting `@path[+]` before any `@path[cols]` header has registered a schema on that array instance MUST fail with a parse error.
+    - Emitting `@path[.]` when `path` does not exist, is empty, or its last element is not an object MUST fail with a parse error.
+    - Re-declaring a key inside `@path[.]` that was already set (non-`~`) in the preceding table row MUST fail with a duplicate-key error in Core Full Mode.
+  - **Streaming Recovery:** If truncation occurs mid-tail-section (`@path[.]`) or mid-row after `@path[+]`, `recover()` and `TautStreamParser` discard only the incomplete trailing line/row and return `truncated: true` with all prior committed rows intact.
 
 ---
 

@@ -1,14 +1,15 @@
-# TAUT v1.0 Benchmark Results
+# TAUT Benchmark Results
 
+- **Spec:** `v1.1` (Hybrid Table + Tail Sub-Section, `%v 1`-compatible)
 - **Generated:** 2026-12-11
 - **Runtime:** Node v26.13.1 (darwin arm64, Apple M1)
 - **Tokenizers:** `o200k_base` (GPT-4o / o1 / o3), `cl100k_base` (GPT-4), `llama3` (Meta Llama 3 128k BPE), `mistral_sp` (SentencePiece BPE)
 - **Datasets:** 12 total (8 synthetic + 4 real-world open-source fixtures)
-- **Headline Comparison:** `TAUT v1.0` vs. `JSON (min / pretty)`, `TOON`, `JSONL`, `YAML`, `TOML`, `XML (min)`, `CSV/TSV (Flat Lower Bound)`
+- **Headline Comparison:** `TAUT` vs. `JSON (min / pretty)`, `TOON`, `JSONL`, `YAML`, `TOML`, `XML (min)`, `CSV/TSV (Flat Lower Bound)`
 
 ## 1. Token & Size Efficiency (`o200k_base`)
 
-| Dataset | TAUT v1.0 | JSON (min) | JSON (pretty) | TOON | YAML | TOML | JSONL | XML (min) | CSV (Ref) | TSV (Ref) |
+| Dataset | TAUT | JSON (min) | JSON (pretty) | TOON | YAML | TOML | JSONL | XML (min) | CSV (Ref) | TSV (Ref) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1. Uniform Table (50 rows) | **834** | 1,589 | 2,643 | 1,000 | 2,024 | 1,984 | 1,634 | 2,339 | 945 | 872 |
 | 2. Sparse Table (50 rows, ~65% density) | **636** | 1,044 | 1,836 | 1,352 | 1,358 | N/A | 1,089 | 1,578 | 596 | 627 |
@@ -36,7 +37,7 @@
 
 | Format | Crash Rate | Avg Valid Records Recovered | Newline-Boundary Cutoff Detected | Mid-Stream Syntax Error Detected | 10k-Row TTFR (µs, median) |
 | :--- | ---: | ---: | :---: | :---: | ---: |
-| TAUT v1.0 | 0% | 48.8% | PASS | PASS | 2.7 |
+| TAUT | 0% | 48.8% | PASS | PASS | 2.7 |
 | JSONL | 0% | 49.6% | FAIL | PASS | 0.5 |
 | JSON (min) | 100% | 0.0% | FAIL | PASS | N/A |
 | YAML | 0% | 50.8% | FAIL | PASS | N/A |
@@ -44,7 +45,7 @@
 
 ## 3. Zero-Noise Git Diff (Changed Lines / Changed Chars)
 
-| Scenario | TAUT v1.0 | JSON (pretty) | JSON (min) | YAML | TOML | TOON | XML (pretty) |
+| Scenario | TAUT | JSON (pretty) | JSON (min) | YAML | TOML | TOON | XML (pretty) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | 1. Append 1 leaf key to nested object | **1L / 18c** | 3L / 80c | 2L / 127c | 1L / 23c | 1L / 20c | 1L / 23c | 1L / 41c |
 | 2. Edit 1 line inside multiline prompt | **2L / 57c** | 2L / 179c | 2L / 177c | 2L / 59c | 2L / 173c | 2L / 171c | 2L / 55c |
@@ -59,15 +60,15 @@
 | Format | Runtime | Payload (KB) | Parse (ms/op) | Parse (MB/s) | Stringify (ms/op) | Stringify (MB/s) |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
 | JSON (V8 Native) | V8 C++ Native | 135.9 | 0.43 | 305.7 | 0.14 | 973.6 |
-| TAUT v1.0 | Pure JS/TS | 58.3 | 0.66 | 86.8 | 0.99 | 57.4 |
+| TAUT | Pure JS/TS | 58.3 | 0.66 | 86.8 | 0.99 | 57.4 |
 | TOON | Pure JS/TS | 61.3 | 1.03 | 58.1 | 1.25 | 48.0 |
 | TOML (smol-toml) | Pure JS/TS | 149.1 | 2.12 | 68.7 | 1.01 | 143.9 |
 | XML (fast-xml-parser) | Pure JS/TS | 194.5 | 9.43 | 20.2 | 2.86 | 66.3 |
 | YAML (js-yaml) | Pure JS/TS | 150.6 | 4.60 | 32.0 | 5.54 | 26.5 |
 
-> **Repeated-String Interning Workload (`TAUT v1.0 ($hash interning active, 1,500 rows)`, 36.9 KB):** Parse **0.62 ms** (58.4 MB/s) · Stringify **0.75 ms** (47.9 MB/s).
+> **Repeated-String Interning Workload (`TAUT ($hash interning active, 1,500 rows)`, 36.9 KB):** Parse **0.62 ms** (58.4 MB/s) · Stringify **0.75 ms** (47.9 MB/s).
 
-### 4-2. TAUT v1.0 $O(N)$ Linearity & 10 MB Streaming Peak Heap
+### 4-2. TAUT $O(N)$ Linearity & 10 MB Streaming Peak Heap
 
 | Scale | Rows | Payload Size (bytes) | Parse Time (ms) | Throughput (MB/s) |
 | :--- | ---: | ---: | ---: | ---: |
@@ -79,7 +80,7 @@
 
 ## 5. Lossless Fidelity Matrix (JSON 1:1)
 
-| Check | TAUT v1.0 | JSON | YAML | TOML | TOON | XML | CSV |
+| Check | TAUT | JSON | YAML | TOML | TOON | XML | CSV |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | null vs absent key (~) | **PASS** | PASS | PASS | FAIL | PASS | FAIL | FAIL |
 | Norway problem ("NO", "on") | **PASS** | PASS | PASS | PASS | PASS | PASS | PASS |
@@ -103,7 +104,7 @@ Executed via `pnpm --filter @taut-format/benchmarks bench:llm -- --trials=5` (`n
 
 | Format | Read Accuracy (95% CI) | Read Data Tokens | Read Avg Latency | Write Syntax Valid | Write Semantic Match | Write Output Tokens | Write Avg Latency |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **TAUT v1.1** | 81.7% (49/60) [70.1%, 89.4%] | **1,293** (-46.7%) | 868 ms | **100.0% (20/20)** | **100.0% (20/20)** | **201** (-31.4%) | 916 ms |
+| **TAUT** | 81.7% (49/60) [70.1%, 89.4%] | **1,293** (-46.7%) | 868 ms | **100.0% (20/20)** | **100.0% (20/20)** | **201** (-31.4%) | 916 ms |
 | JSON (min) | 91.7% (55/60) [81.9%, 96.4%] | 2,427 | 814 ms | 100.0% (20/20) | 100.0% (20/20) | 293 | 866 ms |
 | TOON | 100.0% (60/60) [94.0%, 100.0%] | 2,103 (-13.3%) | 923 ms | 100.0% (20/20) | 50.0% (10/20) | 238 (-18.8%) | 864 ms |
 | YAML | 96.7% (58/60) [88.6%, 99.1%] | 2,922 (+20.4%) | 795 ms | 100.0% (20/20) | 100.0% (20/20) | 378 (+29.0%) | 846 ms |
