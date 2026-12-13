@@ -1,22 +1,27 @@
 /**
- * TAUT Axis 6-B: Opt-in LLM Read & Write Benchmark (Spec v1.1)
+ * TAUT Axis 6-B: Opt-in Multi-Model LLM Read & Write Benchmark (Spec v1.1)
  *
- * Compares JSON (min), YAML, TOON, and TAUT across two real-world LLM tasks:
- *   1. Read (Comprehension / Extraction): Accuracy (%), input tokens, latency (ms)
+ * Compares JSON (min), YAML, TOON, TAUT, and TAUT (no-intern) across two real-world LLM tasks:
+ *   1. Read (Comprehension / Extraction): Accuracy (%), 95% Wilson CI, per-dataset breakdown,
+ *      input tokens, and latency (ms). Includes `TAUT (no-intern)` (`intern: false`) as a
+ *      controlled ablation to isolate the `$hash` dereferencing tradeoff on dense log tables.
  *   2. Write (Free-form Generation): Syntax validity (%), semantic fidelity (%),
  *      output tokens, latency (ms), and categorized failure diagnostics.
  *
  * Strictly opt-in:
  *   - Runs only when invoked explicitly (`pnpm --filter @taut-format/benchmarks bench:llm`).
- *   - Supports GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY via native fetch
+ *   - Supports GEMINI_API_KEY, OPENAI_API_KEY, and ANTHROPIC_API_KEY via native fetch
  *     (zero extra SDK dependencies).
  *   - Exits cleanly (code 0) with setup instructions if no API key is configured.
  *   - Supports `--dry-run` to verify prompts, token budgets, and parsers offline.
  *
  * Usage:
  *   pnpm --filter @taut-format/benchmarks bench:llm -- --dry-run
- *   GEMINI_API_KEY=... pnpm --filter @taut-format/benchmarks bench:llm
- *   OPENAI_API_KEY=... pnpm --filter @taut-format/benchmarks bench:llm -- --provider=openai --model=gpt-4o-mini --trials=3
+ *   GEMINI_API_KEY=... pnpm --filter @taut-format/benchmarks bench:llm -- --trials=5
+ *   GEMINI_API_KEY=... OPENAI_API_KEY=... ANTHROPIC_API_KEY=... \
+ *     pnpm --filter @taut-format/benchmarks bench:llm -- --all-available --trials=3 --out=llm-report.md
+ *   pnpm --filter @taut-format/benchmarks bench:llm -- \
+ *     --models=gemini:gemini-3.5-flash-lite,openai:gpt-4o-mini,anthropic:claude-3-5-haiku-latest --trials=3
  */
 
 import { writeFileSync } from "node:fs";
@@ -27,7 +32,7 @@ import yaml from "js-yaml";
 import { getBenchmarkDatasets } from "./datasets.js";
 import { deepEqual } from "./formats.js";
 
-type FormatId = "json_min" | "yaml" | "toon" | "taut";
+type FormatId = "json_min" | "yaml" | "toon" | "taut" | "taut_no_intern";
 type Provider = "gemini" | "openai" | "anthropic";
 
 interface LlmFormat {
@@ -37,7 +42,26 @@ interface LlmFormat {
   readonly parse: (text: string) => unknown;
   readonly readGuide: string;
   readonly writeGuide: string;
+  /** When true, evaluated only on Read tasks (controlled ablation sharing TAUT write syntax). */
+  readonly readOnly?: boolean;
 }
+
+const TAUT_WRITE_GUIDE = [
+  "Output valid TAUT (no markdown fences, 0-indent, LF newlines, MUST end with `@.` on its own line).",
+  "Core syntax rules:",
+  "- Key-value: `key value` (space separated, no colons/commas). Quote strings containing spaces, reserved words (`true`, `false`, `null`), or starting with digits/symbols (e.g. `\"1.0.0\"`, `\"0.0.0.0\"`).",
+  "- Nested section: `@parent.child` followed by `key value` lines.",
+  "- Uniform/sparse table: `@users[id name note]` then one space-separated row per line. Use `~` for an absent key and `null` for an explicit JSON null.",
+  "- Multiline string: `key |` followed by lines prefixed with `|` (e.g. `|line 1`).",
+  "- Inline arrays/objects: `[a b c]` and `{k1 v1 k2 v2}`.",
+  "- End every document with `@.` on the final line.",
+  "Example:",
+  "service api",
+  "@users[id name note]",
+  "1 alice ~",
+  "2 bob null",
+  "@.",
+].join("\n");
 
 const LLM_FORMATS: readonly LlmFormat[] = [
   {
@@ -81,22 +105,19 @@ const LLM_FORMATS: readonly LlmFormat[] = [
       "Top `$hash` lines define reusable string aliases referenced by `$hash` below.",
       "CRITICAL: In a table row, `~` means the key is ABSENT (omitted), whereas literal `null` means an explicit JSON null value—never confuse `~` and `null`.",
     ].join("\n"),
-    writeGuide: [
-      "Output valid TAUT (no markdown fences, 0-indent, LF newlines, MUST end with `@.` on its own line).",
-      "Core syntax rules:",
-      "- Key-value: `key value` (space separated, no colons/commas). Quote strings containing spaces, reserved words (`true`, `false`, `null`), or starting with digits/symbols (e.g. `\"1.0.0\"`, `\"0.0.0.0\"`).",
-      "- Nested section: `@parent.child` followed by `key value` lines.",
-      "- Uniform/sparse table: `@users[id name note]` then one space-separated row per line. Use `~` for an absent key and `null` for an explicit JSON null.",
-      "- Multiline string: `key |` followed by lines prefixed with `|` (e.g. `|line 1`).",
-      "- Inline arrays/objects: `[a b c]` and `{k1 v1 k2 v2}`.",
-      "- End every document with `@.` on the final line.",
-      "Example:",
-      "service api",
-      "@users[id name note]",
-      "1 alice ~",
-      "2 bob null",
-      "@.",
+    writeGuide: TAUT_WRITE_GUIDE,
+  },
+  {
+    id: "taut_no_intern",
+    label: "TAUT (no-intern)",
+    serialize: (v) => tautStringify(v, { intern: false }),
+    parse: (t) => parseCore(t),
+    readGuide: [
+      "Format note: In TAUT, `@path[col1 col2 ...]` declares space-separated positional columns for each row below (map every cell strictly left-to-right by column index; quoted strings count as 1 cell).",
+      "CRITICAL: In a table row, `~` means the key is ABSENT (omitted), whereas literal `null` means an explicit JSON null value—never confuse `~` and `null`.",
     ].join("\n"),
+    writeGuide: TAUT_WRITE_GUIDE,
+    readOnly: true,
   },
 ];
 
@@ -121,24 +142,28 @@ function buildReadTasks(): ReadTask[] {
   const all = getBenchmarkDatasets();
   const byId = new Map(all.map((d) => [d.id, d.data]));
 
-  // Slice tables to 20 rows for crisp context window & fast evaluation
   const uniformRows = ((byId.get("uniform_table") as JsonObject)["users"] as JsonObject[]).slice(0, 20);
   const sparseRows = ((byId.get("sparse_table") as JsonObject)["records"] as JsonObject[]).slice(0, 20);
   const nestedConfig = byId.get("deep_nested_config") as JsonObject;
   const logRows = ((byId.get("repeated_strings_logs") as JsonObject)["logs"] as JsonObject[]).slice(0, 20);
 
-  // Compute exact ground truths programmatically from source data
   const user14 = uniformRows.find((r) => r["id"] === 14)!;
   const adminCount = uniformRows.filter((r) => r["role"] === "admin").length;
   const topUser = [...uniformRows].sort((a, b) => (b["score"] as number) - (a["score"] as number))[0]!;
 
   const sparse15 = sparseRows.find((r) => r["id"] === 15)!;
   const sparse12 = sparseRows.find((r) => r["id"] === 12)!;
-  const explicitNullBioCount = sparseRows.filter((r) => Object.prototype.hasOwnProperty.call(r, "bio") && r["bio"] === null).length;
+  const explicitNullBioCount = sparseRows.filter(
+    (r) => Object.prototype.hasOwnProperty.call(r, "bio") && r["bio"] === null,
+  ).length;
 
   const log11 = logRows.find((r) => r["seq"] === 11)!;
-  const alphaCount = logRows.filter((r) => r["cluster"] === "urn:cluster:ap-northeast-2:prod-inference-pool-alpha").length;
-  const maxLatencySeq = [...logRows].sort((a, b) => (b["latency_ms"] as number) - (a["latency_ms"] as number))[0]!["seq"] as number;
+  const alphaCount = logRows.filter(
+    (r) => r["cluster"] === "urn:cluster:ap-northeast-2:prod-inference-pool-alpha",
+  ).length;
+  const maxLatencySeq = [...logRows].sort(
+    (a, b) => (b["latency_ms"] as number) - (a["latency_ms"] as number),
+  )[0]!["seq"] as number;
 
   return [
     {
@@ -156,9 +181,21 @@ function buildReadTasks(): ReadTask[] {
       name: "Sparse Table (20 rows, ~ vs null)",
       data: { records: sparseRows },
       questions: [
-        { id: "q1", prompt: "What is the exact `bio` value for the record with `id` = 15? (return null if null, or \"ABSENT\" if omitted)", expected: sparse15["bio"] as null },
-        { id: "q2", prompt: "Does the record with `id` = 12 have a `retries` field? If yes, return its integer value; otherwise return \"ABSENT\".", expected: sparse12["retries"] as number },
-        { id: "q3", prompt: "How many records have an EXPLICIT `bio` value of `null` (not absent/omitted)? (integer)", expected: explicitNullBioCount },
+        {
+          id: "q1",
+          prompt: "What is the exact `bio` value for the record with `id` = 15? (return null if null, or \"ABSENT\" if omitted)",
+          expected: sparse15["bio"] as null,
+        },
+        {
+          id: "q2",
+          prompt: "Does the record with `id` = 12 have a `retries` field? If yes, return its integer value; otherwise return \"ABSENT\".",
+          expected: sparse12["retries"] as number,
+        },
+        {
+          id: "q3",
+          prompt: "How many records have an EXPLICIT `bio` value of `null` (not absent/omitted)? (integer)",
+          expected: explicitNullBioCount,
+        },
       ],
     },
     {
@@ -177,7 +214,11 @@ function buildReadTasks(): ReadTask[] {
       data: { logs: logRows },
       questions: [
         { id: "q1", prompt: "What is the full expanded `endpoint` string for `seq` = 11?", expected: log11["endpoint"] as string },
-        { id: "q2", prompt: "How many log rows belong to cluster `urn:cluster:ap-northeast-2:prod-inference-pool-alpha`? (integer)", expected: alphaCount },
+        {
+          id: "q2",
+          prompt: "How many log rows belong to cluster `urn:cluster:ap-northeast-2:prod-inference-pool-alpha`? (integer)",
+          expected: alphaCount,
+        },
         { id: "q3", prompt: "What is the `seq` number of the row with the highest `latency_ms`? (integer)", expected: maxLatencySeq },
       ],
     },
@@ -277,26 +318,96 @@ interface LlmCallResult {
   outputTokensApi?: number | undefined;
 }
 
+interface ModelTarget {
+  readonly provider: Provider;
+  readonly model: string;
+  readonly apiKey: string;
+}
+
 const DEFAULT_MODELS: Record<Provider, string> = {
   gemini: "gemini-3.5-flash-lite",
   openai: "gpt-4o-mini",
   anthropic: "claude-3-5-haiku-latest",
 };
 
-function detectProvider(explicit?: string): { provider: Provider; apiKey: string } | null {
-  if (explicit === "gemini" || (!explicit && process.env["GEMINI_API_KEY"])) {
-    const key = process.env["GEMINI_API_KEY"];
-    if (key) return { provider: "gemini", apiKey: key };
+const PROVIDER_ENV_KEYS: Record<Provider, string> = {
+  gemini: "GEMINI_API_KEY",
+  openai: "OPENAI_API_KEY",
+  anthropic: "ANTHROPIC_API_KEY",
+};
+
+function isProvider(value: string): value is Provider {
+  return value === "gemini" || value === "openai" || value === "anthropic";
+}
+
+function resolveModelTargets(args: CliArgs): { targets: ModelTarget[]; missingKeys: string[] } {
+  const targets: ModelTarget[] = [];
+  const missingKeys: string[] = [];
+
+  if (args.models && args.models.length > 0) {
+    for (const spec of args.models) {
+      const colonIdx = spec.indexOf(":");
+      const rawProvider = colonIdx === -1 ? spec : spec.slice(0, colonIdx);
+      const rawModel = colonIdx === -1 ? "" : spec.slice(colonIdx + 1);
+      if (!isProvider(rawProvider)) {
+        throw new Error(`Unsupported provider "${rawProvider}" in --models. Expected gemini, openai, or anthropic.`);
+      }
+      const envKey = PROVIDER_ENV_KEYS[rawProvider];
+      const apiKey = process.env[envKey];
+      if (!apiKey) {
+        missingKeys.push(`${rawProvider} (${envKey})`);
+        continue;
+      }
+      targets.push({
+        provider: rawProvider,
+        model: rawModel || DEFAULT_MODELS[rawProvider],
+        apiKey,
+      });
+    }
+    return { targets, missingKeys };
   }
-  if (explicit === "openai" || (!explicit && process.env["OPENAI_API_KEY"])) {
-    const key = process.env["OPENAI_API_KEY"];
-    if (key) return { provider: "openai", apiKey: key };
+
+  if (args.allAvailable) {
+    for (const provider of ["gemini", "openai", "anthropic"] as const) {
+      const apiKey = process.env[PROVIDER_ENV_KEYS[provider]];
+      if (apiKey) {
+        targets.push({ provider, model: DEFAULT_MODELS[provider], apiKey });
+      }
+    }
+    return { targets, missingKeys };
   }
-  if (explicit === "anthropic" || (!explicit && process.env["ANTHROPIC_API_KEY"])) {
-    const key = process.env["ANTHROPIC_API_KEY"];
-    if (key) return { provider: "anthropic", apiKey: key };
+
+  // Single-provider legacy mode
+  if (args.provider) {
+    if (!isProvider(args.provider)) {
+      throw new Error(`Unsupported provider "${args.provider}". Expected gemini, openai, or anthropic.`);
+    }
+    const envKey = PROVIDER_ENV_KEYS[args.provider];
+    const apiKey = process.env[envKey];
+    if (!apiKey) {
+      missingKeys.push(`${args.provider} (${envKey})`);
+    } else {
+      targets.push({
+        provider: args.provider,
+        model: args.model ?? DEFAULT_MODELS[args.provider],
+        apiKey,
+      });
+    }
+    return { targets, missingKeys };
   }
-  return null;
+
+  for (const provider of ["gemini", "openai", "anthropic"] as const) {
+    const apiKey = process.env[PROVIDER_ENV_KEYS[provider]];
+    if (apiKey) {
+      targets.push({
+        provider,
+        model: args.model ?? DEFAULT_MODELS[provider],
+        apiKey,
+      });
+      break;
+    }
+  }
+  return { targets, missingKeys };
 }
 
 function sleep(ms: number): Promise<void> {
@@ -304,7 +415,8 @@ function sleep(ms: number): Promise<void> {
 }
 
 function parseRetryDelayMs(errText: string, attempt: number): number {
-  const secMatch = /retry in ([0-9]+(?:\.[0-9]+)?)s/i.exec(errText) ?? /"retryDelay":\s*"([0-9]+)s"/i.exec(errText);
+  const secMatch =
+    /retry in ([0-9]+(?:\.[0-9]+)?)s/i.exec(errText) ?? /"retryDelay":\s*"([0-9]+)s"/i.exec(errText);
   if (secMatch) {
     return Math.ceil(Number.parseFloat(secMatch[1]!) * 1000) + 2000;
   }
@@ -437,7 +549,7 @@ function stripCodeFences(raw: string): string {
 
 function classifyError(formatId: FormatId, raw: string, err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
-  if (formatId === "taut") {
+  if (formatId === "taut" || formatId === "taut_no_intern") {
     if (!raw.trimEnd().endsWith("@.")) return "missing_eof_sentinel";
     if (/column|cell/i.test(msg)) return "table_column_mismatch";
     if (/hash|\$/i.test(msg)) return "invalid_hash_ref";
@@ -448,25 +560,51 @@ function classifyError(formatId: FormatId, raw: string, err: unknown): string {
 }
 
 // ============================================================================
-// 4. Runner & Reporting
+// 4. CLI Argument Parsing & Prompt Builders
 // ============================================================================
 
 interface CliArgs {
   provider?: string;
   model?: string;
+  models?: string[];
+  formats?: FormatId[];
+  allAvailable: boolean;
   trials: number;
   dryRun: boolean;
   outPath?: string;
+  jsonOutPath?: string;
 }
 
-function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { trials: 1, dryRun: false };
+function parseCliArgs(argv: string[]): CliArgs {
+  const args: CliArgs = { allAvailable: false, trials: 1, dryRun: false };
   for (const a of argv) {
     if (a === "--dry-run") args.dryRun = true;
+    else if (a === "--all-available") args.allAvailable = true;
     else if (a.startsWith("--provider=")) args.provider = a.slice("--provider=".length);
     else if (a.startsWith("--model=")) args.model = a.slice("--model=".length);
-    else if (a.startsWith("--trials=")) args.trials = Math.max(1, Number.parseInt(a.slice("--trials=".length), 10) || 1);
-    else if (a.startsWith("--out=")) args.outPath = a.slice("--out=".length);
+    else if (a.startsWith("--models=")) {
+      args.models = a
+        .slice("--models=".length)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    } else if (a.startsWith("--formats=")) {
+      const requested = a
+        .slice("--formats=".length)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const validIds = new Set<string>(LLM_FORMATS.map((f) => f.id));
+      for (const id of requested) {
+        if (!validIds.has(id)) {
+          throw new Error(`Unknown format "${id}" in --formats. Valid: ${[...validIds].join(", ")}`);
+        }
+      }
+      args.formats = requested as FormatId[];
+    } else if (a.startsWith("--trials=")) {
+      args.trials = Math.max(1, Number.parseInt(a.slice("--trials=".length), 10) || 1);
+    } else if (a.startsWith("--out=")) args.outPath = a.slice("--out=".length);
+    else if (a.startsWith("--json-out=")) args.jsonOutPath = a.slice("--json-out=".length);
   }
   return args;
 }
@@ -501,19 +639,88 @@ function buildWritePrompt(format: LlmFormat, task: WriteTask): { system: string;
   return { system, user: task.specification };
 }
 
-function runDryRun(readTasks: ReadTask[], writeTasks: WriteTask[], trials: number): void {
-  console.log("=== TAUT Axis 6-B LLM Benchmark (DRY RUN — Offline Self-Test) ===");
+// ============================================================================
+// 5. Statistics & Evaluation
+// ============================================================================
+
+interface TaskScore {
+  correct: number;
+  total: number;
+}
+
+interface FormatRunStats {
+  readCorrect: number;
+  readTotal: number;
+  readByTask: Record<string, TaskScore>;
+  readInputTokens: number;
+  readLatencyMs: number[];
+  writeSyntaxOk: number;
+  writeSemanticOk: number;
+  writeTotal: number;
+  writeOutputTokens: number;
+  writeLatencyMs: number[];
+  failures: string[];
+}
+
+interface ModelRunResult {
+  readonly provider: Provider;
+  readonly model: string;
+  readonly trials: number;
+  readonly stats: Record<string, FormatRunStats>;
+}
+
+const avg = (arr: number[]): number => (arr.length === 0 ? 0 : arr.reduce((a, b) => a + b, 0) / arr.length);
+
+function wilson95(k: number, n: number): string {
+  if (n === 0) return "[0.0%, 0.0%]";
+  const z = 1.959963984540054;
+  const p = k / n;
+  const denom = 1 + (z * z) / n;
+  const center = (p + (z * z) / (2 * n)) / denom;
+  const half = (z * Math.sqrt((p * (1 - p) + (z * z) / (4 * n)) / n)) / denom;
+  const lo = Math.max(0, (center - half) * 100).toFixed(1);
+  const hi = Math.min(100, (center + half) * 100).toFixed(1);
+  return `[${lo}%, ${hi}%]`;
+}
+
+function runDryRun(
+  formats: readonly LlmFormat[],
+  readTasks: readonly ReadTask[],
+  writeTasks: readonly WriteTask[],
+  trials: number,
+): void {
+  const writeFormatsCount = formats.filter((f) => !f.readOnly).length;
+  const callsPerModel = (readTasks.length * formats.length + writeTasks.length * writeFormatsCount) * trials;
+  const configuredProviders = (["gemini", "openai", "anthropic"] as const).filter(
+    (p) => Boolean(process.env[PROVIDER_ENV_KEYS[p]]),
+  );
+
+  console.log("=== TAUT Axis 6-B Multi-Model LLM Benchmark (DRY RUN — Offline Self-Test) ===");
   console.log(`Read suite:  ${readTasks.length} datasets (${readTasks.reduce((s, t) => s + t.questions.length, 0)} exact-match questions)`);
   console.log(`Write suite: ${writeTasks.length} free-form generation tasks`);
-  console.log(`Formats:     ${LLM_FORMATS.map((f) => f.label).join(", ")}`);
-  console.log(`Planned API calls (${trials} trial${trials > 1 ? "s" : ""}): ${(readTasks.length + writeTasks.length) * LLM_FORMATS.length * trials}\n`);
+  console.log(`Formats:     ${formats.map((f) => f.label).join(", ")}`);
+  console.log(`Planned API calls per model (${trials} trial${trials > 1 ? "s" : ""}): ${callsPerModel}`);
+  console.log(`Detected API keys: ${configuredProviders.length > 0 ? configuredProviders.join(", ") : "none"}\n`);
 
-  console.log("| Format | Read Input Data Tokens (`o200k_base`) | Write Ground-Truth Output Tokens | Self-Parse Roundtrip |");
-  console.log("| :--- | ---: | ---: | :---: |");
-  for (const fmt of LLM_FORMATS) {
+  console.log("| Format | Read Input Data Tokens (`o200k_base`) | `read_logs` Tokens | Write Ground-Truth Output Tokens | Self-Parse Roundtrip |");
+  console.log("| :--- | ---: | ---: | ---: | :---: |");
+  for (const fmt of formats) {
     let readTokens = 0;
+    let logsTokens = 0;
     for (const rt of readTasks) {
-      readTokens += buildReadPrompt(fmt, rt).dataTokens;
+      const t = buildReadPrompt(fmt, rt).dataTokens;
+      readTokens += t;
+      if (rt.id === "read_logs") logsTokens = t;
+    }
+    if (fmt.readOnly) {
+      let roundtripOk = 0;
+      for (const wt of writeTasks) {
+        if (deepEqual(fmt.parse(fmt.serialize(wt.expected)), wt.expected)) roundtripOk++;
+      }
+      console.log(
+        `| ${fmt.label} | ${readTokens.toLocaleString("en-US")} | ${logsTokens.toLocaleString("en-US")} | — (read control) | ${roundtripOk}/${writeTasks.length} PASS |`,
+      );
+      continue;
     }
     let writeTokens = 0;
     let roundtripOk = 0;
@@ -524,53 +731,31 @@ function runDryRun(readTasks: ReadTask[], writeTasks: WriteTask[], trials: numbe
       if (deepEqual(parsed, wt.expected)) roundtripOk++;
     }
     console.log(
-      `| ${fmt.label} | ${readTokens.toLocaleString("en-US")} | ${writeTokens.toLocaleString("en-US")} | ${roundtripOk}/${writeTasks.length} PASS |`,
+      `| ${fmt.label} | ${readTokens.toLocaleString("en-US")} | ${logsTokens.toLocaleString("en-US")} | ${writeTokens.toLocaleString("en-US")} | ${roundtripOk}/${writeTasks.length} PASS |`,
     );
   }
-  console.log("\nDry-run self-test passed. To execute live LLM calls, set GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY and re-run without --dry-run.");
+  console.log("\nDry-run self-test passed. Set GEMINI_API_KEY, OPENAI_API_KEY, and/or ANTHROPIC_API_KEY and re-run with `--all-available` or `--models=...`.");
 }
 
-async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
-  const readTasks = buildReadTasks();
-  const writeTasks = buildWriteTasks();
+async function evaluateModel(
+  target: ModelTarget,
+  formats: readonly LlmFormat[],
+  readTasks: readonly ReadTask[],
+  writeTasks: readonly WriteTask[],
+  trials: number,
+): Promise<ModelRunResult> {
+  console.log(`\n=== Evaluating ${target.provider} / ${target.model} (${trials} trial${trials > 1 ? "s" : ""}) ===`);
 
-  if (args.dryRun) {
-    runDryRun(readTasks, writeTasks, args.trials);
-    return;
-  }
-
-  const detected = detectProvider(args.provider);
-  if (!detected) {
-    console.log("Axis 6-B LLM benchmark skipped (opt-in): no API key found.");
-    console.log("Set one of GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY, or run with `--dry-run` for offline validation.");
-    return;
-  }
-
-  const { provider, apiKey } = detected;
-  const model = args.model ?? DEFAULT_MODELS[provider];
-
-  console.log(`=== TAUT Axis 6-B LLM Benchmark (LIVE) ===`);
-  console.log(`Provider: ${provider} | Model: ${model} | Trials: ${args.trials}\n`);
-
-  interface FormatStats {
-    readCorrect: number;
-    readTotal: number;
-    readInputTokens: number;
-    readLatencyMs: number[];
-    writeSyntaxOk: number;
-    writeSemanticOk: number;
-    writeTotal: number;
-    writeOutputTokens: number;
-    writeLatencyMs: number[];
-    failures: string[];
-  }
-
-  const stats = new Map<FormatId, FormatStats>();
-  for (const fmt of LLM_FORMATS) {
-    stats.set(fmt.id, {
+  const stats: Record<string, FormatRunStats> = {};
+  for (const fmt of formats) {
+    const readByTask: Record<string, TaskScore> = {};
+    for (const rt of readTasks) {
+      readByTask[rt.id] = { correct: 0, total: 0 };
+    }
+    stats[fmt.id] = {
       readCorrect: 0,
       readTotal: 0,
+      readByTask,
       readInputTokens: 0,
       readLatencyMs: [],
       writeSyntaxOk: 0,
@@ -579,18 +764,18 @@ async function main(): Promise<void> {
       writeOutputTokens: 0,
       writeLatencyMs: [],
       failures: [],
-    });
+    };
   }
 
-  for (let trial = 1; trial <= args.trials; trial++) {
-    console.log(`--- Trial ${trial}/${args.trials} ---`);
+  for (let trial = 1; trial <= trials; trial++) {
+    console.log(`--- [${target.model}] Trial ${trial}/${trials} ---`);
 
-    // Part 1: Read
-    for (const fmt of LLM_FORMATS) {
-      const st = stats.get(fmt.id)!;
+    // Part 1: Read (all formats including taut_no_intern control)
+    for (const fmt of formats) {
+      const st = stats[fmt.id]!;
       for (const task of readTasks) {
         const { system, user, dataTokens } = buildReadPrompt(fmt, task);
-        const res = await callLlm(provider, apiKey, model, system, user);
+        const res = await callLlm(target.provider, target.apiKey, target.model, system, user);
         st.readInputTokens += dataTokens;
         st.readLatencyMs.push(res.latencyMs);
 
@@ -601,24 +786,30 @@ async function main(): Promise<void> {
           st.failures.push(`read/${task.id}: non-JSON answer`);
         }
 
+        const taskScore = st.readByTask[task.id]!;
         for (const q of task.questions) {
           st.readTotal++;
+          taskScore.total++;
           const got = answers[q.id];
           if (got === q.expected) {
             st.readCorrect++;
+            taskScore.correct++;
           } else {
-            st.failures.push(`read/${task.id}/${q.id}: expected=${JSON.stringify(q.expected)} got=${JSON.stringify(got)}`);
+            st.failures.push(
+              `read/${task.id}/${q.id}: expected=${JSON.stringify(q.expected)} got=${JSON.stringify(got)}`,
+            );
           }
         }
       }
     }
 
-    // Part 2: Write
-    for (const fmt of LLM_FORMATS) {
-      const st = stats.get(fmt.id)!;
+    // Part 2: Write (skip readOnly control groups)
+    for (const fmt of formats) {
+      if (fmt.readOnly) continue;
+      const st = stats[fmt.id]!;
       for (const task of writeTasks) {
         const { system, user } = buildWritePrompt(fmt, task);
-        const res = await callLlm(provider, apiKey, model, system, user);
+        const res = await callLlm(target.provider, target.apiKey, target.model, system, user);
         const cleaned = stripCodeFences(res.text);
         st.writeTotal++;
         st.writeOutputTokens += encodeO200k(cleaned).length;
@@ -639,39 +830,64 @@ async function main(): Promise<void> {
     }
   }
 
-  const avg = (arr: number[]): number => (arr.length === 0 ? 0 : arr.reduce((a, b) => a + b, 0) / arr.length);
-  // Wilson score 95% confidence interval for binomial accuracy
-  const wilson95 = (k: number, n: number): string => {
-    if (n === 0) return "[0.0%, 0.0%]";
-    const z = 1.959963984540054;
-    const p = k / n;
-    const denom = 1 + (z * z) / n;
-    const center = (p + (z * z) / (2 * n)) / denom;
-    const half = (z * Math.sqrt((p * (1 - p) + (z * z) / (4 * n)) / n)) / denom;
-    const lo = Math.max(0, (center - half) * 100).toFixed(1);
-    const hi = Math.min(100, (center + half) * 100).toFixed(1);
-    return `[${lo}%, ${hi}%]`;
+  return {
+    provider: target.provider,
+    model: target.model,
+    trials,
+    stats,
   };
+}
 
+function renderModelReport(
+  result: ModelRunResult,
+  formats: readonly LlmFormat[],
+  readTasks: readonly ReadTask[],
+): string {
   const lines: string[] = [];
-  lines.push(`### Axis 6-B: LLM Read & Write Results (${provider} / \`${model}\`, ${args.trials} trial${args.trials > 1 ? "s" : ""})`);
+  lines.push(
+    `### Axis 6-B: LLM Read & Write Results (${result.provider} / \`${result.model}\`, ${result.trials} trial${result.trials > 1 ? "s" : ""})`,
+  );
   lines.push("");
-  lines.push("| Format | Read Accuracy (95% CI) | Read Data Tokens | Read Avg Latency | Write Syntax Valid | Write Semantic Match | Write Output Tokens | Write Avg Latency |");
+  lines.push(
+    "| Format | Read Accuracy (95% CI) | Read Data Tokens | Read Avg Latency | Write Syntax Valid | Write Semantic Match | Write Output Tokens | Write Avg Latency |",
+  );
   lines.push("| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
-  for (const fmt of LLM_FORMATS) {
-    const st = stats.get(fmt.id)!;
+  for (const fmt of formats) {
+    const st = result.stats[fmt.id]!;
     const readAcc = ((st.readCorrect / st.readTotal) * 100).toFixed(1);
     const readCi = wilson95(st.readCorrect, st.readTotal);
-    const synAcc = ((st.writeSyntaxOk / st.writeTotal) * 100).toFixed(1);
-    const semAcc = ((st.writeSemanticOk / st.writeTotal) * 100).toFixed(1);
-    lines.push(
-      `| ${fmt.label} | ${readAcc}% (${st.readCorrect}/${st.readTotal}) ${readCi} | ${Math.round(st.readInputTokens / args.trials)} | ${avg(st.readLatencyMs).toFixed(0)} ms | ${synAcc}% (${st.writeSyntaxOk}/${st.writeTotal}) | ${semAcc}% (${st.writeSemanticOk}/${st.writeTotal}) | ${Math.round(st.writeOutputTokens / args.trials)} | ${avg(st.writeLatencyMs).toFixed(0)} ms |`,
-    );
+    const readTokens = Math.round(st.readInputTokens / result.trials);
+    const readLat = `${avg(st.readLatencyMs).toFixed(0)} ms`;
+    if (fmt.readOnly) {
+      lines.push(`| ${fmt.label} | ${readAcc}% (${st.readCorrect}/${st.readTotal}) ${readCi} | ${readTokens} | ${readLat} | — | — | — | — |`);
+    } else {
+      const synAcc = ((st.writeSyntaxOk / st.writeTotal) * 100).toFixed(1);
+      const semAcc = ((st.writeSemanticOk / st.writeTotal) * 100).toFixed(1);
+      const writeTokens = Math.round(st.writeOutputTokens / result.trials);
+      const writeLat = `${avg(st.writeLatencyMs).toFixed(0)} ms`;
+      lines.push(
+        `| ${fmt.label} | ${readAcc}% (${st.readCorrect}/${st.readTotal}) ${readCi} | ${readTokens} | ${readLat} | ${synAcc}% (${st.writeSyntaxOk}/${st.writeTotal}) | ${semAcc}% (${st.writeSemanticOk}/${st.writeTotal}) | ${writeTokens} | ${writeLat} |`,
+      );
+    }
   }
+
+  lines.push("");
+  lines.push("#### Per-Dataset Read Breakdown");
+  lines.push(`| Format | ${readTasks.map((t) => `\`${t.id}\``).join(" | ")} |`);
+  lines.push(`| :--- | ${readTasks.map(() => "---:").join(" | ")} |`);
+  for (const fmt of formats) {
+    const st = result.stats[fmt.id]!;
+    const cells = readTasks.map((t) => {
+      const s = st.readByTask[t.id]!;
+      return `${s.correct}/${s.total}`;
+    });
+    lines.push(`| ${fmt.label} | ${cells.join(" | ")} |`);
+  }
+
   lines.push("");
   lines.push("#### Diagnostics");
-  for (const fmt of LLM_FORMATS) {
-    const st = stats.get(fmt.id)!;
+  for (const fmt of formats) {
+    const st = result.stats[fmt.id]!;
     if (st.failures.length === 0) {
       lines.push(`- **${fmt.label}:** 0 failures`);
     } else {
@@ -679,11 +895,84 @@ async function main(): Promise<void> {
     }
   }
 
-  const report = `${lines.join("\n")}\n`;
+  return lines.join("\n");
+}
+
+function renderCrossModelSummary(
+  results: readonly ModelRunResult[],
+  formats: readonly LlmFormat[],
+): string {
+  const lines: string[] = [];
+  lines.push("### Axis 6-B: Cross-Model Summary");
+  lines.push("");
+  lines.push("| Model | Format | Read Accuracy | `read_logs` | Write Semantic Match | Write Output Tokens |");
+  lines.push("| :--- | :--- | ---: | ---: | ---: | ---: |");
+  for (const res of results) {
+    for (const fmt of formats) {
+      const st = res.stats[fmt.id]!;
+      const readAcc = `${((st.readCorrect / st.readTotal) * 100).toFixed(1)}% (${st.readCorrect}/${st.readTotal})`;
+      const logsScore = st.readByTask["read_logs"]
+        ? `${st.readByTask["read_logs"].correct}/${st.readByTask["read_logs"].total}`
+        : "—";
+      const writeSem = fmt.readOnly
+        ? "— (read control)"
+        : `${((st.writeSemanticOk / st.writeTotal) * 100).toFixed(1)}% (${st.writeSemanticOk}/${st.writeTotal})`;
+      const writeTok = fmt.readOnly ? "—" : String(Math.round(st.writeOutputTokens / res.trials));
+      lines.push(`| \`${res.model}\` | ${fmt.label} | ${readAcc} | ${logsScore} | ${writeSem} | ${writeTok} |`);
+    }
+  }
+  return lines.join("\n");
+}
+
+async function main(): Promise<void> {
+  const args = parseCliArgs(process.argv.slice(2));
+  const readTasks = buildReadTasks();
+  const writeTasks = buildWriteTasks();
+  const activeFormats = args.formats
+    ? LLM_FORMATS.filter((f) => args.formats!.includes(f.id))
+    : LLM_FORMATS;
+
+  if (args.dryRun) {
+    runDryRun(activeFormats, readTasks, writeTasks, args.trials);
+    return;
+  }
+
+  const { targets, missingKeys } = resolveModelTargets(args);
+  if (missingKeys.length > 0) {
+    console.warn(`Warning: Skipping providers without API keys: ${missingKeys.join(", ")}`);
+  }
+  if (targets.length === 0) {
+    console.log("Axis 6-B LLM benchmark skipped (opt-in): no API key found.");
+    console.log(
+      "Set GEMINI_API_KEY, OPENAI_API_KEY, and/or ANTHROPIC_API_KEY (or pass --dry-run for offline validation).",
+    );
+    return;
+  }
+
+  const results: ModelRunResult[] = [];
+  for (const target of targets) {
+    results.push(await evaluateModel(target, activeFormats, readTasks, writeTasks, args.trials));
+  }
+
+  const sections = results.map((r) => renderModelReport(r, activeFormats, readTasks));
+  if (results.length > 1) {
+    sections.unshift(renderCrossModelSummary(results, activeFormats));
+  }
+
+  const report = `${sections.join("\n\n")}\n`;
   console.log(`\n${report}`);
+
   if (args.outPath) {
     writeFileSync(args.outPath, report, "utf8");
-    console.log(`Saved report to ${args.outPath}`);
+    console.log(`Saved Markdown report to ${args.outPath}`);
+  }
+  if (args.jsonOutPath) {
+    writeFileSync(
+      args.jsonOutPath,
+      `${JSON.stringify({ spec: "v1.1", generatedAt: new Date().toISOString(), results }, null, 2)}\n`,
+      "utf8",
+    );
+    console.log(`Saved JSON results to ${args.jsonOutPath}`);
   }
 }
 
