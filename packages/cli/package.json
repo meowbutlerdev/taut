@@ -1,0 +1,49 @@
+{
+  "name": "@taut-format/cli",
+  "version": "1.1.0",
+  "description": "Zero-dependency command-line interface for TAUT (Spec v1.1) — encode, decode, format, recover, and inspect byte/token stats",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meowbutlerdev/taut.git",
+    "directory": "packages/cli"
+  },
+  "keywords": [
+    "taut",
+    "cli",
+    "llm",
+    "serialization",
+    "json",
+    "token-efficiency",
+    "ai-agents"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "taut": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@taut-format/core": "workspace:*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  }
+}
