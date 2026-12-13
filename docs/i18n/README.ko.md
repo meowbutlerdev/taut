@@ -7,7 +7,7 @@
 
 <strong>TAUT (Spec v1.1)</strong>는 LLM 에이전트, 제약 디코딩(Constrained Decoding), 스트리밍 파이프라인, 그리고 **Zero-Noise Git Diff**를 위해 처음부터 설계된 **AI-네이티브** 데이터 직렬화 포맷입니다. **JSON 1:1 100% 무손실 왕복 변환**을 보장하며, 사람을 위한 인터랙티브 뷰어·편집 경험을 함께 제공합니다.
 
-> **현재 상태:** `v1.1` 공식 명세(ADR 0001–0007, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.2.0`), CLI(`@taut-format/cli@1.2.0`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.2.0`)가 공개되었습니다.
+> **현재 상태:** `v1.1` 공식 명세(ADR 0001–0007, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.3.0`), CLI(`@taut-format/cli@1.3.0`), Swift SPM 패키지(`TautFormat`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.3.0`)가 공개되었습니다.
 
 ## 왜 TAUT인가?
 
@@ -110,10 +110,12 @@ min_version "1.4"
 ### CLI (`@taut-format/cli`)
 
 ```bash
-npx @taut-format/cli stats data.json                 # UTF-8 바이트 및 o200k 추정 토큰 비교
-npx @taut-format/cli encode data.json -o data.taut   # JSON -> Canonical TAUT 변환
-npx @taut-format/cli decode data.taut --pretty       # TAUT -> 무손실 JSON 복원
-npx @taut-format/cli format data.taut --check        # CI용 Canonical 정규화 검사
+npx @taut-format/cli stats data.json                   # UTF-8 바이트 및 o200k 추정 토큰 비교
+npx @taut-format/cli encode data.json -o data.taut     # JSON -> Canonical TAUT 변환
+npx @taut-format/cli decode data.taut --pretty         # TAUT -> 무손실 JSON 복원
+npx @taut-format/cli format data.taut --check          # CI용 Canonical 정규화 검사
+npx @taut-format/cli validate data.taut --quiet        # CI용 Spec v1.1 엄격 문법 검증
+npx @taut-format/cli patch base.taut delta.taut        # Layer 2 %mode patch 증분 패치 적용
 ```
 
 ### 모노레포 개발
@@ -162,7 +164,8 @@ const patched = applyPatch(
 
 - `spec/` — 공식 EBNF(`grammar.ebnf`), 제약 디코딩(`taut.gbnf`), 엣지 케이스(`EDGE_CASES.md`), 언어 중립적 Conformance 스위트(`spec/conformance/`, 5개 카테고리 115개 벡터)
 - `packages/core/` — 런타임 의존성 0개 `@taut-format/core` (Spec v1.1) 파서, Canonical 직렬화기, 스트리밍 복구 엔진, 증분 패치 병합기
-- `packages/cli/` — 런타임 의존성 0개 `@taut-format/cli` (`taut` 바이너리: `encode`, `decode`, `format`, `recover`, `stats`)
+- `packages/cli/` — 런타임 의존성 0개 `@taut-format/cli` (`taut` 바이너리: `encode`, `decode`, `format`, `validate`, `patch`, `recover`, `stats`)
+- `packages/swift/` — 런타임 의존성 0개 Swift 5.9+ SPM 패키지 `TautFormat` (115개 Conformance 벡터 + RFC 8259 JSON 브릿지·Dual-Read)
 - `apps/playground/` — 3단 정적 웹 플레이그라운드(`JSON` · `TAUT Canonical` · `Interactive View` + `@.` 절단 복구 시뮬레이터)
 - `benchmarks/` — 4개 그룹 × 6대 축 재현형 벤치마크 스위트 및 `RESULTS.md`
 - `docs/adr/` — 영문 설계 결정 기록(`ADR-0001`–`ADR-0007`)
