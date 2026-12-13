@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.1)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.1` Specification (ADR 0001–0007, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.3.0`), CLI (`@taut-format/cli@1.3.0`), Swift SPM Package (`TautFormat`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.3.0`) are live.
+> **Status:** `v1.1` Specification (ADR 0001–0007, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.4.0`), CLI (`@taut-format/cli@1.4.0`), Python (`taut-format@1.4.0`), Swift SPM (`TautFormat`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.4.0`) are live.
 
 ## Why TAUT?
 
@@ -118,6 +118,16 @@ npx @taut-format/cli validate data.taut --quiet        # Strictly validate Spec 
 npx @taut-format/cli patch base.taut delta.taut        # Apply Layer 2 %mode patch onto base
 ```
 
+### Python (`taut-format`)
+
+```python
+import taut_format as taut
+
+text = taut.stringify({"users": [{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}]})
+data = taut.parse_core(text)                 # Strict JSON 1:1 lossless round-trip
+rec = taut.recover("@users[id name]\n1 Alice\n")  # Heuristic-free truncation recovery
+```
+
 ### Monorepo Development
 
 ```bash
@@ -165,6 +175,7 @@ const patched = applyPatch(
 - `spec/` — Formal EBNF (`grammar.ebnf`), Constrained Decoding (`taut.gbnf`), edge cases (`EDGE_CASES.md`), and language-agnostic conformance suite (`spec/conformance/`, 115 vectors across `valid`, `invalid`, `roundtrip`, `truncation`, `layer2`)
 - `packages/core/` — Zero-dependency `@taut-format/core` (Spec v1.1) parser, canonical serializer, streaming recovery engine, and incremental patch applier
 - `packages/cli/` — Zero-dependency `@taut-format/cli` (`taut` binary: `encode`, `decode`, `format`, `validate`, `patch`, `recover`, `stats`)
+- `packages/python/` — Zero-dependency Python 3.10+ package `taut-format` (115 conformance vectors, streaming parser, 1,700-case fuzzing, PEP 561 typed)
 - `packages/swift/` — Zero-dependency Swift 5.9+ SPM package `TautFormat` (115 conformance vectors + RFC 8259 JSON bridge & dual-read)
 - `apps/playground/` — 3-pane static Web Playground (`JSON` · `TAUT Canonical` · `Interactive View` + `@.` Truncation Recovery Simulator)
 - `benchmarks/` — Reproducible 4-group × 6-axis benchmark suite and `RESULTS.md`
