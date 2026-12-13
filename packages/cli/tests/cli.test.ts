@@ -239,21 +239,140 @@ describe("@taut-format/cli", () => {
     });
   });
 
+  describe("validate", () => {
+    it("exits 0 on valid core TAUT and supports --quiet and --json", async () => {
+      const valid = "@config\na 1\nb true\n@.\n";
+
+      const m1 = createMockIo(valid);
+      expect(await runCli(["validate"], m1.io)).toBe(0);
+      expect(m1.getStdout()).toContain("Valid TAUT (core): stdin");
+      expect(m1.getStderr()).toBe("");
+
+      const m2 = createMockIo(valid);
+      expect(await runCli(["validate", "--quiet"], m2.io)).toBe(0);
+      expect(m2.getStdout()).toBe("");
+
+      const m3 = createMockIo("", { "cfg.taut": valid });
+      expect(await runCli(["validate", "cfg.taut", "--json"], m3.io)).toBe(0);
+      expect(JSON.parse(m3.getStdout())).toEqual({ valid: true, mode: "core" });
+    });
+
+    it("exits 1 on invalid TAUT and reports structured TautError with --json", async () => {
+      const truncated = "@users[id name]\n1 Alice\n";
+
+      const m1 = createMockIo(truncated);
+      expect(await runCli(["validate"], m1.io)).toBe(1);
+      expect(m1.getStderr()).toContain("Invalid TAUT:");
+      expect(m1.getStderr()).toContain("MISSING_EOF_SENTINEL");
+
+      const m2 = createMockIo(truncated);
+      expect(await runCli(["validate", "--json"], m2.io)).toBe(1);
+      const report = JSON.parse(m2.getStdout()) as {
+        valid: boolean;
+        mode: string;
+        error: { code: string; line: number; column: number };
+      };
+      expect(report.valid).toBe(false);
+      expect(report.mode).toBe("core");
+      expect(report.error.code).toBe("MISSING_EOF_SENTINEL");
+      expect(report.error.line).toBeGreaterThan(0);
+    });
+
+    it("rejects Layer 2 syntax by default and accepts it with --layer2", async () => {
+      const patchDoc = "%mode patch\n@config\na 2\n@.\n";
+
+      const strict = createMockIo(patchDoc);
+      expect(await runCli(["validate"], strict.io)).toBe(1);
+      expect(strict.getStderr()).toContain("PATCH_OP_IN_FULL_MODE");
+
+      const l2 = createMockIo(patchDoc);
+      expect(await runCli(["validate", "--layer2", "--json"], l2.io)).toBe(0);
+      const parsed = JSON.parse(l2.getStdout()) as {
+        valid: boolean;
+        mode: string;
+        meta: { mode: string };
+      };
+      expect(parsed.valid).toBe(true);
+      expect(parsed.mode).toBe("layer2");
+      expect(parsed.meta.mode).toBe("patch");
+    });
+  });
+
+  describe("patch", () => {
+    const baseTaut = "@config\nenv prod\nretries 3\n@users[id name role]\n1 Alice admin\n2 Bob member\n@.\n";
+    const patchTaut =
+      "%mode patch\n@config\nretries 5\n~env\n@users[id! name role]\n2 Bob maintainer\n3 Carol viewer\n~1\n@.\n";
+
+    it("applies %mode patch onto a TAUT base and outputs Canonical TAUT", async () => {
+      const m = createMockIo("", { "base.taut": baseTaut, "delta.taut": patchTaut });
+      expect(await runCli(["patch", "base.taut", "delta.taut"], m.io)).toBe(0);
+
+      const dec = createMockIo(m.getStdout());
+      expect(await runCli(["decode"], dec.io)).toBe(0);
+      expect(JSON.parse(dec.getStdout())).toEqual({
+        config: { retries: 5 },
+        users: [
+          { id: 2, name: "Bob", role: "maintainer" },
+          { id: 3, name: "Carol", role: "viewer" },
+        ],
+      });
+    });
+
+    it("accepts JSON base, supports --pretty JSON output, and reads patch from stdin", async () => {
+      const baseJson = JSON.stringify({ config: { env: "prod", retries: 3 }, users: [{ id: 1, name: "Alice", role: "admin" }] });
+      const m = createMockIo(patchTaut, { "base.json": baseJson });
+      expect(await runCli(["patch", "base.json", "-", "--pretty"], m.io)).toBe(0);
+      expect(JSON.parse(m.getStdout())).toEqual({
+        config: { retries: 5 },
+        users: [
+          { id: 2, name: "Bob", role: "maintainer" },
+          { id: 3, name: "Carol", role: "viewer" },
+        ],
+      });
+    });
+
+    it("supports --write in place and validates argument constraints", async () => {
+      const m = createMockIo("", { "base.taut": baseTaut, "delta.taut": patchTaut });
+      expect(await runCli(["patch", "base.taut", "delta.taut", "--write"], m.io)).toBe(0);
+      expect(m.getStdout()).toBe("");
+      expect(m.files.get("base.taut")).toContain("retries 5");
+      expect(m.files.get("base.taut")).not.toContain("Alice");
+
+      const missingArg = createMockIo();
+      expect(await runCli(["patch", "base.taut"], missingArg.io)).toBe(2);
+
+      const bothStdin = createMockIo();
+      expect(await runCli(["patch", "-", "-"], bothStdin.io)).toBe(2);
+
+      const writeStdin = createMockIo(baseTaut, { "delta.taut": patchTaut });
+      expect(await runCli(["patch", "-", "delta.taut", "--write"], writeStdin.io)).toBe(2);
+
+      const nonPatch = createMockIo("", { "base.taut": baseTaut, "full.taut": "@config\nretries 9\n@.\n" });
+      expect(await runCli(["patch", "base.taut", "full.taut"], nonPatch.io)).toBe(1);
+      expect(nonPatch.getStderr()).toContain("PATCH_OP_IN_FULL_MODE");
+    });
+  });
+
   describe("real filesystem integration", () => {
     it("reads and writes real files via default IO", async () => {
       const dir = await mkdtemp(join(tmpdir(), "taut-cli-test-"));
       try {
         const jsonPath = join(dir, "sample.json");
         const tautPath = join(dir, "sample.taut");
+        const patchPath = join(dir, "delta.taut");
         const decodedPath = join(dir, "decoded.json");
 
         await writeFile(jsonPath, JSON.stringify({ hello: "world", count: 42 }), "utf8");
         expect(await runCli(["encode", jsonPath, "-o", tautPath])).toBe(0);
+        expect(await runCli(["validate", tautPath, "--quiet"])).toBe(0);
         expect(await runCli(["format", tautPath, "--check"])).toBe(0);
+
+        await writeFile(patchPath, "%mode patch\ncount 43\n@.\n", "utf8");
+        expect(await runCli(["patch", tautPath, patchPath, "--write"])).toBe(0);
         expect(await runCli(["decode", tautPath, "-o", decodedPath])).toBe(0);
 
         const decoded = JSON.parse(await readFile(decodedPath, "utf8")) as Record<string, unknown>;
-        expect(decoded).toEqual({ hello: "world", count: 42 });
+        expect(decoded).toEqual({ hello: "world", count: 43 });
       } finally {
         await rm(dir, { recursive: true, force: true });
       }

@@ -2,10 +2,13 @@ import { readFileSync } from "node:fs";
 import { readFile as fsReadFile, writeFile as fsWriteFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import {
+  applyPatch,
   format as formatTaut,
+  parse as parseTaut,
   parseCore,
   recover as recoverTaut,
   stringify as stringifyTaut,
+  TautError,
   type JsonValue,
 } from "@taut-format/core";
 import { computeStats, formatStatsTable } from "./stats.js";
@@ -51,25 +54,28 @@ const CLI_VERSION = readPackageVersion();
 const ROOT_HELP = `taut ${CLI_VERSION} (Spec v1.1) — CLI for Token-Aligned Unified Text (.taut)
 
 Usage:
-  taut <command> [file] [options]
+  taut <command> [args] [options]
 
 Commands:
-  encode  [file]   Convert JSON to Canonical TAUT
-  decode  [file]   Convert TAUT to JSON
-  format  [file]   Canonicalize TAUT input
-  recover [file]   Recover valid records from truncated TAUT (outputs JSON)
-  stats   [file]   Compare UTF-8 bytes and o200k-estimated tokens (JSON or TAUT input)
+  encode   [file]           Convert JSON to Canonical TAUT
+  decode   [file]           Convert TAUT to JSON
+  format   [file]           Canonicalize TAUT input
+  validate [file]           Strictly validate TAUT syntax and return CI exit code
+  patch    <base> <patch>   Apply a %mode patch TAUT document onto a base document
+  recover  [file]           Recover valid records from truncated TAUT (outputs JSON)
+  stats    [file]           Compare UTF-8 bytes and o200k-estimated tokens (JSON or TAUT input)
 
 Global Options:
-  -h, --help       Show help (use "taut <command> --help" for command options)
-  -v, --version    Show CLI version
+  -h, --help                Show help (use "taut <command> --help" for command options)
+  -v, --version             Show CLI version
 
 Examples:
   taut encode data.json -o data.taut
   cat data.json | taut encode --no-intern
   taut decode data.taut --pretty
   taut format data.taut --write
-  taut format data.taut --check
+  taut validate data.taut
+  taut patch base.taut delta.taut -o updated.taut
   taut stats data.json
 `;
 
@@ -100,6 +106,31 @@ Options:
   --no-intern          Disable FNV-1a $hash value interning
   -w, --write          Overwrite the input file in place (requires [file])
   --check              Exit 0 if input is already canonical, exit 1 otherwise
+  -o, --output <file>  Write output to file instead of stdout
+  -h, --help           Show this help message
+`,
+  validate: `Usage: taut validate [file] [options]
+
+Strictly validate TAUT (from [file] or stdin) against Spec v1.1.
+Exits 0 if valid, 1 if invalid, 2 on CLI usage errors.
+
+Options:
+  --layer2             Allow Layer 2 extensions (%mode patch, type hints, primary keys, blobs)
+  -q, --quiet          Suppress stdout output when valid
+  --json               Output machine-readable JSON validation result
+  -o, --output <file>  Write output to file instead of stdout
+  -h, --help           Show this help message
+`,
+  patch: `Usage: taut patch <base> <patch> [options]
+
+Apply a Layer 2 %mode patch TAUT document non-destructively onto <base> (TAUT or JSON).
+Use "-" for either <base> or <patch> (not both) to read from stdin.
+
+Options:
+  --no-intern          Disable FNV-1a $hash value interning in TAUT output
+  --json               Output patched result as JSON instead of Canonical TAUT
+  --pretty             Pretty-print JSON output (implies --json)
+  -w, --write          Overwrite <base> in place (requires <base> file path)
   -o, --output <file>  Write output to file instead of stdout
   -h, --help           Show this help message
 `,
@@ -300,6 +331,121 @@ export async function runCli(argv: readonly string[], io: CliIO = DEFAULT_IO): P
         return 0;
       }
       await emitOutput(formatted, parsed.values.output, io);
+      return 0;
+    }
+
+    if (command === "validate") {
+      const parsed = parseArgs({
+        args: subArgs,
+        allowPositionals: true,
+        strict: true,
+        options: {
+          layer2: { type: "boolean", default: false },
+          quiet: { type: "boolean", short: "q", default: false },
+          json: { type: "boolean", default: false },
+          output: { type: "string", short: "o" },
+          help: { type: "boolean", short: "h", default: false },
+        },
+      });
+      if (parsed.values.help) {
+        io.writeStdout(COMMAND_HELP.validate!);
+        return 0;
+      }
+      if (parsed.positionals.length > 1) {
+        io.writeStderr("Error: Expected at most one input file.\n");
+        return 2;
+      }
+      const filePath = parsed.positionals[0];
+      const input = await readInput(filePath, io);
+      const mode = parsed.values.layer2 ? "layer2" : "core";
+      try {
+        const meta = parsed.values.layer2 ? parseTaut(input).meta : undefined;
+        if (!parsed.values.layer2) {
+          parseCore(input);
+        }
+        if (parsed.values.json) {
+          const payload = meta ? { valid: true, mode, meta } : { valid: true, mode };
+          await emitOutput(`${JSON.stringify(payload, null, 2)}\n`, parsed.values.output, io);
+        } else if (!parsed.values.quiet) {
+          const label = filePath && filePath !== "-" ? filePath : "stdin";
+          await emitOutput(`Valid TAUT (${mode}): ${label}\n`, parsed.values.output, io);
+        }
+        return 0;
+      } catch (err) {
+        if (parsed.values.json) {
+          const errorDetail =
+            err instanceof TautError
+              ? {
+                  code: err.code,
+                  message: err.message,
+                  line: err.line,
+                  column: err.column,
+                  offset: err.offset,
+                }
+              : {
+                  code: "PARSE_ERROR",
+                  message: formatErrorMessage(err),
+                };
+          await emitOutput(
+            `${JSON.stringify({ valid: false, mode, error: errorDetail }, null, 2)}\n`,
+            parsed.values.output,
+            io,
+          );
+          return 1;
+        }
+        io.writeStderr(`Invalid TAUT: ${formatErrorMessage(err)}\n`);
+        return 1;
+      }
+    }
+
+    if (command === "patch") {
+      const parsed = parseArgs({
+        args: subArgs,
+        allowPositionals: true,
+        strict: true,
+        options: {
+          "no-intern": { type: "boolean", default: false },
+          json: { type: "boolean", default: false },
+          pretty: { type: "boolean", default: false },
+          write: { type: "boolean", short: "w", default: false },
+          output: { type: "string", short: "o" },
+          help: { type: "boolean", short: "h", default: false },
+        },
+      });
+      if (parsed.values.help) {
+        io.writeStdout(COMMAND_HELP.patch!);
+        return 0;
+      }
+      if (parsed.positionals.length !== 2) {
+        io.writeStderr("Error: patch requires exactly two arguments: <base> <patch>.\n");
+        return 2;
+      }
+      const [basePath, patchPath] = parsed.positionals as [string, string];
+      if (basePath === "-" && patchPath === "-") {
+        io.writeStderr('Error: <base> and <patch> cannot both read from stdin ("-").\n');
+        return 2;
+      }
+      if (parsed.values.write && basePath === "-") {
+        io.writeStderr("Error: --write requires <base> to be a file path.\n");
+        return 2;
+      }
+      if (parsed.values.write && parsed.values.output !== undefined) {
+        io.writeStderr("Error: --write and --output cannot be used together.\n");
+        return 2;
+      }
+      const baseText = await readInput(basePath, io);
+      const patchText = await readInput(patchPath, io);
+      const { value: baseValue } = parseInputForStats(baseText, basePath);
+      const patched = applyPatch(baseValue, patchText) as JsonValue;
+      const emitJson = parsed.values.json || parsed.values.pretty;
+      const out = emitJson
+        ? `${parsed.values.pretty ? JSON.stringify(patched, null, 2) : JSON.stringify(patched)}\n`
+        : stringifyTaut(patched, { intern: !parsed.values["no-intern"] });
+      if (parsed.values.write) {
+        await io.writeFile(basePath, out);
+        return 0;
+      }
+      await emitOutput(out, parsed.values.output, io);
       return 0;
     }
 
