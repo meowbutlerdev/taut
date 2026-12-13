@@ -1,8 +1,23 @@
 # Changelog
 
-All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-format/cli`, and `@taut-format/playground`) will be documented in this file.
+All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-format/cli`, `TautFormat` Swift SPM, and `@taut-format/playground`) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.3.0] - 2026-12-13
+
+### Added
+- **Official Zero-Dependency Swift Package (`TautFormat`, `packages/swift/`):**
+  - Implemented Swift 5.9+ SPM package (`macOS 13+` / `iOS 16+`) with `parseCore`, `parse`, `recover`, `stringify`, `format`, `applyPatch`, and a pure-Swift RFC 8259 JSON bridge (`fromJSONData`, `toJSONData`, `decodeDualJSONData`).
+  - Verified against all **115 language-agnostic conformance vectors** plus JSON bridge & dual-read test suites (`swift test`: 6 suites, 0 failures).
+- **CLI Validation & Incremental Patch Subcommands (`@taut-format/cli`):**
+  - Added `taut validate [file]` with strict Spec v1.1 core validation, `--layer2`, `-q/--quiet`, `--json` (structured `TautError` code/line/column/offset), and CI exit codes (`0`/`1`/`2`).
+  - Added `taut patch <base> <patch>` to apply Layer 2 `%mode patch` documents onto `.taut` or `.json` bases with Canonical TAUT or JSON (`--json` / `--pretty`) output, `--no-intern`, `-w/--write`, `-o/--output`, and `stdin` (`-`) piping (22/22 CLI tests passing).
+- **Multi-Model LLM Benchmark Harness Upgrade (`benchmarks/src/axis_llm.ts`):**
+  - Added `TAUT (no-intern)` read control group (`intern: false`), multi-model execution flags (`--all-available`, `--models=...`, `--formats=...`, `--json-out=...`), per-dataset read breakdowns, and cross-model summary tables.
+
+### Changed
+- Synchronized lockstep version `1.3.0` across `@taut-format/core`, `@taut-format/cli`, `@taut-format/playground`, and `@taut-format/benchmarks` (format specification remains `Spec v1.1`), and updated `README.md`, `docs/i18n/README.ko.md`, and `packages/cli/README.md`.
 
 ## [1.2.0] - 2026-12-13
 
