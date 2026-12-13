@@ -1,0 +1,262 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { computeStats, estimateTokens, runCli, type CliIO } from "../src/index.js";
+
+interface MockIoResult {
+  readonly io: CliIO;
+  readonly files: Map<string, string>;
+  readonly getStdout: () => string;
+  readonly getStderr: () => string;
+}
+
+function createMockIo(stdin = "", initialFiles: Record<string, string> = {}): MockIoResult {
+  const files = new Map<string, string>(Object.entries(initialFiles));
+  let stdout = "";
+  let stderr = "";
+
+  const io: CliIO = {
+    async readStdin() {
+      return stdin;
+    },
+    async readFile(path: string) {
+      const content = files.get(path);
+      if (content === undefined) {
+        throw new Error(`ENOENT: no such file or directory, open '${path}'`);
+      }
+      return content;
+    },
+    async writeFile(path: string, content: string) {
+      files.set(path, content);
+    },
+    writeStdout(text: string) {
+      stdout += text;
+    },
+    writeStderr(text: string) {
+      stderr += text;
+    },
+  };
+
+  return {
+    io,
+    files,
+    getStdout: () => stdout,
+    getStderr: () => stderr,
+  };
+}
+
+describe("@taut-format/cli", () => {
+  describe("global flags & argument validation", () => {
+    it("prints root help with no arguments or --help", async () => {
+      const m1 = createMockIo();
+      expect(await runCli([], m1.io)).toBe(0);
+      expect(m1.getStdout()).toContain("Usage:");
+      expect(m1.getStdout()).toContain("encode");
+
+      const m2 = createMockIo();
+      expect(await runCli(["--help"], m2.io)).toBe(0);
+      expect(m2.getStdout()).toContain("stats");
+    });
+
+    it("prints version with -v / --version", async () => {
+      const m = createMockIo();
+      expect(await runCli(["--version"], m.io)).toBe(0);
+      expect(m.getStdout()).toMatch(/^taut \d+\.\d+\.\d+ \(Spec v1\.1\)\n$/);
+    });
+
+    it("prints subcommand help", async () => {
+      const m = createMockIo();
+      expect(await runCli(["encode", "--help"], m.io)).toBe(0);
+      expect(m.getStdout()).toContain("Usage: taut encode");
+      expect(m.getStdout()).toContain("--no-intern");
+    });
+
+    it("returns exit code 2 for unknown command or unknown option", async () => {
+      const m1 = createMockIo();
+      expect(await runCli(["nope"], m1.io)).toBe(2);
+      expect(m1.getStderr()).toContain('Unknown command "nope"');
+
+      const m2 = createMockIo();
+      expect(await runCli(["encode", "--bogus"], m2.io)).toBe(2);
+      expect(m2.getStderr()).toContain("Error:");
+    });
+  });
+
+  describe("encode & decode", () => {
+    const sampleData = {
+      users: [
+        { id: 1, name: "Alice", dept: "engineering/platform/infrastructure" },
+        { id: 2, name: "Bob", dept: "engineering/platform/infrastructure" },
+        { id: 3, name: "Carol", dept: "engineering/platform/infrastructure" },
+      ],
+    };
+
+    it("round-trips JSON -> TAUT -> JSON losslessly via stdin/stdout", async () => {
+      const enc = createMockIo(JSON.stringify(sampleData));
+      expect(await runCli(["encode"], enc.io)).toBe(0);
+      const tautOut = enc.getStdout();
+      expect(tautOut).toContain("@users[");
+      expect(tautOut.trimEnd().endsWith("@.")).toBe(true);
+
+      const dec = createMockIo(tautOut);
+      expect(await runCli(["decode"], dec.io)).toBe(0);
+      expect(JSON.parse(dec.getStdout())).toEqual(sampleData);
+    });
+
+    it("respects --no-intern when encoding repeated long strings", async () => {
+      const withIntern = createMockIo(JSON.stringify(sampleData));
+      expect(await runCli(["encode"], withIntern.io)).toBe(0);
+      expect(withIntern.getStdout()).toMatch(/^\$[a-z0-9]{4} /m);
+
+      const noIntern = createMockIo(JSON.stringify(sampleData));
+      expect(await runCli(["encode", "--no-intern"], noIntern.io)).toBe(0);
+      expect(noIntern.getStdout()).not.toMatch(/^\$[a-z0-9]{4} /m);
+    });
+
+    it("supports -o/--output and --pretty", async () => {
+      const m1 = createMockIo("", { "in.json": JSON.stringify({ b: 2, a: 1 }) });
+      expect(await runCli(["encode", "in.json", "-o", "out.taut"], m1.io)).toBe(0);
+      expect(m1.getStdout()).toBe("");
+      const taut = m1.files.get("out.taut");
+      expect(taut).toBeDefined();
+
+      const m2 = createMockIo("", { "out.taut": taut! });
+      expect(await runCli(["decode", "out.taut", "--pretty"], m2.io)).toBe(0);
+      expect(m2.getStdout()).toBe('{\n  "a": 1,\n  "b": 2\n}\n');
+    });
+
+    it("returns exit code 1 on invalid JSON or invalid TAUT", async () => {
+      const badJson = createMockIo("{not valid json");
+      expect(await runCli(["encode"], badJson.io)).toBe(1);
+      expect(badJson.getStderr()).toContain("Error:");
+
+      const badTaut = createMockIo("@users[id name]\n1 Alice\n");
+      expect(await runCli(["decode"], badTaut.io)).toBe(1);
+      expect(badTaut.getStderr()).toContain("Error:");
+    });
+  });
+
+  describe("format", () => {
+    const unformatted = "@config\nz 2\na 1\n@.\n";
+    const canonical = "@config\na 1\nz 2\n@.\n";
+
+    it("formats TAUT into canonical form", async () => {
+      const m = createMockIo(unformatted);
+      expect(await runCli(["format"], m.io)).toBe(0);
+      expect(m.getStdout()).toBe(canonical);
+    });
+
+    it("supports --check returning 0 for canonical and 1 for non-canonical", async () => {
+      const ok = createMockIo(canonical);
+      expect(await runCli(["format", "--check"], ok.io)).toBe(0);
+      expect(ok.getStderr()).toBe("");
+
+      const fail = createMockIo(unformatted);
+      expect(await runCli(["format", "--check"], fail.io)).toBe(1);
+      expect(fail.getStderr()).toContain("Not in canonical TAUT format");
+    });
+
+    it("supports --write in place and rejects invalid flag combinations", async () => {
+      const m = createMockIo("", { "cfg.taut": unformatted });
+      expect(await runCli(["format", "cfg.taut", "--write"], m.io)).toBe(0);
+      expect(m.files.get("cfg.taut")).toBe(canonical);
+
+      const noFile = createMockIo(unformatted);
+      expect(await runCli(["format", "--write"], noFile.io)).toBe(2);
+
+      const conflict = createMockIo("", { "cfg.taut": unformatted });
+      expect(await runCli(["format", "cfg.taut", "--write", "-o", "out.taut"], conflict.io)).toBe(2);
+    });
+  });
+
+  describe("recover", () => {
+    it("recovers committed records from truncated TAUT without @.", async () => {
+      const truncated = "@users[id name]\n1 Alice\n2 Bob\n";
+      const m = createMockIo(truncated);
+      expect(await runCli(["recover", "--pretty"], m.io)).toBe(0);
+
+      const parsed = JSON.parse(m.getStdout()) as {
+        value: { users: Array<{ id: number; name: string }> };
+        truncated: boolean;
+        activeSection: string | null;
+        error: unknown;
+      };
+      expect(parsed.truncated).toBe(true);
+      expect(parsed.activeSection).toBe("users");
+      expect(parsed.error).toBeNull();
+      expect(parsed.value.users).toEqual([
+        { id: 1, name: "Alice" },
+        { id: 2, name: "Bob" },
+      ]);
+    });
+
+    it("reports truncated: false on complete documents", async () => {
+      const complete = "@users[id name]\n1 Alice\n@.\n";
+      const m = createMockIo(complete);
+      expect(await runCli(["recover"], m.io)).toBe(0);
+      const parsed = JSON.parse(m.getStdout()) as { truncated: boolean };
+      expect(parsed.truncated).toBe(false);
+    });
+  });
+
+  describe("stats", () => {
+    const payload = {
+      items: [
+        { id: 1, sku: "A1", qty: 2, status: "shipped" },
+        { id: 2, sku: "B4", qty: 1, status: "shipped" },
+        { id: 3, sku: "C9", qty: 5, status: "pending" },
+      ],
+    };
+
+    it("renders human-readable comparison table for JSON input", async () => {
+      const m = createMockIo(JSON.stringify(payload));
+      expect(await runCli(["stats"], m.io)).toBe(0);
+      const out = m.getStdout();
+      expect(out).toContain("Format");
+      expect(out).toContain("TAUT");
+      expect(out).toContain("TAUT (no-intern)");
+      expect(out).toContain("JSON (min)");
+      expect(out).toContain("JSON (pretty)");
+      expect(out).toContain("Input: JSON");
+    });
+
+    it("auto-detects TAUT input and outputs structured JSON with --json", async () => {
+      const enc = createMockIo(JSON.stringify(payload));
+      await runCli(["encode"], enc.io);
+
+      const statsIo = createMockIo(enc.getStdout());
+      expect(await runCli(["stats", "--json"], statsIo.io)).toBe(0);
+      const report = JSON.parse(statsIo.getStdout()) as ReturnType<typeof computeStats>;
+      expect(report.inputFormat).toBe("taut");
+      expect(report.formats).toHaveLength(4);
+      const tautRow = report.formats.find((r) => r.id === "taut");
+      const jsonMinRow = report.formats.find((r) => r.id === "json_min");
+      expect(tautRow).toBeDefined();
+      expect(jsonMinRow).toBeDefined();
+      expect(tautRow!.bytes).toBeLessThan(jsonMinRow!.bytes);
+      expect(estimateTokens("")).toBe(0);
+    });
+  });
+
+  describe("real filesystem integration", () => {
+    it("reads and writes real files via default IO", async () => {
+      const dir = await mkdtemp(join(tmpdir(), "taut-cli-test-"));
+      try {
+        const jsonPath = join(dir, "sample.json");
+        const tautPath = join(dir, "sample.taut");
+        const decodedPath = join(dir, "decoded.json");
+
+        await writeFile(jsonPath, JSON.stringify({ hello: "world", count: 42 }), "utf8");
+        expect(await runCli(["encode", jsonPath, "-o", tautPath])).toBe(0);
+        expect(await runCli(["format", tautPath, "--check"])).toBe(0);
+        expect(await runCli(["decode", tautPath, "-o", decodedPath])).toBe(0);
+
+        const decoded = JSON.parse(await readFile(decodedPath, "utf8")) as Record<string, unknown>;
+        expect(decoded).toEqual({ hello: "world", count: 42 });
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    });
+  });
+});
