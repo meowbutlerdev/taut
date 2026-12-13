@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taut-format"
+version = "1.4.0"
+description = "Zero-dependency 1-byte LL(1) parser, canonical serializer, streaming truncation recovery engine, and incremental patch applier for TAUT (Spec v1.1)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "meowbutlerdev" }]
+keywords = ["taut", "llm", "serialization", "gbnf", "constrained-decoding", "streaming", "json", "ai-agents", "token-efficiency"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/meowbutlerdev/taut"
+Repository = "https://github.com/meowbutlerdev/taut"
+Issues = "https://github.com/meowbutlerdev/taut/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+taut_format = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

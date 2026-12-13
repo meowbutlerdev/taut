@@ -1,8 +1,18 @@
 # Changelog
 
-All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-format/cli`, `TautFormat` Swift SPM, and `@taut-format/playground`) will be documented in this file.
+All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-format/cli`, `taut-format` Python, `TautFormat` Swift SPM, and `@taut-format/playground`) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.4.0] - 2026-12-13
+
+### Added
+- **Official Zero-Dependency Python Package (`taut-format`, `packages/python/`):**
+  - Implemented Python 3.10+ PEP 561 typed package (`parse_core`, `parse`, `parse_with_recovery`, `recover`, `stringify`, `format_taut`, `apply_patch`, `TautStreamParser`, plus `dumps`/`loads` aliases) with zero runtime dependencies.
+  - Verified against all **115 language-agnostic conformance vectors**, 4 streaming parser tests, and 1,700 seeded round-trip fuzz cases (`unittest`: 0 failures), with Python 3.10 / 3.12 / 3.13 CI matrix added in `.github/workflows/ci.yml`.
+
+### Changed
+- Synchronized lockstep version `1.4.0` across `@taut-format/core`, `@taut-format/cli`, `taut-format` (Python), `@taut-format/playground`, and `@taut-format/benchmarks` (format specification remains `Spec v1.1`), and updated `README.md` and `docs/i18n/README.ko.md`.
 
 ## [1.3.0] - 2026-12-13
 
