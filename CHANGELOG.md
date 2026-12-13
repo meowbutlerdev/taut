@@ -1,8 +1,18 @@
 # Changelog
 
-All notable changes to **TAUT** (Specification, `@taut-format/core`, and `@taut-format/playground`) will be documented in this file.
+All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-format/cli`, and `@taut-format/playground`) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.2.0] - 2026-12-13
+
+### Added
+- **Official Zero-Dependency CLI (`@taut-format/cli`, `taut` binary):**
+  - Added 5 subcommands supporting both file arguments and `stdin`/`stdout` piping: `encode` (JSON → Canonical TAUT with `--no-intern`), `decode` (TAUT → lossless JSON with `--pretty`), `format` (`--write` in-place canonicalization and `--check` CI verification), `recover` (heuristic-free `@.` truncation recovery as JSON), and `stats` (UTF-8 byte & `o200k_base`-calibrated token estimate comparison table + `--json`).
+  - Built using Node.js native `node:util` `parseArgs` with zero external runtime dependencies beyond `@taut-format/core`, backed by 16 Vitest unit & filesystem integration tests.
+
+### Changed
+- Synchronized lockstep version `1.2.0` across `@taut-format/core`, `@taut-format/cli`, `@taut-format/playground`, and `@taut-format/benchmarks` (format specification remains `Spec v1.1`), and updated `README.md` and `docs/i18n/README.ko.md` with CLI usage and repository layout entries.
 
 ## [1.1.0] - 2026-12-11
 

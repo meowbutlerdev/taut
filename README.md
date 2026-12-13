@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.1)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.1` Specification (ADR 0001–0007, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.1.0`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.1.0`) are live.
+> **Status:** `v1.1` Specification (ADR 0001–0007, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.2.0`), CLI (`@taut-format/cli@1.2.0`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.2.0`) are live.
 
 ## Why TAUT?
 
@@ -107,9 +107,20 @@ Measured in [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md) *(Node v26.13.1, da
 
 ## Quick Start
 
+### CLI (`@taut-format/cli`)
+
+```bash
+npx @taut-format/cli stats data.json                 # Compare UTF-8 bytes & o200k-estimated tokens
+npx @taut-format/cli encode data.json -o data.taut   # Convert JSON -> Canonical TAUT
+npx @taut-format/cli decode data.taut --pretty       # Lossless TAUT -> JSON
+npx @taut-format/cli format data.taut --check        # Verify Canonical Form in CI
+```
+
+### Monorepo Development
+
 ```bash
 pnpm install
-pnpm build && pnpm test                              # Build packages + 115 conformance vectors + GBNF check + 3,000-case fuzzing
+pnpm build && pnpm test                              # Build packages + 115 conformance vectors + CLI tests + GBNF check + 3,000-case fuzzing
 pnpm --filter @taut-format/benchmarks bench                 # Reproduce all offline benchmark axes & regenerate RESULTS.md
 pnpm --filter @taut-format/benchmarks verify:gbnf           # Static + Earley CFG verification of spec/taut.gbnf
 pnpm --filter @taut-format/benchmarks bench:llm -- --dry-run  # Opt-in LLM Read/Write harness (set GEMINI/OPENAI/ANTHROPIC key for live runs)
@@ -151,6 +162,7 @@ const patched = applyPatch(
 
 - `spec/` — Formal EBNF (`grammar.ebnf`), Constrained Decoding (`taut.gbnf`), edge cases (`EDGE_CASES.md`), and language-agnostic conformance suite (`spec/conformance/`, 115 vectors across `valid`, `invalid`, `roundtrip`, `truncation`, `layer2`)
 - `packages/core/` — Zero-dependency `@taut-format/core` (Spec v1.1) parser, canonical serializer, streaming recovery engine, and incremental patch applier
+- `packages/cli/` — Zero-dependency `@taut-format/cli` (`taut` binary: `encode`, `decode`, `format`, `recover`, `stats`)
 - `apps/playground/` — 3-pane static Web Playground (`JSON` · `TAUT Canonical` · `Interactive View` + `@.` Truncation Recovery Simulator)
 - `benchmarks/` — Reproducible 4-group × 6-axis benchmark suite and `RESULTS.md`
 - `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0007`)
