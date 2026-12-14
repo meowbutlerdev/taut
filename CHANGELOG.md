@@ -1,8 +1,23 @@
 # Changelog
 
-All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-format/cli`, `taut-format` Python, `TautFormat` Swift SPM, and `@taut-format/playground`) will be documented in this file.
+All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-format/schema-gbnf`, `@taut-format/cli`, `taut-format` Python, `TautFormat` Swift SPM, and `@taut-format/playground`) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.5.0] - 2026-12-14
+
+### Added
+- **JSON Schema → Dedicated TAUT GBNF Compiler (`@taut-format/schema-gbnf`, `ADR-0008`):**
+  - Added zero-dependency TypeScript ESM package `packages/schema-gbnf` (`compileSchemaToGbnf`, `validateGbnf`) compiling JSON Schema (Draft 2020-12 / Draft-07) into `llama.cpp`, `xgrammar`, and `Outlines`-compatible single-line TAUT v1.1 GBNF grammars.
+  - Locks exact table column counts `N`, UTF-8 codepoint-sorted headers, `:i/:n/:s/:b/:a/:o/?` type hints, `x-taut-pk` (`!`), strict `~` (absent) vs. `null` separation, Norway-safe canonical `enum`/`const` literals, `@path[]` cursor arrays, `prefixItems` tuples, local `$defs`/`$ref` with automatic recursive inline lowering, `allOf`/`anyOf`/`oneOf`, and standard string `format` rules.
+  - Verified with 16 test suites covering static CFG analysis (0 undefined refs, 0 unreachable rules, 0 left recursion, 0 nullable loops), Earley CFG ambiguity checks, `spec/taut.gbnf` subset conformance, and `@taut-format/core` `parseCore()` soundness.
+- **CLI GBNF Compilation Subcommand (`@taut-format/cli`):**
+  - Added `taut gbnf [file]` with `--no-type-hints`, `--allow-envelope`, `--allow-intern`, `--allow-multiline`, `--bare-strings`, `--curly-quantifiers`, `--no-comments`, `--json`, and `-o/--output` (25/25 CLI tests passing).
+- **Playground Live Schema → GBNF Studio (`@taut-format/playground`):**
+  - Added a topbar mode switcher (`Workbench` | `Schema → GBNF`) with 3 interactive JSON Schema presets, live GBNF compilation, option toggles, static validation badge, rule/byte/table stats, and `.gbnf` copy/download.
+
+### Changed
+- Synchronized lockstep version `1.5.0` across `@taut-format/core`, `@taut-format/schema-gbnf`, `@taut-format/cli`, `taut-format` (Python), `@taut-format/playground`, and `@taut-format/benchmarks` (format specification remains `Spec v1.1`), and updated `README.md`, `docs/i18n/README.ko.md`, and `.gitignore` (Python build/cache ignores).
 
 ## [1.4.0] - 2026-12-13
 

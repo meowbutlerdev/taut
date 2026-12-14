@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.1)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.1` Specification (ADR 0001–0007, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.4.0`), CLI (`@taut-format/cli@1.4.0`), Python (`taut-format@1.4.0`), Swift SPM (`TautFormat`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.4.0`) are live.
+> **Status:** `v1.1` Specification (ADR 0001–0008, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.5.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.5.0`), CLI (`@taut-format/cli@1.5.0`), Python (`taut-format@1.5.0`), Swift SPM (`TautFormat`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.5.0`) are live.
 
 ## Why TAUT?
 
@@ -116,6 +116,7 @@ npx @taut-format/cli decode data.taut --pretty         # Lossless TAUT -> JSON
 npx @taut-format/cli format data.taut --check          # Verify Canonical Form in CI
 npx @taut-format/cli validate data.taut --quiet        # Strictly validate Spec v1.1 syntax in CI
 npx @taut-format/cli patch base.taut delta.taut        # Apply Layer 2 %mode patch onto base
+npx @taut-format/cli gbnf schema.json -o schema.gbnf   # Compile JSON Schema -> dedicated TAUT GBNF
 ```
 
 ### Python (`taut-format`)
@@ -174,12 +175,13 @@ const patched = applyPatch(
 
 - `spec/` — Formal EBNF (`grammar.ebnf`), Constrained Decoding (`taut.gbnf`), edge cases (`EDGE_CASES.md`), and language-agnostic conformance suite (`spec/conformance/`, 115 vectors across `valid`, `invalid`, `roundtrip`, `truncation`, `layer2`)
 - `packages/core/` — Zero-dependency `@taut-format/core` (Spec v1.1) parser, canonical serializer, streaming recovery engine, and incremental patch applier
-- `packages/cli/` — Zero-dependency `@taut-format/cli` (`taut` binary: `encode`, `decode`, `format`, `validate`, `patch`, `recover`, `stats`)
+- `packages/schema-gbnf/` — Zero-dependency `@taut-format/schema-gbnf` JSON Schema → dedicated TAUT GBNF compiler (`llama.cpp`, `xgrammar`, `Outlines`)
+- `packages/cli/` — Zero-dependency `@taut-format/cli` (`taut` binary: `encode`, `decode`, `format`, `validate`, `patch`, `recover`, `stats`, `gbnf`)
 - `packages/python/` — Zero-dependency Python 3.10+ package `taut-format` (115 conformance vectors, streaming parser, 1,700-case fuzzing, PEP 561 typed)
 - `packages/swift/` — Zero-dependency Swift 5.9+ SPM package `TautFormat` (115 conformance vectors + RFC 8259 JSON bridge & dual-read)
-- `apps/playground/` — 3-pane static Web Playground (`JSON` · `TAUT Canonical` · `Interactive View` + `@.` Truncation Recovery Simulator)
+- `apps/playground/` — Static Web Playground (`JSON` · `TAUT Canonical` · `Interactive View` + `@.` Truncation Recovery Simulator + `Schema → GBNF` Studio)
 - `benchmarks/` — Reproducible 4-group × 6-axis benchmark suite and `RESULTS.md`
-- `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0007`)
+- `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0008`)
 - `docs/i18n/` — Localized README translations (`README.ko.md`)
 
 ### Viewer Ecosystem Roadmap

@@ -74,6 +74,23 @@ console.log(report.valid); // true
 
 Zero-dependency static GBNF analyzer verifying `root` presence, `0` undefined references, `0` unreachable rules, `0` left-recursive rules, and `0` nullable unbounded loops.
 
+## Verify with `llama.cpp`
+
+1. **C++ GBNF Parser Verification (no `.gguf` model required):**
+   ```bash
+   npx @taut-format/cli gbnf schema.json -o schema.gbnf
+   python3 -c 'from llama_cpp import LlamaGrammar; LlamaGrammar.from_file("schema.gbnf"); print("OK")'
+   ```
+
+2. **Live Constrained Decoding with `llama-cli`:**
+   ```bash
+   llama-cli -m model.gguf --grammar-file schema.gbnf \
+     -p "Generate a valid TAUT response for the schema:" \
+     --no-display-prompt > out.taut
+   npx @taut-format/cli validate out.taut
+   npx @taut-format/cli decode out.taut --pretty
+   ```
+
 ## License
 
 MIT

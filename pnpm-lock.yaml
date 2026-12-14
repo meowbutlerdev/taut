@@ -200,6 +200,9 @@ importers:
       '@taut-format/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@taut-format/schema-gbnf':
+        specifier: workspace:*
+        version: link:../../packages/schema-gbnf
     devDependencies:
       vite:
         specifier: ^6.2.0

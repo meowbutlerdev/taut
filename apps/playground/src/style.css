@@ -770,6 +770,100 @@ textarea {
 }
 
 /* ========================================================================== */
+/* Mode Tabs & Schema -> GBNF Studio                                          */
+/* ========================================================================== */
+
+.hidden {
+  display: none !important;
+}
+
+.mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+}
+
+.mode-tab {
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease), color 120ms var(--ease);
+}
+
+.mode-tab:hover {
+  color: var(--text-primary);
+}
+
+.mode-tab.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.gbnf-studio {
+  padding: 16px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gbnf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.gbnf-controls,
+.gbnf-toggles,
+.gbnf-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gbnf-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.gbnf-toggle input[type="checkbox"] {
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+.gbnf-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 16px;
+}
+
+.gbnf-grid .pane {
+  height: clamp(480px, 64vh, 660px);
+}
+
+/* ========================================================================== */
 /* Responsive Breakpoints                                                     */
 /* ========================================================================== */
 
@@ -786,12 +880,16 @@ textarea {
   .compare-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .gbnf-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 780px) {
   .topbar,
   .compare-strip,
-  .workspace {
+  .workspace,
+  .gbnf-studio {
     padding-left: 16px;
     padding-right: 16px;
   }
