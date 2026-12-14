@@ -10,6 +10,13 @@ build/
 .turbo/
 *.tsbuildinfo
 
+# Python build & cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
 # Test & coverage
 coverage/
 

@@ -7,6 +7,7 @@ import {
   type JsonValue,
 } from "@taut-format/core";
 import { computeFormatComparison, utf8Bytes } from "./compare";
+import { createGbnfStudio } from "./gbnfStudio";
 import { renderHumanView } from "./humanView";
 import { PRESETS } from "./presets";
 import "./style.css";
@@ -41,7 +42,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
 function upgradePlaygroundChrome(): { mJsonPretty: HTMLSpanElement; mTiming: HTMLSpanElement } {
   const brand = document.querySelector(".topbar .brand");
   if (brand && !brand.querySelector(".version-pill")) {
-    const pill = el("span", "version-pill", "v1.0");
+    const pill = el("span", "version-pill", "Spec v1.1");
     const sub = brand.querySelector(".subtitle");
     if (sub) {
       sub.textContent = "Token-Aligned Unified Text workbench";
@@ -56,6 +57,40 @@ function upgradePlaygroundChrome(): { mJsonPretty: HTMLSpanElement; mTiming: HTM
     const lbl = controls.querySelector(".preset-label");
     if (lbl) lbl.textContent = "Dataset";
     btnFormat.textContent = "Canonical format";
+  }
+
+  const topbar = document.querySelector(".topbar");
+  const gbnfStudio = createGbnfStudio();
+  if (topbar && !topbar.querySelector(".mode-tabs")) {
+    const tabs = el("nav", "mode-tabs");
+    tabs.setAttribute("aria-label", "Playground mode");
+    const tabWorkbench = el("button", "mode-tab active", "Workbench");
+    tabWorkbench.type = "button";
+    const tabGbnf = el("button", "mode-tab", "Schema → GBNF");
+    tabGbnf.type = "button";
+    tabs.append(tabWorkbench, tabGbnf);
+
+    if (controls) {
+      topbar.insertBefore(tabs, controls);
+    } else {
+      topbar.appendChild(tabs);
+    }
+
+    document.body.appendChild(gbnfStudio.root);
+
+    const setMode = (mode: "workbench" | "gbnf"): void => {
+      const isGbnf = mode === "gbnf";
+      tabWorkbench.classList.toggle("active", !isGbnf);
+      tabGbnf.classList.toggle("active", isGbnf);
+      if (controls) controls.classList.toggle("hidden", isGbnf);
+      document.querySelector(".compare-strip")?.classList.toggle("hidden", isGbnf);
+      document.querySelector(".workspace")?.classList.toggle("hidden", isGbnf);
+      document.querySelector(".recovery-lab")?.classList.toggle("hidden", isGbnf);
+      gbnfStudio.setVisible(isGbnf);
+    };
+
+    tabWorkbench.addEventListener("click", () => setMode("workbench"));
+    tabGbnf.addEventListener("click", () => setMode("gbnf"));
   }
 
   const mJsonPretty = el("span", "meta-val", "—");

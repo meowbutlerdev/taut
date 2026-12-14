@@ -1,6 +1,6 @@
 {
   "name": "@taut-format/playground",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,8 @@
     "test": "node -e \"console.log('@taut-format/playground: verified via typecheck & vite build')\""
   },
   "dependencies": {
-    "@taut-format/core": "workspace:*"
+    "@taut-format/core": "workspace:*",
+    "@taut-format/schema-gbnf": "workspace:*"
   },
   "devDependencies": {
     "vite": "^6.2.0"

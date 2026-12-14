@@ -11,6 +11,11 @@ import {
   TautError,
   type JsonValue,
 } from "@taut-format/core";
+import {
+  compileSchemaToGbnf,
+  validateGbnf,
+  type JsonSchema,
+} from "@taut-format/schema-gbnf";
 import { computeStats, formatStatsTable } from "./stats.js";
 
 export interface CliIO {
@@ -64,6 +69,7 @@ Commands:
   patch    <base> <patch>   Apply a %mode patch TAUT document onto a base document
   recover  [file]           Recover valid records from truncated TAUT (outputs JSON)
   stats    [file]           Compare UTF-8 bytes and o200k-estimated tokens (JSON or TAUT input)
+  gbnf     [file]           Compile a JSON Schema into a dedicated TAUT GBNF grammar
 
 Global Options:
   -h, --help                Show help (use "taut <command> --help" for command options)
@@ -77,6 +83,7 @@ Examples:
   taut validate data.taut
   taut patch base.taut delta.taut -o updated.taut
   taut stats data.json
+  taut gbnf schema.json -o schema.gbnf
 `;
 
 const COMMAND_HELP: Record<string, string> = {
@@ -149,6 +156,23 @@ Compare UTF-8 bytes and o200k_base-calibrated token estimates for JSON or TAUT i
 
 Options:
   --json               Output machine-readable JSON instead of a table
+  -o, --output <file>  Write output to file instead of stdout
+  -h, --help           Show this help message
+`,
+  gbnf: `Usage: taut gbnf [file] [options]
+
+Compile a JSON Schema (Draft 2020-12 / Draft-07) into a dedicated TAUT v1.1 GBNF grammar
+compatible with llama.cpp, xgrammar, and Outlines.
+
+Options:
+  --no-type-hints      Omit :i/:n/:s/:b/:a/:o, ?, and ! hints in table headers
+  --allow-envelope     Allow optional %v 1 envelope directives at document top
+  --allow-intern       Allow $hash dictionary entries and references
+  --allow-multiline    Allow lossless | multiline strings in KV string fields
+  --bare-strings       Allow unquoted bare identifiers for free-form strings
+  --curly-quantifiers  Emit {m,n} quantifiers instead of explicit expansion
+  --no-comments        Omit the generated GBNF header comment
+  --json               Output JSON containing grammar, stats, and static validation report
   -o, --output <file>  Write output to file instead of stdout
   -h, --help           Show this help message
 `,
@@ -512,6 +536,57 @@ export async function runCli(argv: readonly string[], io: CliIO = DEFAULT_IO): P
         ? `${JSON.stringify(report, null, 2)}\n`
         : formatStatsTable(report);
       await emitOutput(out, parsed.values.output, io);
+      return 0;
+    }
+
+    if (command === "gbnf") {
+      const parsed = parseArgs({
+        args: subArgs,
+        allowPositionals: true,
+        strict: true,
+        options: {
+          "no-type-hints": { type: "boolean", default: false },
+          "allow-envelope": { type: "boolean", default: false },
+          "allow-intern": { type: "boolean", default: false },
+          "allow-multiline": { type: "boolean", default: false },
+          "bare-strings": { type: "boolean", default: false },
+          "curly-quantifiers": { type: "boolean", default: false },
+          "no-comments": { type: "boolean", default: false },
+          json: { type: "boolean", default: false },
+          output: { type: "string", short: "o" },
+          help: { type: "boolean", short: "h", default: false },
+        },
+      });
+      if (parsed.values.help) {
+        io.writeStdout(COMMAND_HELP.gbnf!);
+        return 0;
+      }
+      if (parsed.positionals.length > 1) {
+        io.writeStderr("Error: Expected at most one input schema file.\n");
+        return 2;
+      }
+      const input = await readInput(parsed.positionals[0], io);
+      const schema = JSON.parse(input) as JsonSchema;
+      const compiled = compileSchemaToGbnf(schema, {
+        emitTypeHints: !parsed.values["no-type-hints"],
+        allowEnvelope: parsed.values["allow-envelope"],
+        allowInterning: parsed.values["allow-intern"],
+        allowMultiline: parsed.values["allow-multiline"],
+        stringStyle: parsed.values["bare-strings"] ? "bare-or-quoted" : "quoted",
+        useCurlyQuantifiers: parsed.values["curly-quantifiers"],
+        includeHeaderComment: !parsed.values["no-comments"],
+      });
+      if (parsed.values.json) {
+        const validation = validateGbnf(compiled.grammar);
+        const payload = {
+          grammar: compiled.grammar,
+          stats: compiled.stats,
+          validation,
+        };
+        await emitOutput(`${JSON.stringify(payload, null, 2)}\n`, parsed.values.output, io);
+      } else {
+        await emitOutput(compiled.grammar, parsed.values.output, io);
+      }
       return 0;
     }
 
