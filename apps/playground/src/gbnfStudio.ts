@@ -121,17 +121,13 @@ function el<K extends keyof HTMLElementTagNameMap>(
 
 export interface GbnfStudioHandle {
   readonly root: HTMLElement;
+  readonly topbarControls: HTMLElement;
   setVisible(visible: boolean): void;
 }
 
 export function createGbnfStudio(): GbnfStudioHandle {
-  const root = el("section", "gbnf-studio hidden");
-  root.setAttribute("aria-label", "JSON Schema to TAUT GBNF Compiler");
-
-  // Top controls & stats bar
-  const toolbar = el("div", "gbnf-toolbar");
-
-  const leftControls = el("div", "gbnf-controls");
+  // Right-side topbar controls (mirrors Workbench's .controls: Preset + Secondary + Primary CTA)
+  const topbarControls = el("div", "controls hidden");
   const presetLabel = el("label", "preset-label", "Schema");
   presetLabel.htmlFor = "gbnf-preset-select";
   const presetSelect = el("select");
@@ -143,6 +139,25 @@ export function createGbnfStudio(): GbnfStudioHandle {
     opt.textContent = p.label;
     presetSelect.appendChild(opt);
   }
+
+  const btnDownload = el("button", "btn", "Download .gbnf");
+  btnDownload.type = "button";
+  const btnCopy = el("button", "btn btn-primary", "Copy GBNF");
+  btnCopy.type = "button";
+  topbarControls.append(presetLabel, presetSelect, btnDownload, btnCopy);
+
+  const root = el("section", "gbnf-studio hidden");
+  root.setAttribute("aria-label", "JSON Schema to TAUT GBNF Compiler");
+
+  // Options & static validation strip (mirrors Workbench's compare-strip rhythm)
+  const toolbar = el("div", "gbnf-toolbar");
+
+  const leftWrap = el("div", "gbnf-toolbar-left");
+  const hint = el(
+    "span",
+    "gbnf-hint",
+    "Compile JSON Schema into a dedicated GBNF grammar for constrained LLM decoding",
+  );
 
   const toggleWrap = el("div", "gbnf-toggles");
   const makeToggle = (id: string, labelText: string, checked: boolean): HTMLInputElement => {
@@ -161,18 +176,14 @@ export function createGbnfStudio(): GbnfStudioHandle {
   const optMultiline = makeToggle("gbnf-opt-ml", "Multiline (|)", false);
   const optBare = makeToggle("gbnf-opt-bare", "Bare strings", false);
 
-  leftControls.append(presetLabel, presetSelect, toggleWrap);
+  leftWrap.append(hint, toggleWrap);
 
-  const rightActions = el("div", "gbnf-actions");
+  const rightBadges = el("div", "gbnf-actions");
   const badgeValid = el("span", "badge", "VALID · 0 ERRORS");
   const badgeStats = el("span", "badge badge-muted", "0 rules · 0 B");
-  const btnCopy = el("button", "btn btn-primary", "Copy GBNF");
-  btnCopy.type = "button";
-  const btnDownload = el("button", "btn", "Download .gbnf");
-  btnDownload.type = "button";
-  rightActions.append(badgeValid, badgeStats, btnCopy, btnDownload);
+  rightBadges.append(badgeValid, badgeStats);
 
-  toolbar.append(leftControls, rightActions);
+  toolbar.append(leftWrap, rightBadges);
 
   // Two-pane editor/output grid (fixed height matching main workbench)
   const grid = el("div", "gbnf-grid");
@@ -183,7 +194,7 @@ export function createGbnfStudio(): GbnfStudioHandle {
   const schemaTitle = el("div", "pane-title");
   schemaTitle.append(
     el("h2", "", "JSON Schema"),
-    el("span", "pane-tag", "Draft 2020-12 / Draft-07"),
+    el("span", "pane-tag", "Input · Draft 2020-12 / Draft-07"),
   );
   const schemaStatus = el("span", "status", "Valid Schema");
   schemaHeader.append(schemaTitle, schemaStatus);
@@ -198,7 +209,7 @@ export function createGbnfStudio(): GbnfStudioHandle {
   const gbnfTitle = el("div", "pane-title");
   gbnfTitle.append(
     el("h2", "", "Dedicated TAUT GBNF"),
-    el("span", "pane-tag", "llama.cpp · xgrammar · Outlines"),
+    el("span", "pane-tag", "Output · llama.cpp · xgrammar · Outlines"),
   );
   const gbnfStatus = el("span", "status", "Compiled");
   gbnfHeader.append(gbnfTitle, gbnfStatus);
@@ -289,8 +300,10 @@ export function createGbnfStudio(): GbnfStudioHandle {
 
   return {
     root,
+    topbarControls,
     setVisible(visible: boolean) {
       root.classList.toggle("hidden", !visible);
+      topbarControls.classList.toggle("hidden", !visible);
     },
   };
 }
