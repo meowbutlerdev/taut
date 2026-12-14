@@ -244,8 +244,17 @@ importers:
       '@taut-format/core':
         specifier: workspace:*
         version: link:../core
+      '@taut-format/schema-gbnf':
+        specifier: workspace:*
+        version: link:../schema-gbnf
 
   packages/core: {}
+
+  packages/schema-gbnf:
+    devDependencies:
+      '@taut-format/core':
+        specifier: workspace:*
+        version: link:../core
 
 packages:
 

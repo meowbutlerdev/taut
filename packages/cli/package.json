@@ -39,7 +39,8 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "@taut-format/core": "workspace:*"
+    "@taut-format/core": "workspace:*",
+    "@taut-format/schema-gbnf": "workspace:*"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
