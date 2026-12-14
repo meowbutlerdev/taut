@@ -72,8 +72,9 @@ function upgradePlaygroundChrome(): { mJsonPretty: HTMLSpanElement; mTiming: HTM
 
     if (controls) {
       topbar.insertBefore(tabs, controls);
+      topbar.appendChild(gbnfStudio.topbarControls);
     } else {
-      topbar.appendChild(tabs);
+      topbar.append(tabs, gbnfStudio.topbarControls);
     }
 
     document.body.appendChild(gbnfStudio.root);
