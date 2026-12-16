@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.1)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.1` Specification (ADR 0001–0008, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.6.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.6.0`), CLI (`@taut-format/cli@1.6.0`), Python (`taut-format@1.6.0`), Swift SPM (`TautFormat`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.6.0`) are live.
+> **Status:** `v1.1` Specification (ADR 0001–0010, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.7.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.7.0`), CLI (`@taut-format/cli@1.7.0`), MCP Server & Middleware (`@taut-format/mcp@1.7.0`), AI/LLM Adapter (`@taut-format/ai@1.7.0`), Python (`taut-format@1.7.0`), Swift SPM (`TautFormat`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.7.0`) are live.
 
 ## Why TAUT?
 
@@ -119,6 +119,34 @@ npx @taut-format/cli patch base.taut delta.taut        # Apply Layer 2 %mode pat
 npx @taut-format/cli gbnf schema.json -o schema.gbnf   # Compile JSON Schema -> dedicated TAUT GBNF
 ```
 
+### MCP Server (`@taut-format/mcp`)
+
+Add to Cursor, Claude Desktop, or Cline (`mcp.json`) for zero-code TAUT compression, recovery, patching, validation, and Schema → GBNF tools:
+
+```json
+{
+  "mcpServers": {
+    "taut": {
+      "command": "npx",
+      "args": ["-y", "@taut-format/mcp"]
+    }
+  }
+}
+```
+
+### AI / LLM Adapter (`@taut-format/ai`)
+
+```ts
+import { createStructuredOutputSpec, decodeTautStream, toPromptContext } from "@taut-format/ai";
+
+// Adaptive Savings Guard compression (falls back to JSON when payload is too small)
+const ctx = toPromptContext(rows, { minBytes: 256, minSavingsPct: 10, formatHint: "inline" });
+
+// Schema-locked GBNF + prompt + resilient Dual-Read parser
+const spec = createStructuredOutputSpec(userListSchema);
+const parsed = spec.parse(modelOutputText);
+```
+
 ### Python (`taut-format`)
 
 ```python
@@ -177,11 +205,13 @@ const patched = applyPatch(
 - `packages/core/` — Zero-dependency `@taut-format/core` (Spec v1.1) parser, canonical serializer, streaming recovery engine, and incremental patch applier
 - `packages/schema-gbnf/` — Zero-dependency `@taut-format/schema-gbnf` JSON Schema → dedicated TAUT GBNF compiler (`llama.cpp`, `xgrammar`, `Outlines`)
 - `packages/cli/` — Zero-dependency `@taut-format/cli` (`taut` binary: `encode`, `decode`, `format`, `validate`, `patch`, `recover`, `stats`, `gbnf`)
+- `packages/mcp/` — Zero-dependency `@taut-format/mcp` (`taut-mcp` stdio MCP server: 7 tools, 2 prompts, Savings Guard `compressToolResult` / `wrapMcpTool` middleware)
+- `packages/ai/` — Zero-dependency `@taut-format/ai` framework-agnostic AI/LLM adapter (`toPromptContext`, `parseModelOutput`, `createStructuredOutputSpec`, `decodeTautStream`, `wrapToolExecute`)
 - `packages/python/` — Zero-dependency Python 3.10+ package `taut-format` (115 conformance vectors, streaming parser, 1,700-case fuzzing, PEP 561 typed)
 - `packages/swift/` — Zero-dependency Swift 5.9+ SPM package `TautFormat` (115 conformance vectors + RFC 8259 JSON bridge & dual-read)
 - `apps/playground/` — Static Web Playground (`JSON` · `TAUT Canonical` · `Interactive View` + `@.` Truncation Recovery Simulator + `Schema → GBNF` Studio)
 - `benchmarks/` — Reproducible 4-group × 6-axis benchmark suite and `RESULTS.md`
-- `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0008`)
+- `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0010`)
 - `docs/i18n/` — Localized README translations (`README.ko.md`)
 
 ### Viewer Ecosystem Roadmap

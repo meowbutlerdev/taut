@@ -7,7 +7,7 @@
 
 <strong>TAUT (Spec v1.1)</strong>는 LLM 에이전트, 제약 디코딩(Constrained Decoding), 스트리밍 파이프라인, 그리고 **Zero-Noise Git Diff**를 위해 처음부터 설계된 **AI-네이티브** 데이터 직렬화 포맷입니다. **JSON 1:1 100% 무손실 왕복 변환**을 보장하며, 사람을 위한 인터랙티브 뷰어·편집 경험을 함께 제공합니다.
 
-> **현재 상태:** `v1.1` 공식 명세(ADR 0001–0008, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.6.0`), 스키마 컴파일 GBNF 생성기(`@taut-format/schema-gbnf@1.6.0`), CLI(`@taut-format/cli@1.6.0`), Python(`taut-format@1.6.0`), Swift SPM(`TautFormat`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.6.0`)가 공개되었습니다.
+> **현재 상태:** `v1.1` 공식 명세(ADR 0001–0010, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.7.0`), 스키마 컴파일 GBNF 생성기(`@taut-format/schema-gbnf@1.7.0`), CLI(`@taut-format/cli@1.7.0`), MCP 서버·미들웨어(`@taut-format/mcp@1.7.0`), AI/LLM 어댑터(`@taut-format/ai@1.7.0`), Python(`taut-format@1.7.0`), Swift SPM(`TautFormat`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.7.0`)가 공개되었습니다.
 
 ## 왜 TAUT인가?
 
@@ -119,6 +119,34 @@ npx @taut-format/cli patch base.taut delta.taut        # Layer 2 %mode patch 증
 npx @taut-format/cli gbnf schema.json -o schema.gbnf   # JSON Schema -> 전용 TAUT GBNF 컴파일
 ```
 
+### MCP 서버 (`@taut-format/mcp`)
+
+Cursor, Claude Desktop, Cline 등의 `mcp.json`에 한 줄만 추가하면 무코드로 TAUT 압축·복구·패치·검증·Schema → GBNF 도구를 사용할 수 있습니다:
+
+```json
+{
+  "mcpServers": {
+    "taut": {
+      "command": "npx",
+      "args": ["-y", "@taut-format/mcp"]
+    }
+  }
+}
+```
+
+### AI / LLM 어댑터 (`@taut-format/ai`)
+
+```ts
+import { createStructuredOutputSpec, decodeTautStream, toPromptContext } from "@taut-format/ai";
+
+// Savings Guard 기반 스마트 압축 (소형 페이로드는 JSON 유지)
+const ctx = toPromptContext(rows, { minBytes: 256, minSavingsPct: 10, formatHint: "inline" });
+
+// 스키마 고정 GBNF + 프롬프트 + 복원력 있는 Dual-Read 파서 번들
+const spec = createStructuredOutputSpec(userListSchema);
+const parsed = spec.parse(modelOutputText);
+```
+
 ### Python (`taut-format`)
 
 ```python
@@ -177,11 +205,13 @@ const patched = applyPatch(
 - `packages/core/` — 런타임 의존성 0개 `@taut-format/core` (Spec v1.1) 파서, Canonical 직렬화기, 스트리밍 복구 엔진, 증분 패치 병합기
 - `packages/schema-gbnf/` — 런타임 의존성 0개 `@taut-format/schema-gbnf` JSON Schema → 전용 TAUT GBNF 컴파일러 (`llama.cpp`, `xgrammar`, `Outlines`)
 - `packages/cli/` — 런타임 의존성 0개 `@taut-format/cli` (`taut` 바이너리: `encode`, `decode`, `format`, `validate`, `patch`, `recover`, `stats`, `gbnf`)
+- `packages/mcp/` — 런타임 의존성 0개 `@taut-format/mcp` (`taut-mcp` stdio MCP 서버: 7개 도구, 2개 프롬프트, Savings Guard `compressToolResult` / `wrapMcpTool` 미들웨어)
+- `packages/ai/` — 런타임 의존성 0개 `@taut-format/ai` 프레임워크 무관 AI/LLM 어댑터 (`toPromptContext`, `parseModelOutput`, `createStructuredOutputSpec`, `decodeTautStream`, `wrapToolExecute`)
 - `packages/python/` — 런타임 의존성 0개 Python 3.10+ 패키지 `taut-format` (115개 Conformance 벡터, 스트리밍 파서, 1,700건 퍼징, PEP 561 타입 지원)
 - `packages/swift/` — 런타임 의존성 0개 Swift 5.9+ SPM 패키지 `TautFormat` (115개 Conformance 벡터 + RFC 8259 JSON 브릿지·Dual-Read)
 - `apps/playground/` — 정적 웹 플레이그라운드(`JSON` · `TAUT Canonical` · `Interactive View` + `@.` 절단 복구 시뮬레이터 + `Schema → GBNF` 스튜디오)
 - `benchmarks/` — 4개 그룹 × 6대 축 재현형 벤치마크 스위트 및 `RESULTS.md`
-- `docs/adr/` — 영문 설계 결정 기록(`ADR-0001`–`ADR-0008`)
+- `docs/adr/` — 영문 설계 결정 기록(`ADR-0001`–`ADR-0010`)
 - `docs/i18n/` — 다국어 README 번역본(`README.ko.md`)
 
 ### 뷰어 생태계 로드맵
