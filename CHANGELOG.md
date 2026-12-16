@@ -1,8 +1,26 @@
 # Changelog
 
-All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-format/schema-gbnf`, `@taut-format/cli`, `taut-format` Python, `TautFormat` Swift SPM, and `@taut-format/playground`) will be documented in this file.
+All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-format/schema-gbnf`, `@taut-format/cli`, `@taut-format/mcp`, `@taut-format/ai`, `taut-format` Python, `TautFormat` Swift SPM, and `@taut-format/playground`) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.7.0] - 2026-12-16
+
+### Added
+- **Zero-Dependency MCP Context Compression Server & Middleware (`@taut-format/mcp`, `ADR-0009`):**
+  - Added zero-external-dependency MCP stdio server (`packages/mcp/`, `taut-mcp` binary) implementing newline-delimited JSON-RPC 2.0 (`2025-03-26` / `2024-11-05`) with a `10 MiB` `maxInputBytes` safety guard and stateless in-memory execution.
+  - Exposed 7 MCP tools (`taut_compress_context`, `taut_encode`, `taut_decode`, `taut_recover`, `taut_patch`, `taut_validate`, `taut_schema_to_gbnf`) and 2 compact LLM reference prompts (`taut_read_guide`, `taut_write_guide`).
+  - Exported programmatic Savings Guard middleware (`compressToolResult`, `wrapMcpTool`) ensuring non-negative token/byte compression over minified JSON (9/9 unit & stdio E2E tests passing).
+- **Framework-Agnostic AI / LLM Adapter (`@taut-format/ai`, `ADR-0010`):**
+  - Added zero-external-dependency, runtime-agnostic adapter (`packages/ai/`, Node/Deno/Bun/Browser/Edge compatible with no `node:*` imports) for Vercel AI SDK, OpenAI, Anthropic, Gemini, `llama.cpp`, Ollama, and vLLM.
+  - Implemented 5 core primitives: `toPromptContext` (Savings Guard + conditional `formatHint` + XML tag wrapping), `parseModelOutput` (non-throwing Dual-Read + code-fence stripping + deterministic `recover()` + JSON fallback), `createStructuredOutputSpec` (JSON Schema → GBNF + validation + system prompt + `toLlamaCppParams()`), `decodeTautStream` (`AsyncIterable<string>` incremental row streaming), and `wrapToolExecute` (11/11 tests passing).
+- **CI & Playground Test Hardening:**
+  - Added `verify-swift` (`macos-latest`, `swift test`) job in `.github/workflows/ci.yml` and upgraded GitHub Actions workflows to Node 24 native `v6` actions.
+  - Added Vitest unit tests (`apps/playground/test/compare.test.ts`, 6/6 passing) for playground YAML/TOON serializers, token estimation, and format comparison metrics, and standardized the playground `TAUT` label.
+
+### Changed
+- Expanded `.github/workflows/release.yml` Lockstep version verification to cover all workspace packages (`core`, `schema-gbnf`, `cli`, `mcp`, `ai`, `playground`, `benchmarks`, `packages/python/pyproject.toml`, and `packages/python/src/taut_format/__init__.py` `__version__`).
+- Synchronized lockstep version `1.7.0` across `@taut-format/core`, `@taut-format/schema-gbnf`, `@taut-format/cli`, `@taut-format/mcp`, `@taut-format/ai`, `taut-format` (Python), `@taut-format/playground`, and `@taut-format/benchmarks` (format specification remains `Spec v1.1`), and updated `README.md`, `docs/i18n/README.ko.md`, and `docs/adr/README.md`.
 
 ## [1.6.0] - 2026-12-16
 
