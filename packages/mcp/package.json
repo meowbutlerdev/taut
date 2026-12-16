@@ -1,0 +1,51 @@
+{
+  "name": "@taut-format/mcp",
+  "version": "1.6.0",
+  "description": "Zero-dependency MCP server and tool-response context compression middleware for TAUT (Spec v1.1)",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meowbutlerdev/taut.git",
+    "directory": "packages/mcp"
+  },
+  "keywords": [
+    "taut",
+    "mcp",
+    "model-context-protocol",
+    "llm",
+    "context-compression",
+    "token-efficiency",
+    "gbnf",
+    "ai-agents"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "taut-mcp": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@taut-format/core": "workspace:*",
+    "@taut-format/schema-gbnf": "workspace:*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  }
+}

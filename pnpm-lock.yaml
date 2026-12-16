@@ -253,6 +253,15 @@ importers:
 
   packages/core: {}
 
+  packages/mcp:
+    dependencies:
+      '@taut-format/core':
+        specifier: workspace:*
+        version: link:../core
+      '@taut-format/schema-gbnf':
+        specifier: workspace:*
+        version: link:../schema-gbnf
+
   packages/schema-gbnf:
     devDependencies:
       '@taut-format/core':
