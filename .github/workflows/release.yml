@@ -1,0 +1,142 @@
+name: Release (npm & PyPI)
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify release tag matches Lockstep package versions
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          EXPECTED="${RELEASE_TAG#v}"
+          echo "Release tag: ${RELEASE_TAG} (expected version: ${EXPECTED})"
+
+          for pkg in packages/core/package.json packages/schema-gbnf/package.json packages/cli/package.json; do
+            ACTUAL=$(node -p "require('./${pkg}').version")
+            if [ "${ACTUAL}" != "${EXPECTED}" ]; then
+              echo "::error::Version mismatch in ${pkg}: expected ${EXPECTED}, got ${ACTUAL}"
+              exit 1
+            fi
+          done
+
+          PY_VERSION=$(python3 -c "import tomllib; print(tomllib.load(open('packages/python/pyproject.toml', 'rb'))['project']['version'])")
+          if [ "${PY_VERSION}" != "${EXPECTED}" ]; then
+            echo "::error::Version mismatch in packages/python/pyproject.toml: expected ${EXPECTED}, got ${PY_VERSION}"
+            exit 1
+          fi
+
+          echo "All Lockstep versions match ${EXPECTED}."
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test (Unit, Conformance, Fuzzing)
+        run: pnpm test
+
+  verify-python:
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test Python (115 Conformance, Streaming, 1,700 Fuzz)
+        working-directory: packages/python
+        env:
+          PYTHONPATH: src:tests
+        run: python3 -m unittest discover -s tests -v
+
+  publish-npm:
+    needs: [verify, verify-python]
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: "https://registry.npmjs.org"
+          cache: pnpm
+
+      - name: Upgrade npm for OIDC Trusted Publishing support
+        run: npm install -g npm@latest
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Publish npm packages (@taut-format/core, schema-gbnf, cli)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: pnpm --filter "./packages/*" publish --access public --provenance --no-git-checks
+
+  publish-pypi:
+    needs: [verify, verify-python]
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build Python distribution (sdist & wheel)
+        working-directory: packages/python
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+
+      - name: Publish to PyPI (taut-format)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: packages/python/dist/

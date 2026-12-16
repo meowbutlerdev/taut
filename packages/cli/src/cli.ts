@@ -16,7 +16,14 @@ import {
   validateGbnf,
   type JsonSchema,
 } from "@taut-format/schema-gbnf";
+import { parseJsonl } from "./jsonl.js";
 import { computeStats, formatStatsTable } from "./stats.js";
+import {
+  resolveTokenizer,
+  SUPPORTED_TOKENIZERS,
+  UnknownTokenizerError,
+  type TokenizerAdapter,
+} from "./tokenizers.js";
 
 export interface CliIO {
   readStdin(): Promise<string>;
@@ -24,6 +31,7 @@ export interface CliIO {
   writeFile(path: string, content: string): Promise<void>;
   writeStdout(text: string): void;
   writeStderr(text: string): void;
+  resolveTokenizer?(name: string): Promise<TokenizerAdapter>;
 }
 
 const DEFAULT_IO: CliIO = {
@@ -62,13 +70,13 @@ Usage:
   taut <command> [args] [options]
 
 Commands:
-  encode   [file]           Convert JSON to Canonical TAUT
+  encode   [file]           Convert JSON or JSONL (--from jsonl) to Canonical TAUT
   decode   [file]           Convert TAUT to JSON
   format   [file]           Canonicalize TAUT input
   validate [file]           Strictly validate TAUT syntax and return CI exit code
   patch    <base> <patch>   Apply a %mode patch TAUT document onto a base document
   recover  [file]           Recover valid records from truncated TAUT (outputs JSON)
-  stats    [file]           Compare UTF-8 bytes and o200k-estimated tokens (JSON or TAUT input)
+  stats    [file]           Compare UTF-8 bytes and tokens (estimate or --tokenizer <name>)
   gbnf     [file]           Compile a JSON Schema into a dedicated TAUT GBNF grammar
 
 Global Options:
@@ -77,21 +85,25 @@ Global Options:
 
 Examples:
   taut encode data.json -o data.taut
+  taut encode events.jsonl --from jsonl --root events -o events.taut
   cat data.json | taut encode --no-intern
   taut decode data.taut --pretty
   taut format data.taut --write
   taut validate data.taut
   taut patch base.taut delta.taut -o updated.taut
-  taut stats data.json
+  taut stats data.json --tokenizer o200k
   taut gbnf schema.json -o schema.gbnf
 `;
 
 const COMMAND_HELP: Record<string, string> = {
   encode: `Usage: taut encode [file] [options]
 
-Convert JSON (from [file] or stdin) to Canonical TAUT.
+Convert JSON or JSONL/NDJSON (from [file] or stdin) to Canonical TAUT.
+Files ending in .jsonl or .ndjson auto-select JSONL mode unless --from is set.
 
 Options:
+  --from <format>      Input format: json (default) or jsonl (alias: ndjson)
+  --root <key>         Wrap JSONL records under a top-level object key (requires JSONL)
   --no-intern          Disable FNV-1a $hash value interning
   -o, --output <file>  Write output to file instead of stdout
   -h, --help           Show this help message
@@ -152,12 +164,16 @@ Options:
 `,
   stats: `Usage: taut stats [file] [options]
 
-Compare UTF-8 bytes and o200k_base-calibrated token estimates for JSON or TAUT input.
+Compare UTF-8 bytes and token counts for JSON or TAUT input.
+Defaults to the zero-dependency o200k_base-calibrated estimator; pass --tokenizer
+to use an optional exact tokenizer package (gpt-tokenizer, llama3-tokenizer-js,
+mistral-tokenizer-js).
 
 Options:
-  --json               Output machine-readable JSON instead of a table
-  -o, --output <file>  Write output to file instead of stdout
-  -h, --help           Show this help message
+  -t, --tokenizer <name>  Tokenizer: ${SUPPORTED_TOKENIZERS.join(" | ")} (default: estimate)
+  --json                  Output machine-readable JSON instead of a table
+  -o, --output <file>     Write output to file instead of stdout
+  -h, --help              Show this help message
 `,
   gbnf: `Usage: taut gbnf [file] [options]
 
@@ -263,6 +279,8 @@ export async function runCli(argv: readonly string[], io: CliIO = DEFAULT_IO): P
         allowPositionals: true,
         strict: true,
         options: {
+          from: { type: "string" },
+          root: { type: "string" },
           "no-intern": { type: "boolean", default: false },
           output: { type: "string", short: "o" },
           help: { type: "boolean", short: "h", default: false },
@@ -276,8 +294,41 @@ export async function runCli(argv: readonly string[], io: CliIO = DEFAULT_IO): P
         io.writeStderr("Error: Expected at most one input file.\n");
         return 2;
       }
-      const input = await readInput(parsed.positionals[0], io);
-      const data = JSON.parse(input) as JsonValue;
+      const filePath = parsed.positionals[0];
+      const rawFrom = parsed.values.from?.trim().toLowerCase();
+      let inputFormat: "json" | "jsonl";
+      if (rawFrom === undefined) {
+        const lowerPath = filePath?.toLowerCase() ?? "";
+        inputFormat =
+          lowerPath.endsWith(".jsonl") || lowerPath.endsWith(".ndjson") ? "jsonl" : "json";
+      } else if (rawFrom === "json") {
+        inputFormat = "json";
+      } else if (rawFrom === "jsonl" || rawFrom === "ndjson") {
+        inputFormat = "jsonl";
+      } else {
+        io.writeStderr(
+          `Error: Unknown --from format "${parsed.values.from}". Expected "json", "jsonl", or "ndjson".\n`,
+        );
+        return 2;
+      }
+      const rootKey = parsed.values.root;
+      if (rootKey !== undefined) {
+        if (inputFormat !== "jsonl") {
+          io.writeStderr("Error: --root can only be used with JSONL input (--from jsonl).\n");
+          return 2;
+        }
+        if (rootKey.length === 0) {
+          io.writeStderr("Error: --root requires a non-empty key name.\n");
+          return 2;
+        }
+      }
+      const input = await readInput(filePath, io);
+      const data: JsonValue =
+        inputFormat === "jsonl"
+          ? rootKey !== undefined
+            ? { [rootKey]: parseJsonl(input) }
+            : parseJsonl(input)
+          : (JSON.parse(input) as JsonValue);
       const out = stringifyTaut(data, { intern: !parsed.values["no-intern"] });
       await emitOutput(out, parsed.values.output, io);
       return 0;
@@ -515,6 +566,7 @@ export async function runCli(argv: readonly string[], io: CliIO = DEFAULT_IO): P
         allowPositionals: true,
         strict: true,
         options: {
+          tokenizer: { type: "string", short: "t", default: "estimate" },
           json: { type: "boolean", default: false },
           output: { type: "string", short: "o" },
           help: { type: "boolean", short: "h", default: false },
@@ -528,10 +580,12 @@ export async function runCli(argv: readonly string[], io: CliIO = DEFAULT_IO): P
         io.writeStderr("Error: Expected at most one input file.\n");
         return 2;
       }
+      const tokenizerName = parsed.values.tokenizer ?? "estimate";
+      const tokenizer = await (io.resolveTokenizer ?? resolveTokenizer)(tokenizerName);
       const filePath = parsed.positionals[0];
       const input = await readInput(filePath, io);
       const { value, format: detected } = parseInputForStats(input, filePath);
-      const report = computeStats(value, detected);
+      const report = computeStats(value, detected, tokenizer);
       const out = parsed.values.json
         ? `${JSON.stringify(report, null, 2)}\n`
         : formatStatsTable(report);
@@ -592,6 +646,10 @@ export async function runCli(argv: readonly string[], io: CliIO = DEFAULT_IO): P
 
     return 2;
   } catch (err) {
+    if (err instanceof UnknownTokenizerError) {
+      io.writeStderr(`Error: ${err.message}\n`);
+      return 2;
+    }
     if (
       err instanceof TypeError &&
       "code" in err &&

@@ -2,7 +2,17 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { computeStats, estimateTokens, runCli, type CliIO } from "../src/index.js";
+import {
+  computeStats,
+  estimateTokens,
+  MissingTokenizerPackageError,
+  parseJsonl,
+  resolveTokenizer,
+  runCli,
+  UnknownTokenizerError,
+  type CliIO,
+  type TokenizerAdapter,
+} from "../src/index.js";
 
 interface MockIoResult {
   readonly io: CliIO;
@@ -11,7 +21,11 @@ interface MockIoResult {
   readonly getStderr: () => string;
 }
 
-function createMockIo(stdin = "", initialFiles: Record<string, string> = {}): MockIoResult {
+function createMockIo(
+  stdin = "",
+  initialFiles: Record<string, string> = {},
+  customResolveTokenizer?: (name: string) => Promise<TokenizerAdapter>,
+): MockIoResult {
   const files = new Map<string, string>(Object.entries(initialFiles));
   let stdout = "";
   let stderr = "";
@@ -36,6 +50,7 @@ function createMockIo(stdin = "", initialFiles: Record<string, string> = {}): Mo
     writeStderr(text: string) {
       stderr += text;
     },
+    ...(customResolveTokenizer ? { resolveTokenizer: customResolveTokenizer } : {}),
   };
 
   return {
@@ -407,6 +422,151 @@ describe("@taut-format/cli", () => {
       const m = createMockIo("false");
       expect(await runCli(["gbnf"], m.io)).toBe(1);
       expect(m.getStderr()).toContain("E_UNSATISFIABLE_SCHEMA");
+    });
+  });
+
+  describe("encode --from jsonl", () => {
+    const sampleJsonl = [
+      '{"id":1,"level":"info","msg":"boot"}',
+      "",
+      '{"id":2,"level":"warn","msg":"slow query"}',
+      '{"id":3,"level":"error","msg":"timeout"}',
+    ].join("\r\n");
+
+    it("converts JSONL from stdin into a root TAUT table and round-trips cleanly", async () => {
+      const enc = createMockIo(sampleJsonl);
+      expect(await runCli(["encode", "--from", "jsonl"], enc.io)).toBe(0);
+      const tautOut = enc.getStdout();
+      expect(tautOut).toContain("@[id level msg]");
+      expect(tautOut.trimEnd().endsWith("@.")).toBe(true);
+
+      const dec = createMockIo(tautOut);
+      expect(await runCli(["decode"], dec.io)).toBe(0);
+      expect(JSON.parse(dec.getStdout())).toEqual([
+        { id: 1, level: "info", msg: "boot" },
+        { id: 2, level: "warn", msg: "slow query" },
+        { id: 3, level: "error", msg: "timeout" },
+      ]);
+    });
+
+    it("auto-detects .jsonl and .ndjson files and supports --root <key>", async () => {
+      const m1 = createMockIo("", { "events.jsonl": sampleJsonl });
+      expect(await runCli(["encode", "events.jsonl", "--root", "events"], m1.io)).toBe(0);
+      expect(m1.getStdout()).toContain("@events[id level msg]");
+
+      const dec = createMockIo(m1.getStdout());
+      expect(await runCli(["decode"], dec.io)).toBe(0);
+      expect(JSON.parse(dec.getStdout())).toEqual({
+        events: [
+          { id: 1, level: "info", msg: "boot" },
+          { id: 2, level: "warn", msg: "slow query" },
+          { id: 3, level: "error", msg: "timeout" },
+        ],
+      });
+
+      const m2 = createMockIo("", { "stream.ndjson": '{"a":1}\n{"a":2}\n' });
+      expect(await runCli(["encode", "stream.ndjson"], m2.io)).toBe(0);
+      expect(m2.getStdout()).toContain("@[a]");
+    });
+
+    it("handles empty JSONL streams and reports 1-based line numbers on syntax errors", async () => {
+      const empty = createMockIo("\n   \n\r\n");
+      expect(await runCli(["encode", "--from", "jsonl"], empty.io)).toBe(0);
+      expect(empty.getStdout()).toBe("@= []\n@.\n");
+      expect(parseJsonl("")).toEqual([]);
+
+      const bad = createMockIo('{"ok":1}\n{bad json}\n');
+      expect(await runCli(["encode", "--from", "jsonl"], bad.io)).toBe(1);
+      expect(bad.getStderr()).toContain("JSONL line 2");
+    });
+
+    it("validates --from and --root CLI usage errors with exit code 2", async () => {
+      const badFrom = createMockIo("{}");
+      expect(await runCli(["encode", "--from", "csv"], badFrom.io)).toBe(2);
+      expect(badFrom.getStderr()).toContain('Unknown --from format "csv"');
+
+      const rootOnJson = createMockIo("{}");
+      expect(await runCli(["encode", "--root", "items"], rootOnJson.io)).toBe(2);
+      expect(rootOnJson.getStderr()).toContain("--root can only be used with JSONL");
+
+      const emptyRoot = createMockIo('{"a":1}');
+      expect(await runCli(["encode", "--from", "jsonl", "--root", ""], emptyRoot.io)).toBe(2);
+      expect(emptyRoot.getStderr()).toContain("non-empty key name");
+    });
+  });
+
+  describe("stats --tokenizer", () => {
+    const payload = { users: [{ id: 1, name: "Alice" }, { id: 2, name: "Bob" }] };
+
+    it("supports exact tokenizer adapters and updates table header and JSON report", async () => {
+      const mockTokenizer: TokenizerAdapter = {
+        id: "cl100k_base",
+        mode: "exact",
+        note: "Exact cl100k_base BPE via gpt-tokenizer",
+        count: (text: string) => Math.max(1, Math.ceil(text.length / 3)),
+      };
+
+      const mTable = createMockIo(JSON.stringify(payload), {}, async (name) => {
+        expect(name).toBe("cl100k");
+        return mockTokenizer;
+      });
+      expect(await runCli(["stats", "--tokenizer", "cl100k"], mTable.io)).toBe(0);
+      expect(mTable.getStdout()).toContain("Tokens (cl100k_base)");
+      expect(mTable.getStdout()).toContain("Exact cl100k_base BPE via gpt-tokenizer");
+
+      const mJson = createMockIo(JSON.stringify(payload), {}, async () => mockTokenizer);
+      expect(await runCli(["stats", "-t", "cl100k", "--json"], mJson.io)).toBe(0);
+      const report = JSON.parse(mJson.getStdout()) as ReturnType<typeof computeStats>;
+      expect(report.tokenizer).toBe("cl100k_base");
+      expect(report.tokenizerMode).toBe("exact");
+      expect(report.tokenizerNote).toBe("Exact cl100k_base BPE via gpt-tokenizer");
+    });
+
+    it("resolves built-in estimate and optional tokenizer packages via loader", async () => {
+      const est = await resolveTokenizer("estimate");
+      expect(est.id).toBe("estimate");
+      expect(est.mode).toBe("estimate");
+
+      const o200k = await resolveTokenizer("o200k", {
+        loadModule: async (specifier) => {
+          expect(specifier).toBe("gpt-tokenizer/encoding/o200k_base");
+          return { encode: (text: string) => Array.from(text) };
+        },
+      });
+      expect(o200k.id).toBe("o200k_base");
+      expect(o200k.mode).toBe("exact");
+      expect(o200k.count("hello")).toBe(5);
+
+      const llama = await resolveTokenizer("llama3", {
+        loadModule: async (specifier) => {
+          expect(specifier).toBe("llama3-tokenizer-js");
+          return { default: { encode: (text: string) => text.split(/\s+/) } };
+        },
+      });
+      expect(llama.id).toBe("llama3");
+      expect(llama.count("one two three")).toBe(3);
+
+      await expect(
+        resolveTokenizer("mistral", {
+          loadModule: async () => {
+            throw new Error("Cannot find package");
+          },
+        }),
+      ).rejects.toBeInstanceOf(MissingTokenizerPackageError);
+
+      await expect(resolveTokenizer("bogus")).rejects.toBeInstanceOf(UnknownTokenizerError);
+    });
+
+    it("returns exit code 2 for unknown tokenizer and exit code 1 for missing package", async () => {
+      const unknown = createMockIo(JSON.stringify(payload));
+      expect(await runCli(["stats", "--tokenizer", "nonexistent"], unknown.io)).toBe(2);
+      expect(unknown.getStderr()).toContain('Unknown tokenizer "nonexistent"');
+
+      const missing = createMockIo(JSON.stringify(payload), {}, async () => {
+        throw new MissingTokenizerPackageError("o200k_base", "gpt-tokenizer");
+      });
+      expect(await runCli(["stats", "--tokenizer", "o200k"], missing.io)).toBe(1);
+      expect(missing.getStderr()).toContain("npm install gpt-tokenizer");
     });
   });
 

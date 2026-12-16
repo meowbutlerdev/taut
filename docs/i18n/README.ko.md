@@ -7,7 +7,7 @@
 
 <strong>TAUT (Spec v1.1)</strong>는 LLM 에이전트, 제약 디코딩(Constrained Decoding), 스트리밍 파이프라인, 그리고 **Zero-Noise Git Diff**를 위해 처음부터 설계된 **AI-네이티브** 데이터 직렬화 포맷입니다. **JSON 1:1 100% 무손실 왕복 변환**을 보장하며, 사람을 위한 인터랙티브 뷰어·편집 경험을 함께 제공합니다.
 
-> **현재 상태:** `v1.1` 공식 명세(ADR 0001–0008, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.5.0`), 스키마 컴파일 GBNF 생성기(`@taut-format/schema-gbnf@1.5.0`), CLI(`@taut-format/cli@1.5.0`), Python(`taut-format@1.5.0`), Swift SPM(`TautFormat`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.5.0`)가 공개되었습니다.
+> **현재 상태:** `v1.1` 공식 명세(ADR 0001–0008, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.6.0`), 스키마 컴파일 GBNF 생성기(`@taut-format/schema-gbnf@1.6.0`), CLI(`@taut-format/cli@1.6.0`), Python(`taut-format@1.6.0`), Swift SPM(`TautFormat`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.6.0`)가 공개되었습니다.
 
 ## 왜 TAUT인가?
 
@@ -110,8 +110,8 @@ min_version "1.4"
 ### CLI (`@taut-format/cli`)
 
 ```bash
-npx @taut-format/cli stats data.json                   # UTF-8 바이트 및 o200k 추정 토큰 비교
-npx @taut-format/cli encode data.json -o data.taut     # JSON -> Canonical TAUT 변환
+npx @taut-format/cli stats data.json                   # UTF-8 바이트 및 토큰 비교 (기본 o200k 추정 또는 --tokenizer o200k)
+npx @taut-format/cli encode data.json -o data.taut     # JSON (또는 --from jsonl) -> Canonical TAUT 변환
 npx @taut-format/cli decode data.taut --pretty         # TAUT -> 무손실 JSON 복원
 npx @taut-format/cli format data.taut --check          # CI용 Canonical 정규화 검사
 npx @taut-format/cli validate data.taut --quiet        # CI용 Spec v1.1 엄격 문법 검증

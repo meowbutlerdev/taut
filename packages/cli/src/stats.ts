@@ -61,6 +61,8 @@ export interface FormatStatsRow {
 
 export interface StatsReport {
   readonly inputFormat: "json" | "taut";
+  readonly tokenizer: string;
+  readonly tokenizerMode: "estimate" | "exact";
   readonly tokenizerNote: string;
   readonly formats: readonly FormatStatsRow[];
 }
@@ -69,14 +71,32 @@ function roundPct(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-export function computeStats(value: JsonValue, inputFormat: "json" | "taut"): StatsReport {
+export interface StatsTokenizer {
+  readonly id: string;
+  readonly mode: "estimate" | "exact";
+  readonly note: string;
+  count(text: string): number;
+}
+
+const DEFAULT_TOKENIZER: StatsTokenizer = {
+  id: "estimate",
+  mode: "estimate",
+  note: "Zero-dependency o200k_base-calibrated BPE estimate",
+  count: estimateTokens,
+};
+
+export function computeStats(
+  value: JsonValue,
+  inputFormat: "json" | "taut",
+  tokenizer: StatsTokenizer = DEFAULT_TOKENIZER,
+): StatsReport {
   const tautCanonical = stringify(value, { intern: true });
   const tautNoIntern = stringify(value, { intern: false });
   const jsonMin = JSON.stringify(value);
   const jsonPretty = JSON.stringify(value, null, 2);
 
   const baseBytes = utf8ByteLength(jsonMin);
-  const baseTokens = estimateTokens(jsonMin);
+  const baseTokens = tokenizer.count(jsonMin);
 
   const candidates: ReadonlyArray<{
     readonly id: FormatStatsRow["id"];
@@ -91,7 +111,7 @@ export function computeStats(value: JsonValue, inputFormat: "json" | "taut"): St
 
   const formats: FormatStatsRow[] = candidates.map((entry) => {
     const bytes = utf8ByteLength(entry.text);
-    const estTokens = estimateTokens(entry.text);
+    const estTokens = tokenizer.count(entry.text);
     const byteDelta = baseBytes > 0 ? ((bytes - baseBytes) / baseBytes) * 100 : 0;
     const tokenDelta = baseTokens > 0 ? ((estTokens - baseTokens) / baseTokens) * 100 : 0;
     return {
@@ -106,7 +126,9 @@ export function computeStats(value: JsonValue, inputFormat: "json" | "taut"): St
 
   return {
     inputFormat,
-    tokenizerNote: "Zero-dependency o200k_base-calibrated BPE estimate",
+    tokenizer: tokenizer.id,
+    tokenizerMode: tokenizer.mode,
+    tokenizerNote: tokenizer.note,
     formats,
   };
 }
@@ -118,7 +140,11 @@ function formatSignedPct(pct: number, isBaseline: boolean): string {
 }
 
 export function formatStatsTable(report: StatsReport): string {
-  const headers = ["Format", "UTF-8 Bytes", "vs JSON(min)", "Est. Tokens (o200k)", "vs JSON(min)"];
+  const tokenHeader =
+    report.tokenizerMode === "exact"
+      ? `Tokens (${report.tokenizer})`
+      : "Est. Tokens (o200k)";
+  const headers = ["Format", "UTF-8 Bytes", "vs JSON(min)", tokenHeader, "vs JSON(min)"];
   const rows = report.formats.map((row) => {
     const isBaseline = row.id === "json_min";
     return [

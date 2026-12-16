@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "taut-format"
-version = "1.5.0"
+version = "1.6.0"
 description = "Zero-dependency 1-byte LL(1) parser, canonical serializer, streaming truncation recovery engine, and incremental patch applier for TAUT (Spec v1.1)"
 readme = "README.md"
 license = { text = "MIT" }
