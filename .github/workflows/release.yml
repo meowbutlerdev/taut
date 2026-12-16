@@ -114,7 +114,7 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Publish npm packages (@taut-format/core, schema-gbnf, cli)
+      - name: Publish npm packages (@taut-format/core, schema-gbnf, cli, mcp, ai)
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: pnpm --filter "./packages/*" publish --access public --provenance --no-git-checks
