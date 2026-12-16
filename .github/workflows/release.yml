@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Verify release tag matches Lockstep package versions
         env:
@@ -22,7 +22,7 @@ jobs:
           EXPECTED="${RELEASE_TAG#v}"
           echo "Release tag: ${RELEASE_TAG} (expected version: ${EXPECTED})"
 
-          for pkg in packages/core/package.json packages/schema-gbnf/package.json packages/cli/package.json; do
+          for pkg in packages/core/package.json packages/schema-gbnf/package.json packages/cli/package.json packages/mcp/package.json packages/ai/package.json apps/playground/package.json benchmarks/package.json; do
             ACTUAL=$(node -p "require('./${pkg}').version")
             if [ "${ACTUAL}" != "${EXPECTED}" ]; then
               echo "::error::Version mismatch in ${pkg}: expected ${EXPECTED}, got ${ACTUAL}"
@@ -36,13 +36,19 @@ jobs:
             exit 1
           fi
 
+          PY_INIT_VERSION=$(python3 -c "import re, pathlib; m = re.search(r'^__version__\s*=\s*\"([^\"]+)\"', pathlib.Path('packages/python/src/taut_format/__init__.py').read_text(encoding='utf-8'), re.M); print(m.group(1) if m else '')")
+          if [ "${PY_INIT_VERSION}" != "${EXPECTED}" ]; then
+            echo "::error::Version mismatch in packages/python/src/taut_format/__init__.py: expected ${EXPECTED}, got ${PY_INIT_VERSION}"
+            exit 1
+          fi
+
           echo "All Lockstep versions match ${EXPECTED}."
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: pnpm
@@ -64,10 +70,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -87,13 +93,13 @@ jobs:
       id-token: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           registry-url: "https://registry.npmjs.org"
@@ -123,10 +129,10 @@ jobs:
       id-token: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 

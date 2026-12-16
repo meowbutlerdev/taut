@@ -242,6 +242,15 @@ importers:
         specifier: ^4.19.2
         version: 4.23.15
 
+  packages/ai:
+    dependencies:
+      '@taut-format/core':
+        specifier: workspace:*
+        version: link:../core
+      '@taut-format/schema-gbnf':
+        specifier: workspace:*
+        version: link:../schema-gbnf
+
   packages/cli:
     dependencies:
       '@taut-format/core':
@@ -252,6 +261,15 @@ importers:
         version: link:../schema-gbnf
 
   packages/core: {}
+
+  packages/mcp:
+    dependencies:
+      '@taut-format/core':
+        specifier: workspace:*
+        version: link:../core
+      '@taut-format/schema-gbnf':
+        specifier: workspace:*
+        version: link:../schema-gbnf
 
   packages/schema-gbnf:
     devDependencies:
