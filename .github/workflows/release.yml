@@ -22,7 +22,7 @@ jobs:
           EXPECTED="${RELEASE_TAG#v}"
           echo "Release tag: ${RELEASE_TAG} (expected version: ${EXPECTED})"
 
-          for pkg in packages/core/package.json packages/schema-gbnf/package.json packages/cli/package.json packages/mcp/package.json apps/playground/package.json benchmarks/package.json; do
+          for pkg in packages/core/package.json packages/schema-gbnf/package.json packages/cli/package.json packages/mcp/package.json packages/ai/package.json apps/playground/package.json benchmarks/package.json; do
             ACTUAL=$(node -p "require('./${pkg}').version")
             if [ "${ACTUAL}" != "${EXPECTED}" ]; then
               echo "::error::Version mismatch in ${pkg}: expected ${EXPECTED}, got ${ACTUAL}"
