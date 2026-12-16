@@ -53,3 +53,13 @@ jobs:
         env:
           PYTHONPATH: src:tests
         run: python3 -m unittest discover -s tests -v
+
+  verify-swift:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Test Swift (115 Conformance & JSON Bridge)
+        working-directory: packages/swift
+        run: swift test
