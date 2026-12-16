@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.1)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.1` Specification (ADR 0001–0008, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.5.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.5.0`), CLI (`@taut-format/cli@1.5.0`), Python (`taut-format@1.5.0`), Swift SPM (`TautFormat`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.5.0`) are live.
+> **Status:** `v1.1` Specification (ADR 0001–0008, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.6.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.6.0`), CLI (`@taut-format/cli@1.6.0`), Python (`taut-format@1.6.0`), Swift SPM (`TautFormat`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.6.0`) are live.
 
 ## Why TAUT?
 
@@ -110,8 +110,8 @@ Measured in [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md) *(Node v26.13.1, da
 ### CLI (`@taut-format/cli`)
 
 ```bash
-npx @taut-format/cli stats data.json                   # Compare UTF-8 bytes & o200k-estimated tokens
-npx @taut-format/cli encode data.json -o data.taut     # Convert JSON -> Canonical TAUT
+npx @taut-format/cli stats data.json                   # Compare UTF-8 bytes & o200k-estimated tokens (or --tokenizer o200k)
+npx @taut-format/cli encode data.json -o data.taut     # Convert JSON (or --from jsonl) -> Canonical TAUT
 npx @taut-format/cli decode data.taut --pretty         # Lossless TAUT -> JSON
 npx @taut-format/cli format data.taut --check          # Verify Canonical Form in CI
 npx @taut-format/cli validate data.taut --quiet        # Strictly validate Spec v1.1 syntax in CI

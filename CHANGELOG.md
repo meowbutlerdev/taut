@@ -4,6 +4,21 @@ All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-form
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-16
+
+### Added
+- **CLI JSONL / NDJSON Stream Encoding (`@taut-format/cli`):**
+  - Added `taut encode --from jsonl` (alias `ndjson`) and automatic `.jsonl` / `.ndjson` extension detection to convert newline-delimited JSON streams into Canonical TAUT tables (`@[...]`) with 1-based line-number syntax error reporting.
+  - Added `--root <key>` to wrap JSONL records under a top-level object key (e.g., `taut encode events.jsonl --root events` → `@events[...]`).
+- **CLI Optional Exact Tokenizer Support (`@taut-format/cli`):**
+  - Added `taut stats -t, --tokenizer <name>` (`estimate`, `o200k`, `cl100k`, `p50k`, `r50k`, `llama3`, `mistral`) with zero added runtime dependencies — dynamically loading installed `gpt-tokenizer`, `llama3-tokenizer-js`, or `mistral-tokenizer-js` packages (including CWD `node_modules` fallback for globally installed CLI) while preserving the zero-dependency `o200k_base` estimator as default (32/32 CLI tests passing).
+- **Automated Release Pipeline (`.github/workflows/release.yml`):**
+  - Added GitHub Release (`release.published`) workflow verifying Lockstep package versions and running full TypeScript & Python test suites before publishing `@taut-format/core`, `@taut-format/schema-gbnf`, and `@taut-format/cli` to npm (`--provenance`) and `taut-format` to PyPI via Trusted Publishing (OIDC).
+
+### Changed
+- Added `repository.directory: "packages/core"` in `packages/core/package.json` for npm provenance verification.
+- Synchronized lockstep version `1.6.0` across `@taut-format/core`, `@taut-format/schema-gbnf`, `@taut-format/cli`, `taut-format` (Python), `@taut-format/playground`, and `@taut-format/benchmarks` (format specification remains `Spec v1.1`), and updated `README.md`, `docs/i18n/README.ko.md`, and `packages/cli/README.md`.
+
 ## [1.5.0] - 2026-12-14
 
 ### Added
