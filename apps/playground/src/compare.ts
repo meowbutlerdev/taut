@@ -1,6 +1,6 @@
 /**
  * Zero-dependency browser serializers (YAML, TOON) & lightweight o200k-calibrated
- * BPE token estimator for the TAUT v1.0 Playground.
+ * BPE token estimator for the TAUT Playground.
  *
  * Keeps the static playground bundle tiny (<15 KB gzip) instead of shipping a
  * ~3.5 MB BPE rank table to the browser.
@@ -295,7 +295,7 @@ export function computeFormatComparison(value: JsonValue, tautText: string): For
   const toonText = serializeToon(value);
 
   const raw: Array<{ id: FormatMetric["id"]; label: string; text: string; isPrimary: boolean }> = [
-    { id: "taut", label: "TAUT v1.0", text: tautText, isPrimary: true },
+    { id: "taut", label: "TAUT", text: tautText, isPrimary: true },
     { id: "json_min", label: "JSON (min)", text: jsonMin, isPrimary: false },
     { id: "toon", label: "TOON", text: toonText, isPrimary: false },
     { id: "yaml", label: "YAML", text: yamlText, isPrimary: false },
