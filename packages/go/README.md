@@ -13,7 +13,7 @@ package main
 
 import (
 	"fmt"
-	taut "taut-format"
+	taut "github.com/meowbutlerdev/taut/packages/go"
 )
 
 func main() {

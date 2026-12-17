@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.1)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.1` Specification (ADR 0001–0011, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.8.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.8.0`), CLI (`@taut-format/cli@1.8.0`), MCP Server & Middleware (`@taut-format/mcp@1.8.0`), AI/LLM Adapter (`@taut-format/ai@1.8.0`), Python (`taut-format@1.8.0`), Swift SPM (`TautFormat`), Rust (`taut-format@1.8.0`), Go (`taut-format@1.8.0`), VS Code / Cursor Extension (`editors/vscode/`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.8.0`) are live.
+> **Status:** `v1.1` Specification (ADR 0001–0011, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.8.1`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.8.1`), CLI (`@taut-format/cli@1.8.1`), MCP Server & Middleware (`@taut-format/mcp@1.8.1`), AI/LLM Adapter (`@taut-format/ai@1.8.1`), Python (`taut-format@1.8.1`), Swift SPM (`TautFormat`), Rust (`taut-format@1.8.1`), Go (`taut-format@1.8.1`), VS Code / Cursor Extension (`editors/vscode/`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.8.1`) are live.
 
 ## Why TAUT?
 

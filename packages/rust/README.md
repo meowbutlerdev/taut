@@ -10,6 +10,19 @@ Official zero-dependency Rust implementation of **TAUT** (*Token-Aligned Unified
 - **Built-in RFC 8259 JSON bridge** (`from_json`, `to_json`, `parse_json`, `stringify_json`)
 - **Verified against all 115 language-agnostic conformance vectors** + 1,500-case deterministic fuzzing
 
+## Installation
+
+```bash
+cargo add taut-format
+```
+
+Or in `Cargo.toml`:
+
+```toml
+[dependencies]
+taut-format = "1.8.1"
+```
+
 ## Quick Start
 
 ```rust
