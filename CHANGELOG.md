@@ -1,8 +1,28 @@
 # Changelog
 
-All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-format/schema-gbnf`, `@taut-format/cli`, `@taut-format/mcp`, `@taut-format/ai`, `taut-format` Python, `TautFormat` Swift SPM, and `@taut-format/playground`) will be documented in this file.
+All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-format/schema-gbnf`, `@taut-format/cli`, `@taut-format/mcp`, `@taut-format/ai`, `taut-format` Python, `TautFormat` Swift SPM, `taut-format` Rust, `taut-format` Go, `taut-format-vscode`, and `@taut-format/playground`) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.8.0] - 2026-12-17
+
+### Added
+- **VS Code / Cursor / Windsurf Extension MVP (`editors/vscode/`, `ADR-0011`):**
+  - Added TextMate v1.1 grammar (`syntaxes/taut.tmLanguage.json`) and zero-comment `language-configuration.json` (`ADR-0003`).
+  - Built editor-agnostic language service modules (`src/services/{diagnostics,formatter,converter,previewModel}.ts`) providing real-time syntax diagnostics, `@taut-format/core` `format()` canonical formatting on save, bidirectional `JSON ↔ TAUT` conversion, and a side-panel Interactive Preview Webview (`Tables` / `Tree` / `JSON` / `$hash Dictionary` + token savings stats under Strict CSP + nonce).
+  - Bundled into a single zero-runtime-dependency CJS bundle (`dist/extension.cjs`, 98.4 KB via `esbuild`) with 16/16 Vitest tests passing and wired into `pnpm-workspace.yaml` (`"editors/*"`).
+- **Official Zero-Dependency Rust Crate (`taut-format`, `packages/rust/`):**
+  - Implemented `std`-only Rust 1.70+ crate (`parse_core`, `parse`, `parse_with_recovery`, `recover`, `stringify`, `format`, `apply_patch`, `TautStreamParser`, and RFC 8259 JSON bridge `from_json`/`to_json`) with zero external crate dependencies.
+  - Verified against all **115 language-agnostic conformance vectors**, incremental streaming, and 1,500 deterministic fuzz round-trip cases (`cargo test`: 7/7 suites, 0 failures), with `verify-rust` added to CI and release workflows.
+- **Official Zero-Dependency Go Module (`taut-format`, `packages/go/`):**
+  - Implemented pure Go 1.21+ standard-library module (`ParseCore`, `Parse`, `ParseWithRecovery`, `Recover`, `Stringify`, `Format`, `ApplyPatch`, `StreamParser`, `FromJSON`/`ToJSON`) with zero external dependencies.
+  - Verified against all **115 language-agnostic conformance vectors**, incremental streaming, and 1,500 deterministic fuzz round-trip cases (`go test` & `go vet`: 7/7 suites, 0 failures), with `verify-go` added to CI and release workflows.
+- **MCP Directory Readiness (`packages/mcp/`):**
+  - Added `packages/mcp/smithery.yaml` and expanded `packages/mcp/README.md` with ready-to-paste client configs for Claude Code, Cursor, Claude Desktop, VS Code, and Cline.
+
+### Changed
+- Expanded `.github/workflows/release.yml` Lockstep version verification and pre-publish test gates to include `editors/vscode/package.json`, `packages/rust/Cargo.toml`, `packages/go/version.go`, `verify-rust`, and `verify-go`.
+- Synchronized lockstep version `1.8.0` across all 12 package manifests (`core`, `schema-gbnf`, `cli`, `mcp`, `ai`, `playground`, `editors/vscode`, `benchmarks`, `packages/python/pyproject.toml`, `packages/python/src/taut_format/__init__.py`, `packages/rust/Cargo.toml`, and `packages/go/version.go`; format specification remains `Spec v1.1`), and updated `README.md`, `docs/i18n/README.ko.md`, and `docs/adr/README.md`.
 
 ## [1.7.0] - 2026-12-16
 

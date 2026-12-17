@@ -7,7 +7,7 @@
 
 <strong>TAUT (Spec v1.1)</strong>는 LLM 에이전트, 제약 디코딩(Constrained Decoding), 스트리밍 파이프라인, 그리고 **Zero-Noise Git Diff**를 위해 처음부터 설계된 **AI-네이티브** 데이터 직렬화 포맷입니다. **JSON 1:1 100% 무손실 왕복 변환**을 보장하며, 사람을 위한 인터랙티브 뷰어·편집 경험을 함께 제공합니다.
 
-> **현재 상태:** `v1.1` 공식 명세(ADR 0001–0010, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.7.0`), 스키마 컴파일 GBNF 생성기(`@taut-format/schema-gbnf@1.7.0`), CLI(`@taut-format/cli@1.7.0`), MCP 서버·미들웨어(`@taut-format/mcp@1.7.0`), AI/LLM 어댑터(`@taut-format/ai@1.7.0`), Python(`taut-format@1.7.0`), Swift SPM(`TautFormat`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.7.0`)가 공개되었습니다.
+> **현재 상태:** `v1.1` 공식 명세(ADR 0001–0011, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.8.0`), 스키마 컴파일 GBNF 생성기(`@taut-format/schema-gbnf@1.8.0`), CLI(`@taut-format/cli@1.8.0`), MCP 서버·미들웨어(`@taut-format/mcp@1.8.0`), AI/LLM 어댑터(`@taut-format/ai@1.8.0`), Python(`taut-format@1.8.0`), Swift SPM(`TautFormat`), Rust(`taut-format@1.8.0`), Go(`taut-format@1.8.0`), VS Code / Cursor 확장(`editors/vscode/`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.8.0`)가 공개되었습니다.
 
 ## 왜 TAUT인가?
 
@@ -157,6 +157,22 @@ data = taut.parse_core(text)                 # 순수 JSON 1:1 무손실 왕복 
 rec = taut.recover("@users[id name]\n1 Alice\n")  # 휴리스틱 없는 절단 복구
 ```
 
+### Rust (`packages/rust/`) & Go (`packages/go/`)
+
+```rust
+use taut_format::{from_json, parse_core, recover, ParseOptions, StringifyOptions};
+
+let taut = from_json(r#"{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}"#, &StringifyOptions::default())?;
+let data = parse_core(&taut)?;
+let rec = recover("@users[id name]\n1 Alice\n", ParseOptions::default());
+```
+
+```go
+text, _ := taut.FromJSON(`{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}`, nil)
+data, _ := taut.ParseCore(text)
+rec := taut.Recover("@users[id name]\n1 Alice\n", nil)
+```
+
 ### 모노레포 개발
 
 ```bash
@@ -209,15 +225,18 @@ const patched = applyPatch(
 - `packages/ai/` — 런타임 의존성 0개 `@taut-format/ai` 프레임워크 무관 AI/LLM 어댑터 (`toPromptContext`, `parseModelOutput`, `createStructuredOutputSpec`, `decodeTautStream`, `wrapToolExecute`)
 - `packages/python/` — 런타임 의존성 0개 Python 3.10+ 패키지 `taut-format` (115개 Conformance 벡터, 스트리밍 파서, 1,700건 퍼징, PEP 561 타입 지원)
 - `packages/swift/` — 런타임 의존성 0개 Swift 5.9+ SPM 패키지 `TautFormat` (115개 Conformance 벡터 + RFC 8259 JSON 브릿지·Dual-Read)
+- `packages/rust/` — 런타임 의존성 0개 Rust 크레이트 `taut-format` (115개 Conformance 벡터, 스트리밍 파서, 1,500건 퍼징, RFC 8259 JSON 브릿지)
+- `packages/go/` — 런타임 의존성 0개 Go 모듈 `taut-format` (115개 Conformance 벡터, 스트리밍 파서, 1,500건 퍼징, RFC 8259 JSON 브릿지)
 - `apps/playground/` — 정적 웹 플레이그라운드(`JSON` · `TAUT Canonical` · `Interactive View` + `@.` 절단 복구 시뮬레이터 + `Schema → GBNF` 스튜디오)
+- `editors/vscode/` — VS Code / Cursor / Windsurf 확장 (`taut-format-vscode`: v1.1 TextMate 문법, 실시간 진단, 저장 시 자동 정규화, `JSON ↔ TAUT` 변환, Interactive Preview)
 - `benchmarks/` — 4개 그룹 × 6대 축 재현형 벤치마크 스위트 및 `RESULTS.md`
-- `docs/adr/` — 영문 설계 결정 기록(`ADR-0001`–`ADR-0010`)
+- `docs/adr/` — 영문 설계 결정 기록(`ADR-0001`–`ADR-0011`)
 - `docs/i18n/` — 다국어 README 번역본(`README.ko.md`)
 
 ### 뷰어 생태계 로드맵
 
 - [x] **웹 플레이그라운드 Interactive View:** 표·계층 렌더링, 클릭 인라인 편집(Canonical 자동 동기화), `@.` 절단 복구 시뮬레이터
-- [ ] **IDE 확장 (VS Code / Cursor):** `.taut` 실시간 프리뷰, 인라인 편집, 저장 시 자동 정규화
+- [x] **IDE 확장 (VS Code / Cursor):** TextMate v1.1 문법, 실시간 진단, 저장 시 Canonical 자동 정규화, `JSON ↔ TAUT` 변환 및 사이드 패널 Interactive Preview (`editors/vscode/`)
 - [ ] **OS 네이티브 프리뷰 (macOS Quick Look):** Finder에서 `.taut` 파일 즉시 읽기
 
 ## 커뮤니티 · 기여 · 보안
