@@ -38,3 +38,45 @@ pub fn to_json(taut_str: &str) -> Result<String, TautError> {
     stringify_json(&val)
         .map_err(|msg| TautError::new(TautErrorCode::InvalidNumber, msg, 0, 1, 1))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_roundtrip_and_canonical_format() {
+        let raw = r#"{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}"#;
+        let taut = from_json(raw, &StringifyOptions::default()).unwrap();
+        assert!(taut.contains("@users[id name]\n1 Alice\n2 Bob\n@.\n"));
+        let back = to_json(&taut).unwrap();
+        assert_eq!(parse_json(&back).unwrap(), parse_json(raw).unwrap());
+    }
+
+    #[test]
+    fn deterministic_truncation_recovery() {
+        let rec = recover("@users[id name]\n1 Alice\n2 Bob\n", ParseOptions::default());
+        assert!(rec.truncated);
+        assert!(rec.error.is_none());
+        assert_eq!(rec.active_section.as_deref(), Some("users"));
+        assert!(rec.value.is_some());
+    }
+
+    #[test]
+    fn layer2_incremental_patch() {
+        let base = parse_json(r#"{"users":[{"id":1,"name":"Alice","active":false}]}"#).unwrap();
+        let patch = "%v 1\n%mode patch\n@users[id!:i active:b]\n1 true\n@.\n";
+        let updated = apply_patch(&base, patch).unwrap();
+        let expected = parse_json(r#"{"users":[{"id":1,"name":"Alice","active":true}]}"#).unwrap();
+        assert_eq!(updated, expected);
+    }
+
+    #[test]
+    fn stream_parser_emits_rows() {
+        let mut sp = TautStreamParser::new(ParseOptions::default(), true);
+        let rows = sp.push("@users[id name]\n1 Alice\n2 Bob\n@.\n");
+        let res = sp.finish();
+        assert!(!res.truncated);
+        assert!(sp.is_complete());
+        assert_eq!(rows.len(), 2);
+    }
+}

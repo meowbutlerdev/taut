@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	taut "taut-format"
+	taut "github.com/meowbutlerdev/taut/packages/go"
 )
 
 type fixtureFile struct {
@@ -21,6 +21,9 @@ type fixtureFile struct {
 func loadFixtureFiles(t *testing.T, subdir string) []fixtureFile {
 	t.Helper()
 	dir := filepath.Join("..", "..", "spec", "conformance", subdir)
+	if _, err := os.Stat(dir); os.IsNotExist(err) {
+		t.Skipf("skipping monorepo conformance fixtures (%s not present)", dir)
+	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatalf("failed to read %s: %v", dir, err)

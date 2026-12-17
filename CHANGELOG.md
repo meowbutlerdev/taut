@@ -4,6 +4,20 @@ All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-form
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.1] - 2026-12-17
+
+### Added
+- **Official `crates.io` Publishing Pipeline (`packages/rust/`, `.github/workflows/release.yml`):**
+  - Added `publish-crates` job to `.github/workflows/release.yml` gated on all 4 language test suites (`verify`, `verify-python`, `verify-rust`, `verify-go`).
+  - Added `readme`, `homepage`, and `exclude = ["tests/conformance.rs"]` packaging metadata to `packages/rust/Cargo.toml`, plus self-contained unit tests in `packages/rust/src/lib.rs` so `cargo publish` tarball verification runs offline without requiring parent monorepo fixtures.
+  - Added `cargo add taut-format` installation guide to `packages/rust/README.md`.
+- **Official Go `go get` Submodule Distribution (`packages/go/`):**
+  - Switched `packages/go/go.mod` to the canonical GitHub module path for `go get` installation alongside the `packages/go/v1.8.1` submodule tag.
+  - Updated `packages/go/conformance_test.go` to gracefully skip monorepo-only fixture lookups when tested outside the monorepo while keeping streaming, JSON bridge, and 1,500-case fuzzing active everywhere.
+
+### Changed
+- Synchronized lockstep version `1.8.1` across all 12 package manifests (`core`, `schema-gbnf`, `cli`, `mcp`, `ai`, `playground`, `editors/vscode`, `benchmarks`, `packages/python/pyproject.toml`, `packages/python/src/taut_format/__init__.py`, `packages/rust/Cargo.toml`, and `packages/go/version.go`; format specification remains `Spec v1.1`), and updated `README.md` and `docs/i18n/README.ko.md`.
+
 ## [1.8.0] - 2026-12-17
 
 ### Added
