@@ -63,3 +63,12 @@ jobs:
       - name: Test Swift (115 Conformance & JSON Bridge)
         working-directory: packages/swift
         run: swift test
+
+  verify-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Test Rust (115 Conformance, Streaming, 1,500 Fuzz)
+        run: cargo test --manifest-path packages/rust/Cargo.toml

@@ -209,6 +209,7 @@ const patched = applyPatch(
 - `packages/ai/` — Zero-dependency `@taut-format/ai` framework-agnostic AI/LLM adapter (`toPromptContext`, `parseModelOutput`, `createStructuredOutputSpec`, `decodeTautStream`, `wrapToolExecute`)
 - `packages/python/` — Zero-dependency Python 3.10+ package `taut-format` (115 conformance vectors, streaming parser, 1,700-case fuzzing, PEP 561 typed)
 - `packages/swift/` — Zero-dependency Swift 5.9+ SPM package `TautFormat` (115 conformance vectors + RFC 8259 JSON bridge & dual-read)
+- `packages/rust/` — Zero-dependency Rust crate `taut-format` (115 conformance vectors, streaming parser, 1,500-case fuzzing, RFC 8259 JSON bridge)
 - `apps/playground/` — Static Web Playground (`JSON` · `TAUT Canonical` · `Interactive View` + `@.` Truncation Recovery Simulator + `Schema → GBNF` Studio)
 - `editors/vscode/` — VS Code / Cursor / Windsurf extension (`taut-format-vscode`: v1.1 TextMate syntax, real-time diagnostics, canonical format on save, `JSON ↔ TAUT` conversion, Interactive Preview)
 - `benchmarks/` — Reproducible 4-group × 6-axis benchmark suite and `RESULTS.md`

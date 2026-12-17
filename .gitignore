@@ -5,6 +5,8 @@ node_modules/
 # Build outputs
 dist/
 build/
+target/
+packages/rust/Cargo.lock
 .build/
 .swiftpm/
 .turbo/
