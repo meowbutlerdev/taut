@@ -210,14 +210,15 @@ const patched = applyPatch(
 - `packages/python/` — Zero-dependency Python 3.10+ package `taut-format` (115 conformance vectors, streaming parser, 1,700-case fuzzing, PEP 561 typed)
 - `packages/swift/` — Zero-dependency Swift 5.9+ SPM package `TautFormat` (115 conformance vectors + RFC 8259 JSON bridge & dual-read)
 - `apps/playground/` — Static Web Playground (`JSON` · `TAUT Canonical` · `Interactive View` + `@.` Truncation Recovery Simulator + `Schema → GBNF` Studio)
+- `editors/vscode/` — VS Code / Cursor / Windsurf extension (`taut-format-vscode`: v1.1 TextMate syntax, real-time diagnostics, canonical format on save, `JSON ↔ TAUT` conversion, Interactive Preview)
 - `benchmarks/` — Reproducible 4-group × 6-axis benchmark suite and `RESULTS.md`
-- `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0010`)
+- `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0011`)
 - `docs/i18n/` — Localized README translations (`README.ko.md`)
 
 ### Viewer Ecosystem Roadmap
 
 - [x] **Web Playground Interactive View:** Structured tables, collapsible objects, click-to-edit values synced live to Canonical Form, and `@.` truncation simulator
-- [ ] **IDE Extension (VS Code / Cursor):** Live `.taut` preview, inline editing, and canonical formatting on save
+- [x] **IDE Extension (VS Code / Cursor):** TextMate v1.1 highlighting, real-time diagnostics, canonical formatting on save, `JSON ↔ TAUT` conversion, and side-panel Interactive Preview (`editors/vscode/`)
 - [ ] **OS Native Preview (macOS Quick Look):** Instant readable preview of `.taut` files directly from Finder
 
 ## Community, Contributing & Security
