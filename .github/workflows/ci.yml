@@ -72,3 +72,18 @@ jobs:
 
       - name: Test Rust (115 Conformance, Streaming, 1,500 Fuzz)
         run: cargo test --manifest-path packages/rust/Cargo.toml
+
+  verify-go:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.22"
+
+      - name: Test Go (115 Conformance, Streaming, 1,500 Fuzz)
+        working-directory: packages/go
+        run: go test -v ./...
