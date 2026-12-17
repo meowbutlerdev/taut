@@ -1,0 +1,33 @@
+# TAUT Language Support for VS Code & Cursor
+
+First-class editor support for **TAUT** (*Token-Aligned Unified Text*, `.taut`) — a token-efficient, LL(1) single-pass serialization format designed for AI agents, constrained decoding, and zero-noise Git diffs.
+
+Works seamlessly in **Visual Studio Code**, **Cursor**, and **Windsurf** (via VSIX / Open VSX).
+
+## Features
+
+- **TAUT v1.1 Syntax Highlighting:** Full TextMate grammar covering `%` envelope directives, `$hash` interning dictionary entries, `@path` sections, `@path[cols]` tables with primary-key (`!`) and type (`:i`, `:n`, `:s`, `:b`, `:a`, `:o`, `?`) hints, v1.1 hybrid tables (`@path[+]`, `@path[.]`), array cursors (`@path[]`), absent/patch `~` tokens, `|` multiline blocks, `&scheme:id` blob references, and the `@.` EOF sentinel.
+- **Real-Time Diagnostics:** Instant validation backed directly by `@taut-format/core` with exact line/column ranges, error codes, and truncation recovery hints.
+- **Canonical Format on Save:** Built-in `DocumentFormattingEditProvider` powered by `@taut-format/core` `format()` (UTF-8 key sorting, 0-indent canonical form, deterministic table compression). Automatically skips formatting if the buffer has syntax errors so work-in-progress edits are never corrupted.
+- **Bidirectional `JSON ↔ TAUT` Conversion:**
+  - `TAUT: Convert JSON to TAUT` — convert an active JSON document or selection into Canonical TAUT in a side tab with live token savings.
+  - `TAUT: Convert TAUT to JSON` — convert an active `.taut` document or selection into formatted JSON.
+- **Interactive Preview (`Cmd+Shift+V` / `Ctrl+Shift+V`):**
+  - Side-panel Webview with live sync as you edit.
+  - **Tables** view visualizing extracted tabular arrays (explicitly distinguishing absent `~` keys from `null`), **Tree** explorer, **JSON** output with one-click copy, **$hash Dictionary** inspector, and estimated `o200k_base` token savings vs. minified JSON.
+
+## Settings
+
+| Setting | Default | Description |
+| :--- | :--- | :--- |
+| `taut.format.intern` | `true` | Enable FNV-1a 64-bit hash-based value interning (`$hash`) when formatting or converting to TAUT. |
+| `taut.diagnostics.coreOnly` | `false` | Strictly enforce Layer 1 Core JSON-only rules (flag Layer 2 envelope/patch/blob syntax). |
+| `taut.diagnostics.debounceMs` | `150` | Debounce delay (ms) before re-validating a modified `.taut` buffer. |
+
+## Local Packaging (`.vsix`)
+
+```bash
+pnpm --filter taut-format-vscode package
+```
+
+Install the generated `.vsix` in VS Code or Cursor via **Extensions → `...` → Install from VSIX...**.

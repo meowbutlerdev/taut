@@ -22,7 +22,7 @@ jobs:
           EXPECTED="${RELEASE_TAG#v}"
           echo "Release tag: ${RELEASE_TAG} (expected version: ${EXPECTED})"
 
-          for pkg in packages/core/package.json packages/schema-gbnf/package.json packages/cli/package.json packages/mcp/package.json packages/ai/package.json apps/playground/package.json benchmarks/package.json; do
+          for pkg in packages/core/package.json packages/schema-gbnf/package.json packages/cli/package.json packages/mcp/package.json packages/ai/package.json apps/playground/package.json editors/vscode/package.json benchmarks/package.json; do
             ACTUAL=$(node -p "require('./${pkg}').version")
             if [ "${ACTUAL}" != "${EXPECTED}" ]; then
               echo "::error::Version mismatch in ${pkg}: expected ${EXPECTED}, got ${ACTUAL}"
@@ -39,6 +39,18 @@ jobs:
           PY_INIT_VERSION=$(python3 -c "import re, pathlib; m = re.search(r'^__version__\s*=\s*\"([^\"]+)\"', pathlib.Path('packages/python/src/taut_format/__init__.py').read_text(encoding='utf-8'), re.M); print(m.group(1) if m else '')")
           if [ "${PY_INIT_VERSION}" != "${EXPECTED}" ]; then
             echo "::error::Version mismatch in packages/python/src/taut_format/__init__.py: expected ${EXPECTED}, got ${PY_INIT_VERSION}"
+            exit 1
+          fi
+
+          RUST_VERSION=$(python3 -c "import tomllib; print(tomllib.load(open('packages/rust/Cargo.toml', 'rb'))['package']['version'])")
+          if [ "${RUST_VERSION}" != "${EXPECTED}" ]; then
+            echo "::error::Version mismatch in packages/rust/Cargo.toml: expected ${EXPECTED}, got ${RUST_VERSION}"
+            exit 1
+          fi
+
+          GO_VERSION=$(python3 -c "import re, pathlib; m = re.search(r'^const Version\s*=\s*\"([^\"]+)\"', pathlib.Path('packages/go/version.go').read_text(encoding='utf-8'), re.M); print(m.group(1) if m else '')")
+          if [ "${GO_VERSION}" != "${EXPECTED}" ]; then
+            echo "::error::Version mismatch in packages/go/version.go: expected ${EXPECTED}, got ${GO_VERSION}"
             exit 1
           fi
 
@@ -83,8 +95,34 @@ jobs:
           PYTHONPATH: src:tests
         run: python3 -m unittest discover -s tests -v
 
+  verify-rust:
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Test Rust (115 Conformance, Streaming, 1,500 Fuzz)
+        run: cargo test --manifest-path packages/rust/Cargo.toml
+
+  verify-go:
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.22"
+
+      - name: Test Go (115 Conformance, Streaming, 1,500 Fuzz)
+        working-directory: packages/go
+        run: go test -v ./...
+
   publish-npm:
-    needs: [verify, verify-python]
+    needs: [verify, verify-python, verify-rust, verify-go]
     if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     environment: npm
@@ -120,7 +158,7 @@ jobs:
         run: pnpm --filter "./packages/*" publish --access public --provenance --no-git-checks
 
   publish-pypi:
-    needs: [verify, verify-python]
+    needs: [verify, verify-python, verify-rust, verify-go]
     if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     environment: pypi

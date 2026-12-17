@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.1)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.1` Specification (ADR 0001–0010, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.7.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.7.0`), CLI (`@taut-format/cli@1.7.0`), MCP Server & Middleware (`@taut-format/mcp@1.7.0`), AI/LLM Adapter (`@taut-format/ai@1.7.0`), Python (`taut-format@1.7.0`), Swift SPM (`TautFormat`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.7.0`) are live.
+> **Status:** `v1.1` Specification (ADR 0001–0011, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.8.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.8.0`), CLI (`@taut-format/cli@1.8.0`), MCP Server & Middleware (`@taut-format/mcp@1.8.0`), AI/LLM Adapter (`@taut-format/ai@1.8.0`), Python (`taut-format@1.8.0`), Swift SPM (`TautFormat`), Rust (`taut-format@1.8.0`), Go (`taut-format@1.8.0`), VS Code / Cursor Extension (`editors/vscode/`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.8.0`) are live.
 
 ## Why TAUT?
 
@@ -157,6 +157,22 @@ data = taut.parse_core(text)                 # Strict JSON 1:1 lossless round-tr
 rec = taut.recover("@users[id name]\n1 Alice\n")  # Heuristic-free truncation recovery
 ```
 
+### Rust (`packages/rust/`) & Go (`packages/go/`)
+
+```rust
+use taut_format::{from_json, parse_core, recover, ParseOptions, StringifyOptions};
+
+let taut = from_json(r#"{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}"#, &StringifyOptions::default())?;
+let data = parse_core(&taut)?;
+let rec = recover("@users[id name]\n1 Alice\n", ParseOptions::default());
+```
+
+```go
+text, _ := taut.FromJSON(`{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}`, nil)
+data, _ := taut.ParseCore(text)
+rec := taut.Recover("@users[id name]\n1 Alice\n", nil)
+```
+
 ### Monorepo Development
 
 ```bash
@@ -209,15 +225,18 @@ const patched = applyPatch(
 - `packages/ai/` — Zero-dependency `@taut-format/ai` framework-agnostic AI/LLM adapter (`toPromptContext`, `parseModelOutput`, `createStructuredOutputSpec`, `decodeTautStream`, `wrapToolExecute`)
 - `packages/python/` — Zero-dependency Python 3.10+ package `taut-format` (115 conformance vectors, streaming parser, 1,700-case fuzzing, PEP 561 typed)
 - `packages/swift/` — Zero-dependency Swift 5.9+ SPM package `TautFormat` (115 conformance vectors + RFC 8259 JSON bridge & dual-read)
+- `packages/rust/` — Zero-dependency Rust crate `taut-format` (115 conformance vectors, streaming parser, 1,500-case fuzzing, RFC 8259 JSON bridge)
+- `packages/go/` — Zero-dependency Go module `taut-format` (115 conformance vectors, streaming parser, 1,500-case fuzzing, RFC 8259 JSON bridge)
 - `apps/playground/` — Static Web Playground (`JSON` · `TAUT Canonical` · `Interactive View` + `@.` Truncation Recovery Simulator + `Schema → GBNF` Studio)
+- `editors/vscode/` — VS Code / Cursor / Windsurf extension (`taut-format-vscode`: v1.1 TextMate syntax, real-time diagnostics, canonical format on save, `JSON ↔ TAUT` conversion, Interactive Preview)
 - `benchmarks/` — Reproducible 4-group × 6-axis benchmark suite and `RESULTS.md`
-- `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0010`)
+- `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0011`)
 - `docs/i18n/` — Localized README translations (`README.ko.md`)
 
 ### Viewer Ecosystem Roadmap
 
 - [x] **Web Playground Interactive View:** Structured tables, collapsible objects, click-to-edit values synced live to Canonical Form, and `@.` truncation simulator
-- [ ] **IDE Extension (VS Code / Cursor):** Live `.taut` preview, inline editing, and canonical formatting on save
+- [x] **IDE Extension (VS Code / Cursor):** TextMate v1.1 highlighting, real-time diagnostics, canonical formatting on save, `JSON ↔ TAUT` conversion, and side-panel Interactive Preview (`editors/vscode/`)
 - [ ] **OS Native Preview (macOS Quick Look):** Instant readable preview of `.taut` files directly from Finder
 
 ## Community, Contributing & Security
