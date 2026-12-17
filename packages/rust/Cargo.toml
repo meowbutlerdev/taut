@@ -1,12 +1,15 @@
 [package]
 name = "taut-format"
-version = "1.8.0"
+version = "1.8.1"
 edition = "2021"
 rust-version = "1.70"
 license = "MIT"
+readme = "README.md"
 description = "Zero-dependency 1-byte LL(1) parser, canonical serializer, streaming truncation recovery engine, and incremental patch applier for TAUT (Spec v1.1)"
+homepage = "https://github.com/meowbutlerdev/taut"
 repository = "https://github.com/meowbutlerdev/taut"
 keywords = ["taut", "llm", "serialization", "json", "streaming"]
 categories = ["encoding", "parser-implementations"]
+exclude = ["tests/conformance.rs"]
 
 [dependencies]
