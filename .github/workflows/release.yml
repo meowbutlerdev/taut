@@ -48,6 +48,12 @@ jobs:
             exit 1
           fi
 
+          GO_VERSION=$(python3 -c "import re, pathlib; m = re.search(r'^const Version\s*=\s*\"([^\"]+)\"', pathlib.Path('packages/go/version.go').read_text(encoding='utf-8'), re.M); print(m.group(1) if m else '')")
+          if [ "${GO_VERSION}" != "${EXPECTED}" ]; then
+            echo "::error::Version mismatch in packages/go/version.go: expected ${EXPECTED}, got ${GO_VERSION}"
+            exit 1
+          fi
+
           echo "All Lockstep versions match ${EXPECTED}."
 
       - name: Setup pnpm
