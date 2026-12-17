@@ -1,0 +1,12 @@
+# Smithery configuration for @taut-format/mcp (stdio MCP server)
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties: {}
+    additionalProperties: false
+  commandFunction: |-
+    () => ({
+      command: "npx",
+      args: ["-y", "@taut-format/mcp"]
+    })
