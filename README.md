@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.1)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.1` Specification (ADR 0001–0010, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.7.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.7.0`), CLI (`@taut-format/cli@1.7.0`), MCP Server & Middleware (`@taut-format/mcp@1.7.0`), AI/LLM Adapter (`@taut-format/ai@1.7.0`), Python (`taut-format@1.7.0`), Swift SPM (`TautFormat`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.7.0`) are live.
+> **Status:** `v1.1` Specification (ADR 0001–0011, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.8.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.8.0`), CLI (`@taut-format/cli@1.8.0`), MCP Server & Middleware (`@taut-format/mcp@1.8.0`), AI/LLM Adapter (`@taut-format/ai@1.8.0`), Python (`taut-format@1.8.0`), Swift SPM (`TautFormat`), Rust (`taut-format@1.8.0`), Go (`taut-format@1.8.0`), VS Code / Cursor Extension (`editors/vscode/`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.8.0`) are live.
 
 ## Why TAUT?
 
@@ -155,6 +155,22 @@ import taut_format as taut
 text = taut.stringify({"users": [{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}]})
 data = taut.parse_core(text)                 # Strict JSON 1:1 lossless round-trip
 rec = taut.recover("@users[id name]\n1 Alice\n")  # Heuristic-free truncation recovery
+```
+
+### Rust (`packages/rust/`) & Go (`packages/go/`)
+
+```rust
+use taut_format::{from_json, parse_core, recover, ParseOptions, StringifyOptions};
+
+let taut = from_json(r#"{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}"#, &StringifyOptions::default())?;
+let data = parse_core(&taut)?;
+let rec = recover("@users[id name]\n1 Alice\n", ParseOptions::default());
+```
+
+```go
+text, _ := taut.FromJSON(`{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}`, nil)
+data, _ := taut.ParseCore(text)
+rec := taut.Recover("@users[id name]\n1 Alice\n", nil)
 ```
 
 ### Monorepo Development
