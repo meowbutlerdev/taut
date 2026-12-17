@@ -1,0 +1,166 @@
+{
+  "name": "taut-format-vscode",
+  "displayName": "TAUT Language Support",
+  "description": "Syntax highlighting, real-time diagnostics, canonical formatting on save, JSON <-> TAUT conversion, and Interactive View preview for TAUT (.taut) files.",
+  "version": "1.7.0",
+  "private": true,
+  "type": "module",
+  "publisher": "meowbutlerdev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meowbutlerdev/taut.git",
+    "directory": "editors/vscode"
+  },
+  "categories": [
+    "Programming Languages",
+    "Formatters",
+    "Linters",
+    "Visualization"
+  ],
+  "keywords": [
+    "taut",
+    "taut-format",
+    "llm",
+    "json",
+    "token",
+    "formatter",
+    "preview"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "activationEvents": [
+    "onLanguage:taut",
+    "onCommand:taut.convertJsonToTaut",
+    "onCommand:taut.convertTautToJson",
+    "onCommand:taut.openPreview",
+    "onCommand:taut.formatDocument"
+  ],
+  "main": "./dist/extension.cjs",
+  "contributes": {
+    "languages": [
+      {
+        "id": "taut",
+        "aliases": [
+          "TAUT",
+          "taut"
+        ],
+        "extensions": [
+          ".taut"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "taut",
+        "scopeName": "source.taut",
+        "path": "./syntaxes/taut.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "taut.formatDocument",
+        "title": "Format Document (Canonical)",
+        "category": "TAUT"
+      },
+      {
+        "command": "taut.convertJsonToTaut",
+        "title": "Convert JSON to TAUT",
+        "category": "TAUT"
+      },
+      {
+        "command": "taut.convertTautToJson",
+        "title": "Convert TAUT to JSON",
+        "category": "TAUT"
+      },
+      {
+        "command": "taut.openPreview",
+        "title": "Open Interactive Preview",
+        "category": "TAUT",
+        "icon": "$(open-preview)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "when": "editorLangId == taut",
+          "command": "taut.openPreview",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "when": "editorLangId == taut",
+          "command": "taut.formatDocument",
+          "group": "1_modification"
+        },
+        {
+          "when": "editorLangId == taut",
+          "command": "taut.convertTautToJson",
+          "group": "1_modification"
+        },
+        {
+          "when": "editorLangId == taut",
+          "command": "taut.openPreview",
+          "group": "navigation"
+        },
+        {
+          "when": "editorLangId == json || editorLangId == jsonc",
+          "command": "taut.convertJsonToTaut",
+          "group": "1_modification"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "taut.openPreview",
+        "key": "ctrl+shift+v",
+        "mac": "cmd+shift+v",
+        "when": "editorLangId == taut"
+      }
+    ],
+    "configuration": {
+      "title": "TAUT",
+      "properties": {
+        "taut.format.intern": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable FNV-1a 64-bit hash-based value interning ($hash) when formatting or converting to TAUT."
+        },
+        "taut.diagnostics.coreOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "Strictly enforce Layer 1 Core JSON-only rules (flag Layer 2 envelope/patch/blob syntax as errors)."
+        },
+        "taut.diagnostics.debounceMs": {
+          "type": "number",
+          "default": 150,
+          "minimum": 0,
+          "maximum": 2000,
+          "description": "Debounce delay in milliseconds before re-validating a modified .taut document."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[taut]": {
+        "editor.defaultFormatter": "meowbutlerdev.taut-format-vscode",
+        "editor.insertSpaces": true,
+        "editor.tabSize": 2
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "package": "pnpm build && npx --yes @vscode/vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "@taut-format/core": "workspace:*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
+  }
+}

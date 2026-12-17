@@ -1,0 +1,264 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "TAUT",
+  "scopeName": "source.taut",
+  "fileTypes": ["taut"],
+  "patterns": [
+    { "include": "#eof-sentinel" },
+    { "include": "#envelope" },
+    { "include": "#dict-entry" },
+    { "include": "#root-value" },
+    { "include": "#table-section" },
+    { "include": "#section-header" },
+    { "include": "#multiline-line" },
+    { "include": "#patch-delete-key" },
+    { "include": "#kv-line" }
+  ],
+  "repository": {
+    "eof-sentinel": {
+      "name": "meta.eof.taut",
+      "match": "^[ \\t]*(@\\.)[ \\t]*$",
+      "captures": {
+        "1": { "name": "keyword.control.eof.taut" }
+      }
+    },
+    "envelope": {
+      "name": "meta.envelope.taut",
+      "begin": "^[ \\t]*(%[A-Za-z_][A-Za-z0-9_-]*)(?=[ \\t])",
+      "beginCaptures": {
+        "1": { "name": "keyword.control.directive.taut" }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "name": "meta.envelope.count-pair.taut",
+          "match": "([A-Za-z_][A-Za-z0-9_.-]*)(=)(0|[1-9][0-9]*)",
+          "captures": {
+            "1": { "name": "entity.name.section.taut" },
+            "2": { "name": "keyword.operator.assignment.taut" },
+            "3": { "name": "constant.numeric.integer.taut" }
+          }
+        },
+        { "include": "#inline-value" }
+      ]
+    },
+    "dict-entry": {
+      "name": "meta.dictionary.entry.taut",
+      "begin": "^[ \\t]*(\\$[0-9a-z]{2,})(?=[ \\t])",
+      "beginCaptures": {
+        "1": { "name": "variable.other.constant.alias.taut" }
+      },
+      "end": "$",
+      "patterns": [
+        { "include": "#quoted-string" }
+      ]
+    },
+    "root-value": {
+      "name": "meta.root-value.taut",
+      "begin": "^[ \\t]*(@=)(?=[ \\t])",
+      "beginCaptures": {
+        "1": { "name": "keyword.operator.root-value.taut" }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "name": "keyword.operator.multiline.taut",
+          "match": "\\|[ \\t]*$"
+        },
+        { "include": "#inline-value" }
+      ]
+    },
+    "table-section": {
+      "name": "meta.section.table.taut",
+      "begin": "^[ \\t]*(@)((?:(?:[A-Za-z_][A-Za-z0-9_-]*|\"(?:\\\\.|[^\"\\\\])*\")(?:\\[\\])?(?:\\.(?:[A-Za-z_][A-Za-z0-9_-]*|\"(?:\\\\.|[^\"\\\\])*\")(?:\\[\\])?)*)?)(\\[)(?:(\\+)|(?!\\.\\])([^\\]]+))(\\])[ \\t]*$",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.section.taut" },
+        "2": { "name": "entity.name.section.taut" },
+        "3": { "name": "punctuation.section.brackets.begin.taut" },
+        "4": { "name": "keyword.operator.table-append.taut" },
+        "5": {
+          "patterns": [
+            { "include": "#table-col-def" }
+          ]
+        },
+        "6": { "name": "punctuation.section.brackets.end.taut" }
+      },
+      "end": "(?=^[ \\t]*@)",
+      "patterns": [
+        {
+          "name": "meta.table.patch-delete-row.taut",
+          "begin": "^[ \\t]*(~)(?=[^ \\t\\r\\n])",
+          "beginCaptures": {
+            "1": { "name": "keyword.operator.patch-delete.taut" }
+          },
+          "end": "$",
+          "patterns": [
+            { "include": "#inline-value" }
+          ]
+        },
+        {
+          "name": "meta.table.row.taut",
+          "begin": "^[ \\t]*(?=[^ \\t\\r\\n@])",
+          "end": "$",
+          "patterns": [
+            { "include": "#absent-token" },
+            { "include": "#inline-value" }
+          ]
+        }
+      ]
+    },
+    "table-col-def": {
+      "patterns": [
+        {
+          "name": "meta.table.column.taut",
+          "match": "([A-Za-z_][A-Za-z0-9_-]*|\"(?:\\\\.|[^\"\\\\])*\")(!)?(?::([insbao])(\\?)?)?",
+          "captures": {
+            "1": { "name": "variable.parameter.column.taut" },
+            "2": { "name": "keyword.operator.primary-key.taut" },
+            "3": { "name": "storage.type.taut" },
+            "4": { "name": "keyword.operator.nullable.taut" }
+          }
+        }
+      ]
+    },
+    "section-header": {
+      "name": "meta.section.header.taut",
+      "match": "^[ \\t]*(@)((?:(?:[A-Za-z_][A-Za-z0-9_-]*|\"(?:\\\\.|[^\"\\\\])*\")(?:\\[\\])?(?:\\.(?:[A-Za-z_][A-Za-z0-9_-]*|\"(?:\\\\.|[^\"\\\\])*\")(?:\\[\\])?)*)?)(\\[\\.\\]|\\[\\])?(?:([ \\t]+)(~))?[ \\t]*$",
+      "captures": {
+        "1": { "name": "punctuation.definition.section.taut" },
+        "2": { "name": "entity.name.section.taut" },
+        "3": { "name": "keyword.operator.section-modifier.taut" },
+        "5": { "name": "keyword.operator.patch-delete.taut" }
+      }
+    },
+    "multiline-line": {
+      "name": "meta.multiline.taut",
+      "match": "^[ \\t]*(\\|)(.*)$",
+      "captures": {
+        "1": { "name": "punctuation.definition.multiline.taut" },
+        "2": { "name": "string.unquoted.multiline.taut" }
+      }
+    },
+    "patch-delete-key": {
+      "name": "meta.patch.delete-key.taut",
+      "match": "^[ \\t]*(~)([A-Za-z_][A-Za-z0-9_-]*|\"(?:\\\\.|[^\"\\\\])*\")[ \\t]*$",
+      "captures": {
+        "1": { "name": "keyword.operator.patch-delete.taut" },
+        "2": { "name": "support.type.property-name.taut" }
+      }
+    },
+    "kv-line": {
+      "name": "meta.key-value.taut",
+      "begin": "^[ \\t]*([A-Za-z_][A-Za-z0-9_-]*|\"(?:\\\\.|[^\"\\\\])*\")(?=[ \\t])",
+      "beginCaptures": {
+        "1": { "name": "support.type.property-name.taut" }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "name": "keyword.operator.multiline.taut",
+          "match": "\\|[ \\t]*$"
+        },
+        { "include": "#inline-value" }
+      ]
+    },
+    "absent-token": {
+      "name": "constant.language.absent.taut",
+      "match": "(?<=^|[ \\t])~(?=$|[ \\t])"
+    },
+    "inline-value": {
+      "patterns": [
+        { "include": "#quoted-string" },
+        { "include": "#blob-ref" },
+        { "include": "#alias-ref" },
+        { "include": "#inline-array" },
+        { "include": "#inline-object" },
+        { "include": "#number" },
+        { "include": "#boolean-null" },
+        { "include": "#bare-value" }
+      ]
+    },
+    "quoted-string": {
+      "name": "string.quoted.double.taut",
+      "begin": "\"",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.string.begin.taut" }
+      },
+      "end": "\"",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.taut" }
+      },
+      "patterns": [
+        {
+          "name": "constant.character.escape.taut",
+          "match": "\\\\(?:\"|\u005c\u005c|/|b|f|n|r|t|u[0-9A-Fa-f]{4})"
+        },
+        {
+          "name": "invalid.illegal.unrecognized-string-escape.taut",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "blob-ref": {
+      "name": "meta.blob-ref.taut",
+      "match": "(&)([A-Za-z_][A-Za-z0-9_-]*)(:)([A-Za-z0-9_./-]+)((?:;[A-Za-z_][A-Za-z0-9_-]*=[A-Za-z0-9_./-]+)*)",
+      "captures": {
+        "1": { "name": "punctuation.definition.blob.taut" },
+        "2": { "name": "entity.name.type.blob-scheme.taut" },
+        "3": { "name": "punctuation.separator.blob.taut" },
+        "4": { "name": "string.unquoted.blob-id.taut" },
+        "5": { "name": "variable.parameter.blob-params.taut" }
+      }
+    },
+    "alias-ref": {
+      "name": "variable.other.constant.alias.taut",
+      "match": "\\$[0-9a-z]{2,}"
+    },
+    "inline-array": {
+      "name": "meta.structure.array.taut",
+      "begin": "\\[",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.array.begin.taut" }
+      },
+      "end": "\\]",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.array.end.taut" }
+      },
+      "patterns": [
+        { "include": "#inline-value" }
+      ]
+    },
+    "inline-object": {
+      "name": "meta.structure.object.taut",
+      "begin": "\\{",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.object.begin.taut" }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.object.end.taut" }
+      },
+      "patterns": [
+        {
+          "match": "([A-Za-z_][A-Za-z0-9_-]*|\"(?:\\\\.|[^\"\\\\])*\")(?=[ \\t])",
+          "captures": {
+            "1": { "name": "support.type.property-name.taut" }
+          }
+        },
+        { "include": "#inline-value" }
+      ]
+    },
+    "number": {
+      "name": "constant.numeric.taut",
+      "match": "(?<=^|[ \\t\\[\\{])-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?(?=$|[ \\t\\]\\}])"
+    },
+    "boolean-null": {
+      "name": "constant.language.taut",
+      "match": "(?<=^|[ \\t\\[\\{])(?:true|false|null)(?=$|[ \\t\\]\\}])"
+    },
+    "bare-value": {
+      "name": "string.unquoted.bare.taut",
+      "match": "(?<=^|[ \\t\\[\\{])[A-Za-z_][A-Za-z0-9_./:-]*(?=$|[ \\t\\]\\}])"
+    }
+  }
+}
