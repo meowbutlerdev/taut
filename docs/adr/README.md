@@ -15,3 +15,4 @@ All foundational design decisions for the **TAUT** specification (`v1.0` & `v1.1
 | [ADR-0009](0009-mcp-context-compression.md) | Zero-Dependency MCP Context Compression Server & Middleware (`@taut-format/mcp`) | Accepted |
 | [ADR-0010](0010-ai-sdk-adapter.md) | Framework-Agnostic AI / LLM Adapter Package (`@taut-format/ai`) | Accepted |
 | [ADR-0011](0011-ide-extension-architecture.md) | IDE Extension Architecture (VS Code / Cursor MVP & Shared Language Services) | Accepted |
+| [ADR-0012](0012-universal-lsp-and-zed-extension.md) | Universal Language Server (`@taut-format/lsp`) & Zed Extension Architecture | Accepted |

@@ -223,20 +223,23 @@ const patched = applyPatch(
 - `packages/cli/` — Zero-dependency `@taut-format/cli` (`taut` binary: `encode`, `decode`, `format`, `validate`, `patch`, `recover`, `stats`, `gbnf`)
 - `packages/mcp/` — Zero-dependency `@taut-format/mcp` (`taut-mcp` stdio MCP server: 7 tools, 2 prompts, Savings Guard `compressToolResult` / `wrapMcpTool` middleware)
 - `packages/ai/` — Zero-dependency `@taut-format/ai` framework-agnostic AI/LLM adapter (`toPromptContext`, `parseModelOutput`, `createStructuredOutputSpec`, `decodeTautStream`, `wrapToolExecute`)
+- `packages/lsp/` — Zero-dependency `@taut-format/lsp` (`taut-lsp` stdio LSP 3.17 server: diagnostics, canonical formatting, `$hash` hover & go-to-definition, document outline, completions for Zed, Neovim, Helix, Emacs, Sublime Text)
 - `packages/python/` — Zero-dependency Python 3.10+ package `taut-format` (115 conformance vectors, streaming parser, 1,700-case fuzzing, PEP 561 typed)
 - `packages/swift/` — Zero-dependency Swift 5.9+ SPM package `TautFormat` (115 conformance vectors + RFC 8259 JSON bridge & dual-read)
 - `packages/rust/` — Zero-dependency Rust crate `taut-format` (115 conformance vectors, streaming parser, 1,500-case fuzzing, RFC 8259 JSON bridge)
 - `packages/go/` — Zero-dependency Go module `taut-format` (115 conformance vectors, streaming parser, 1,500-case fuzzing, RFC 8259 JSON bridge)
 - `apps/playground/` — Static Web Playground (`JSON` · `TAUT Canonical` · `Interactive View` + `@.` Truncation Recovery Simulator + `Schema → GBNF` Studio)
 - `editors/vscode/` — VS Code / Cursor / Windsurf extension (`taut-format-vscode`: v1.1 TextMate syntax, real-time diagnostics, canonical format on save, `JSON ↔ TAUT` conversion, Interactive Preview)
+- `editors/zed/` — Zed editor extension (`zed-taut`: native `zed_extension_api` integration with `@taut-format/lsp`, `.taut` language config, and Tree-sitter queries)
 - `benchmarks/` — Reproducible 4-group × 6-axis benchmark suite and `RESULTS.md`
-- `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0011`)
+- `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0012`)
 - `docs/i18n/` — Localized README translations (`README.ko.md`)
 
 ### Viewer Ecosystem Roadmap
 
 - [x] **Web Playground Interactive View:** Structured tables, collapsible objects, click-to-edit values synced live to Canonical Form, and `@.` truncation simulator
 - [x] **IDE Extension (VS Code / Cursor):** TextMate v1.1 highlighting, real-time diagnostics, canonical formatting on save, `JSON ↔ TAUT` conversion, and side-panel Interactive Preview (`editors/vscode/`)
+- [x] **Universal LSP & Zed Extension:** Zero-dependency `@taut-format/lsp` (`taut-lsp`) + native Zed extension (`editors/zed/`) for Zed, Neovim, Helix, Emacs, and Sublime Text
 - [ ] **OS Native Preview (macOS Quick Look):** Instant readable preview of `.taut` files directly from Finder
 
 ## Community, Contributing & Security
