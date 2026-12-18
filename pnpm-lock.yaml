@@ -247,6 +247,9 @@ importers:
       '@taut-format/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@taut-format/lsp':
+        specifier: workspace:*
+        version: link:../../packages/lsp
     devDependencies:
       esbuild:
         specifier: ^0.25.12
@@ -271,6 +274,12 @@ importers:
         version: link:../schema-gbnf
 
   packages/core: {}
+
+  packages/lsp:
+    dependencies:
+      '@taut-format/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/mcp:
     dependencies:

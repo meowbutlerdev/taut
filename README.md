@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.1)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.1` Specification (ADR 0001–0011, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.8.1`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.8.1`), CLI (`@taut-format/cli@1.8.1`), MCP Server & Middleware (`@taut-format/mcp@1.8.1`), AI/LLM Adapter (`@taut-format/ai@1.8.1`), Python (`taut-format@1.8.1`), Swift SPM (`TautFormat`), Rust (`taut-format@1.8.1`), Go (`taut-format@1.8.1`), VS Code / Cursor Extension (`editors/vscode/`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.8.1`) are live.
+> **Status:** `v1.1` Specification (ADR 0001–0012, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.9.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.9.0`), CLI (`@taut-format/cli@1.9.0`), MCP Server & Middleware (`@taut-format/mcp@1.9.0`), AI/LLM Adapter (`@taut-format/ai@1.9.0`), Universal LSP (`@taut-format/lsp@1.9.0`), Python (`taut-format@1.9.0`), Swift SPM (`TautFormat`), Rust (`taut-format@1.9.0`), Go (`taut-format@1.9.0`), VS Code / Cursor Extension (`editors/vscode/`), Zed Extension (`editors/zed/`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.9.0`) are live.
 
 ## Why TAUT?
 
@@ -223,20 +223,23 @@ const patched = applyPatch(
 - `packages/cli/` — Zero-dependency `@taut-format/cli` (`taut` binary: `encode`, `decode`, `format`, `validate`, `patch`, `recover`, `stats`, `gbnf`)
 - `packages/mcp/` — Zero-dependency `@taut-format/mcp` (`taut-mcp` stdio MCP server: 7 tools, 2 prompts, Savings Guard `compressToolResult` / `wrapMcpTool` middleware)
 - `packages/ai/` — Zero-dependency `@taut-format/ai` framework-agnostic AI/LLM adapter (`toPromptContext`, `parseModelOutput`, `createStructuredOutputSpec`, `decodeTautStream`, `wrapToolExecute`)
+- `packages/lsp/` — Zero-dependency `@taut-format/lsp` (`taut-lsp` stdio LSP 3.17 server: diagnostics, canonical formatting, `$hash` hover & go-to-definition, document outline, completions for Zed, Neovim, Helix, Emacs, Sublime Text)
 - `packages/python/` — Zero-dependency Python 3.10+ package `taut-format` (115 conformance vectors, streaming parser, 1,700-case fuzzing, PEP 561 typed)
 - `packages/swift/` — Zero-dependency Swift 5.9+ SPM package `TautFormat` (115 conformance vectors + RFC 8259 JSON bridge & dual-read)
 - `packages/rust/` — Zero-dependency Rust crate `taut-format` (115 conformance vectors, streaming parser, 1,500-case fuzzing, RFC 8259 JSON bridge)
 - `packages/go/` — Zero-dependency Go module `taut-format` (115 conformance vectors, streaming parser, 1,500-case fuzzing, RFC 8259 JSON bridge)
 - `apps/playground/` — Static Web Playground (`JSON` · `TAUT Canonical` · `Interactive View` + `@.` Truncation Recovery Simulator + `Schema → GBNF` Studio)
 - `editors/vscode/` — VS Code / Cursor / Windsurf extension (`taut-format-vscode`: v1.1 TextMate syntax, real-time diagnostics, canonical format on save, `JSON ↔ TAUT` conversion, Interactive Preview)
+- `editors/zed/` — Zed editor extension (`zed-taut`: native `zed_extension_api` integration with `@taut-format/lsp`, `.taut` language config, and Tree-sitter queries)
 - `benchmarks/` — Reproducible 4-group × 6-axis benchmark suite and `RESULTS.md`
-- `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0011`)
+- `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0012`)
 - `docs/i18n/` — Localized README translations (`README.ko.md`)
 
 ### Viewer Ecosystem Roadmap
 
 - [x] **Web Playground Interactive View:** Structured tables, collapsible objects, click-to-edit values synced live to Canonical Form, and `@.` truncation simulator
 - [x] **IDE Extension (VS Code / Cursor):** TextMate v1.1 highlighting, real-time diagnostics, canonical formatting on save, `JSON ↔ TAUT` conversion, and side-panel Interactive Preview (`editors/vscode/`)
+- [x] **Universal LSP & Zed Extension:** Zero-dependency `@taut-format/lsp` (`taut-lsp`) + native Zed extension (`editors/zed/`) for Zed, Neovim, Helix, Emacs, and Sublime Text
 - [ ] **OS Native Preview (macOS Quick Look):** Instant readable preview of `.taut` files directly from Finder
 
 ## Community, Contributing & Security

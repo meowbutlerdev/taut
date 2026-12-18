@@ -7,7 +7,7 @@
 
 <strong>TAUT (Spec v1.1)</strong>는 LLM 에이전트, 제약 디코딩(Constrained Decoding), 스트리밍 파이프라인, 그리고 **Zero-Noise Git Diff**를 위해 처음부터 설계된 **AI-네이티브** 데이터 직렬화 포맷입니다. **JSON 1:1 100% 무손실 왕복 변환**을 보장하며, 사람을 위한 인터랙티브 뷰어·편집 경험을 함께 제공합니다.
 
-> **현재 상태:** `v1.1` 공식 명세(ADR 0001–0011, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.8.1`), 스키마 컴파일 GBNF 생성기(`@taut-format/schema-gbnf@1.8.1`), CLI(`@taut-format/cli@1.8.1`), MCP 서버·미들웨어(`@taut-format/mcp@1.8.1`), AI/LLM 어댑터(`@taut-format/ai@1.8.1`), Python(`taut-format@1.8.1`), Swift SPM(`TautFormat`), Rust(`taut-format@1.8.1`), Go(`taut-format@1.8.1`), VS Code / Cursor 확장(`editors/vscode/`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.8.1`)가 공개되었습니다.
+> **현재 상태:** `v1.1` 공식 명세(ADR 0001–0012, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.9.0`), 스키마 컴파일 GBNF 생성기(`@taut-format/schema-gbnf@1.9.0`), CLI(`@taut-format/cli@1.9.0`), MCP 서버·미들웨어(`@taut-format/mcp@1.9.0`), AI/LLM 어댑터(`@taut-format/ai@1.9.0`), 공용 LSP 서버(`@taut-format/lsp@1.9.0`), Python(`taut-format@1.9.0`), Swift SPM(`TautFormat`), Rust(`taut-format@1.9.0`), Go(`taut-format@1.9.0`), VS Code / Cursor 확장(`editors/vscode/`), Zed 확장(`editors/zed/`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.9.0`)가 공개되었습니다.
 
 ## 왜 TAUT인가?
 
@@ -223,20 +223,23 @@ const patched = applyPatch(
 - `packages/cli/` — 런타임 의존성 0개 `@taut-format/cli` (`taut` 바이너리: `encode`, `decode`, `format`, `validate`, `patch`, `recover`, `stats`, `gbnf`)
 - `packages/mcp/` — 런타임 의존성 0개 `@taut-format/mcp` (`taut-mcp` stdio MCP 서버: 7개 도구, 2개 프롬프트, Savings Guard `compressToolResult` / `wrapMcpTool` 미들웨어)
 - `packages/ai/` — 런타임 의존성 0개 `@taut-format/ai` 프레임워크 무관 AI/LLM 어댑터 (`toPromptContext`, `parseModelOutput`, `createStructuredOutputSpec`, `decodeTautStream`, `wrapToolExecute`)
+- `packages/lsp/` — 런타임 의존성 0개 `@taut-format/lsp` (`taut-lsp` stdio LSP 3.17 서버: 진단, Canonical 포매팅, `$hash` Hover·정의 이동, 아웃라인, 자동 완성 — Zed·Neovim·Helix·Emacs·Sublime Text 지원)
 - `packages/python/` — 런타임 의존성 0개 Python 3.10+ 패키지 `taut-format` (115개 Conformance 벡터, 스트리밍 파서, 1,700건 퍼징, PEP 561 타입 지원)
 - `packages/swift/` — 런타임 의존성 0개 Swift 5.9+ SPM 패키지 `TautFormat` (115개 Conformance 벡터 + RFC 8259 JSON 브릿지·Dual-Read)
 - `packages/rust/` — 런타임 의존성 0개 Rust 크레이트 `taut-format` (115개 Conformance 벡터, 스트리밍 파서, 1,500건 퍼징, RFC 8259 JSON 브릿지)
 - `packages/go/` — 런타임 의존성 0개 Go 모듈 `taut-format` (115개 Conformance 벡터, 스트리밍 파서, 1,500건 퍼징, RFC 8259 JSON 브릿지)
 - `apps/playground/` — 정적 웹 플레이그라운드(`JSON` · `TAUT Canonical` · `Interactive View` + `@.` 절단 복구 시뮬레이터 + `Schema → GBNF` 스튜디오)
-- `editors/vscode/` — VS Code / Cursor / Windsurf 확장 (`taut-format-vscode`: v1.1 TextMate 문법, 실시간 진단, 저장 시 자동 정규화, `JSON ↔ TAUT` 변환, Interactive Preview)
+- `editors/vscode/` — VS Code / Cursor / Windsurf 확장 (`taut-format-vscode`: v1.1 TextMate 문법, 실시간 진단, 저장 시 자동 정규화, Hover·정의 이동·아웃라인·자동 완성, `JSON ↔ TAUT` 변환, Interactive Preview)
+- `editors/zed/` — Zed 에디터 확장 (`zed-taut`: `@taut-format/lsp` 연동 네이티브 `zed_extension_api` 확장, `.taut` 언어 설정, Tree-sitter 쿼리)
 - `benchmarks/` — 4개 그룹 × 6대 축 재현형 벤치마크 스위트 및 `RESULTS.md`
-- `docs/adr/` — 영문 설계 결정 기록(`ADR-0001`–`ADR-0011`)
+- `docs/adr/` — 영문 설계 결정 기록(`ADR-0001`–`ADR-0012`)
 - `docs/i18n/` — 다국어 README 번역본(`README.ko.md`)
 
 ### 뷰어 생태계 로드맵
 
 - [x] **웹 플레이그라운드 Interactive View:** 표·계층 렌더링, 클릭 인라인 편집(Canonical 자동 동기화), `@.` 절단 복구 시뮬레이터
-- [x] **IDE 확장 (VS Code / Cursor):** TextMate v1.1 문법, 실시간 진단, 저장 시 Canonical 자동 정규화, `JSON ↔ TAUT` 변환 및 사이드 패널 Interactive Preview (`editors/vscode/`)
+- [x] **IDE 확장 (VS Code / Cursor):** TextMate v1.1 문법, 실시간 진단, 저장 시 Canonical 자동 정규화, Hover·정의 이동·아웃라인·자동 완성, `JSON ↔ TAUT` 변환 및 사이드 패널 Interactive Preview (`editors/vscode/`)
+- [x] **공용 LSP & Zed 확장:** Zero-Dep `@taut-format/lsp` (`taut-lsp`) + 네이티브 Zed 확장(`editors/zed/`) — Zed, Neovim, Helix, Emacs, Sublime Text 전 에디터 지원
 - [ ] **OS 네이티브 프리뷰 (macOS Quick Look):** Finder에서 `.taut` 파일 즉시 읽기
 
 ## 커뮤니티 · 기여 · 보안

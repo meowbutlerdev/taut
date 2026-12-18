@@ -2,7 +2,7 @@
   "name": "taut-format-vscode",
   "displayName": "TAUT Language Support",
   "description": "Syntax highlighting, real-time diagnostics, canonical formatting on save, JSON <-> TAUT conversion, and Interactive View preview for TAUT (.taut) files.",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "private": true,
   "type": "module",
   "publisher": "meowbutlerdev",
@@ -158,7 +158,8 @@
     "package": "pnpm build && npx --yes @vscode/vsce package --no-dependencies"
   },
   "dependencies": {
-    "@taut-format/core": "workspace:*"
+    "@taut-format/core": "workspace:*",
+    "@taut-format/lsp": "workspace:*"
   },
   "devDependencies": {
     "esbuild": "^0.25.12"

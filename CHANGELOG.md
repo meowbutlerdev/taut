@@ -1,8 +1,23 @@
 # Changelog
 
-All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-format/schema-gbnf`, `@taut-format/cli`, `@taut-format/mcp`, `@taut-format/ai`, `taut-format` Python, `TautFormat` Swift SPM, `taut-format` Rust, `taut-format` Go, `taut-format-vscode`, and `@taut-format/playground`) will be documented in this file.
+All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-format/schema-gbnf`, `@taut-format/cli`, `@taut-format/mcp`, `@taut-format/ai`, `@taut-format/lsp`, `taut-format` Python, `TautFormat` Swift SPM, `taut-format` Rust, `taut-format` Go, `taut-format-vscode`, `zed-taut`, and `@taut-format/playground`) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.9.0] - 2026-12-18
+
+### Added
+- **Zero-Dependency Universal Language Server (`@taut-format/lsp`, `taut-lsp` binary, `ADR-0012`):**
+  - Implemented standalone LSP 3.17 stdio server (`packages/lsp/`) using byte-accurate `Content-Length` JSON-RPC 2.0 framing with zero external runtime dependencies beyond `@taut-format/core`.
+  - Provides real-time diagnostics (`textDocument/publishDiagnostics`), Canonical Form formatting (`textDocument/formatting`), contextual Hover (`$hash` resolution, `@path[cols]` PK/type schema, `%` directives, `&blob`, `@.`), Document Outline (`textDocument/documentSymbol`), `$hash` Go-to-Definition (`textDocument/definition`), and context-aware completions (`textDocument/completion`) for Zed, Neovim, Helix, Emacs (`eglot`), and Sublime Text.
+- **Native Zed Editor Extension (`editors/zed/`, `ADR-0012`):**
+  - Added `zed_extension_api` Rust WASM extension (`extension.toml`, `Cargo.toml`, `src/lib.rs`) connecting Zed directly to `taut-lsp` (with automatic `npx -y @taut-format/lsp --stdio` fallback), plus `.taut` language configuration (`languages/taut/config.toml`) and Tree-sitter highlight/outline queries (`highlights.scm`, `outline.scm`).
+- **VS Code / Cursor Extension LSP Feature Parity & Automated `.vsix` Release (`editors/vscode/`, `.github/workflows/release.yml`):**
+  - Integrated `@taut-format/lsp` Hover, `$hash` Go-to-Definition, Document Outline, and Completions directly into `editors/vscode/` (bundled into a single zero-runtime-dependency `114.7 KB` CJS bundle).
+  - Added `publish-vsix` job to `.github/workflows/release.yml` to automatically package `.vsix`, attach it to GitHub Releases, and optionally publish to VS Code Marketplace (`VSCE_PAT`) and Open VSX (`OVSX_PAT`).
+
+### Changed
+- Expanded `.github/workflows/release.yml` Lockstep verification to cover all 16 targets (`packages/lsp/package.json`, `packages/lsp/src/server.ts`, `editors/zed/extension.toml`, `editors/zed/Cargo.toml` added) and synchronized Lockstep version `1.9.0` across all packages (format specification remains `Spec v1.1`), updating `README.md`, `docs/i18n/README.ko.md`, and `docs/adr/README.md`.
 
 ## [1.8.1] - 2026-12-17
 

@@ -1,4 +1,4 @@
-name: Release (npm, PyPI & crates.io)
+name: Release (npm, PyPI, crates.io & VSIX)
 
 on:
   release:
@@ -22,13 +22,31 @@ jobs:
           EXPECTED="${RELEASE_TAG#v}"
           echo "Release tag: ${RELEASE_TAG} (expected version: ${EXPECTED})"
 
-          for pkg in packages/core/package.json packages/schema-gbnf/package.json packages/cli/package.json packages/mcp/package.json packages/ai/package.json apps/playground/package.json editors/vscode/package.json benchmarks/package.json; do
+          for pkg in packages/core/package.json packages/schema-gbnf/package.json packages/cli/package.json packages/mcp/package.json packages/ai/package.json packages/lsp/package.json apps/playground/package.json editors/vscode/package.json benchmarks/package.json; do
             ACTUAL=$(node -p "require('./${pkg}').version")
             if [ "${ACTUAL}" != "${EXPECTED}" ]; then
               echo "::error::Version mismatch in ${pkg}: expected ${EXPECTED}, got ${ACTUAL}"
               exit 1
             fi
           done
+
+          LSP_CONST_VERSION=$(python3 -c "import re, pathlib; m = re.search(r'^export const LSP_VERSION\s*=\s*\"([^\"]+)\"', pathlib.Path('packages/lsp/src/server.ts').read_text(encoding='utf-8'), re.M); print(m.group(1) if m else '')")
+          if [ "${LSP_CONST_VERSION}" != "${EXPECTED}" ]; then
+            echo "::error::Version mismatch in packages/lsp/src/server.ts: expected ${EXPECTED}, got ${LSP_CONST_VERSION}"
+            exit 1
+          fi
+
+          ZED_EXT_VERSION=$(python3 -c "import tomllib; print(tomllib.load(open('editors/zed/extension.toml', 'rb'))['version'])")
+          if [ "${ZED_EXT_VERSION}" != "${EXPECTED}" ]; then
+            echo "::error::Version mismatch in editors/zed/extension.toml: expected ${EXPECTED}, got ${ZED_EXT_VERSION}"
+            exit 1
+          fi
+
+          ZED_CARGO_VERSION=$(python3 -c "import tomllib; print(tomllib.load(open('editors/zed/Cargo.toml', 'rb'))['package']['version'])")
+          if [ "${ZED_CARGO_VERSION}" != "${EXPECTED}" ]; then
+            echo "::error::Version mismatch in editors/zed/Cargo.toml: expected ${EXPECTED}, got ${ZED_CARGO_VERSION}"
+            exit 1
+          fi
 
           PY_VERSION=$(python3 -c "import tomllib; print(tomllib.load(open('packages/python/pyproject.toml', 'rb'))['project']['version'])")
           if [ "${PY_VERSION}" != "${EXPECTED}" ]; then
@@ -205,3 +223,60 @@ jobs:
             exit 1
           fi
           cargo publish --manifest-path packages/rust/Cargo.toml
+
+  publish-vsix:
+    needs: [verify, verify-python, verify-rust, verify-go]
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace
+        run: pnpm build
+
+      - name: Package VS Code / Cursor extension (.vsix)
+        working-directory: editors/vscode
+        run: npx --yes @vscode/vsce package --no-dependencies
+
+      - name: Attach .vsix to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "${RELEASE_TAG}" editors/vscode/*.vsix --clobber
+
+      - name: Publish to VS Code Marketplace (optional, when VSCE_PAT is set)
+        working-directory: editors/vscode
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -z "${VSCE_PAT}" ]; then
+            echo "::notice::VSCE_PAT secret is not configured; skipping VS Code Marketplace publish."
+            exit 0
+          fi
+          npx --yes @vscode/vsce publish --no-dependencies --packagePath *.vsix
+
+      - name: Publish to Open VSX Registry (optional, when OVSX_PAT is set)
+        working-directory: editors/vscode
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "${OVSX_PAT}" ]; then
+            echo "::notice::OVSX_PAT secret is not configured; skipping Open VSX publish."
+            exit 0
+          fi
+          npx --yes ovsx publish *.vsix -p "${OVSX_PAT}"
