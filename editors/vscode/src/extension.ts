@@ -1,4 +1,13 @@
 import * as vscode from "vscode";
+import {
+  CompletionItemKind as LspCompletionItemKind,
+  computeCompletion,
+  computeDefinition,
+  computeDocumentSymbols,
+  computeHover,
+  SymbolKind as LspSymbolKind,
+  type Range as LspRange,
+} from "@taut-format/lsp";
 import { convertJsonToTaut, convertTautToJson } from "./services/converter.js";
 import { analyzeDiagnostics, type DiagnosticSeverityLevel } from "./services/diagnostics.js";
 import { formatTautDocument } from "./services/formatter.js";
@@ -136,6 +145,103 @@ export function activate(context: vscode.ExtensionContext): void {
         return [vscode.TextEdit.replace(fullDocumentRange(document), result.formatted)];
       },
     }),
+  );
+
+  // Shared @taut-format/lsp Language Intelligence (Hover, Definition, Outline, Completions)
+  const toVscodeRange = (r: LspRange): vscode.Range =>
+    new vscode.Range(r.start.line, r.start.character, r.end.line, r.end.character);
+
+  const toVscodeSymbolKind = (kind: number): vscode.SymbolKind => {
+    switch (kind) {
+      case LspSymbolKind.Struct:
+        return vscode.SymbolKind.Struct;
+      case LspSymbolKind.Array:
+        return vscode.SymbolKind.Array;
+      case LspSymbolKind.Property:
+        return vscode.SymbolKind.Property;
+      case LspSymbolKind.Key:
+        return vscode.SymbolKind.Key;
+      default:
+        return vscode.SymbolKind.Namespace;
+    }
+  };
+
+  const toVscodeCompletionKind = (kind: number): vscode.CompletionItemKind => {
+    switch (kind) {
+      case LspCompletionItemKind.Reference:
+        return vscode.CompletionItemKind.Reference;
+      case LspCompletionItemKind.Constant:
+        return vscode.CompletionItemKind.Constant;
+      case LspCompletionItemKind.Snippet:
+        return vscode.CompletionItemKind.Snippet;
+      default:
+        return vscode.CompletionItemKind.Keyword;
+    }
+  };
+
+  context.subscriptions.push(
+    vscode.languages.registerHoverProvider(LANGUAGE_ID, {
+      provideHover(document, position) {
+        const hover = computeHover(document.getText(), {
+          line: position.line,
+          character: position.character,
+        });
+        if (!hover) return null;
+        return new vscode.Hover(
+          new vscode.MarkdownString(hover.contents.value),
+          hover.range ? toVscodeRange(hover.range) : undefined,
+        );
+      },
+    }),
+    vscode.languages.registerDefinitionProvider(LANGUAGE_ID, {
+      provideDefinition(document, position) {
+        const loc = computeDefinition(document.getText(), document.uri.toString(), {
+          line: position.line,
+          character: position.character,
+        });
+        if (!loc) return null;
+        return new vscode.Location(document.uri, toVscodeRange(loc.range));
+      },
+    }),
+    vscode.languages.registerDocumentSymbolProvider(LANGUAGE_ID, {
+      provideDocumentSymbols(document) {
+        return computeDocumentSymbols(document.getText()).map(
+          (sym) =>
+            new vscode.DocumentSymbol(
+              sym.name,
+              sym.detail ?? "",
+              toVscodeSymbolKind(sym.kind),
+              toVscodeRange(sym.range),
+              toVscodeRange(sym.selectionRange),
+            ),
+        );
+      },
+    }),
+    vscode.languages.registerCompletionItemProvider(
+      LANGUAGE_ID,
+      {
+        provideCompletionItems(document, position) {
+          return computeCompletion(document.getText(), {
+            line: position.line,
+            character: position.character,
+          }).map((entry) => {
+            const item = new vscode.CompletionItem(
+              entry.label,
+              toVscodeCompletionKind(entry.kind),
+            );
+            if (entry.detail) item.detail = entry.detail;
+            if (entry.documentation) {
+              item.documentation = new vscode.MarkdownString(entry.documentation.value);
+            }
+            if (entry.insertText) item.insertText = entry.insertText;
+            return item;
+          });
+        },
+      },
+      "$",
+      "%",
+      "@",
+    ),
   );
 
   // Command: Format Document

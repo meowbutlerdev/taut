@@ -158,7 +158,8 @@
     "package": "pnpm build && npx --yes @vscode/vsce package --no-dependencies"
   },
   "dependencies": {
-    "@taut-format/core": "workspace:*"
+    "@taut-format/core": "workspace:*",
+    "@taut-format/lsp": "workspace:*"
   },
   "devDependencies": {
     "esbuild": "^0.25.12"

@@ -200,11 +200,117 @@ declare module "vscode" {
     ): Disposable;
   }
 
+  export enum SymbolKind {
+    Namespace = 2,
+    Property = 6,
+    Array = 17,
+    Object = 18,
+    Key = 19,
+    Struct = 22,
+  }
+
+  export enum CompletionItemKind {
+    Keyword = 13,
+    Snippet = 14,
+    Reference = 17,
+    Constant = 20,
+  }
+
+  export class MarkdownString {
+    value: string;
+    constructor(value?: string, supportThemeIcons?: boolean);
+  }
+
+  export class Hover {
+    contents: MarkdownString | string;
+    range?: Range;
+    constructor(contents: MarkdownString | string, range?: Range);
+  }
+
+  export class Location {
+    uri: Uri;
+    range: Range;
+    constructor(uri: Uri, rangeOrPosition: Range | Position);
+  }
+
+  export class DocumentSymbol {
+    name: string;
+    detail: string;
+    kind: SymbolKind;
+    range: Range;
+    selectionRange: Range;
+    children: DocumentSymbol[];
+    constructor(
+      name: string,
+      detail: string,
+      kind: SymbolKind,
+      range: Range,
+      selectionRange: Range,
+    );
+  }
+
+  export class CompletionItem {
+    label: string;
+    kind?: CompletionItemKind;
+    detail?: string;
+    documentation?: string | MarkdownString;
+    insertText?: string;
+    constructor(label: string, kind?: CompletionItemKind);
+  }
+
+  export interface HoverProvider {
+    provideHover(
+      document: TextDocument,
+      position: Position,
+      token: CancellationToken,
+    ): Hover | null | undefined | Promise<Hover | null | undefined>;
+  }
+
+  export interface DefinitionProvider {
+    provideDefinition(
+      document: TextDocument,
+      position: Position,
+      token: CancellationToken,
+    ): Location | Location[] | null | undefined | Promise<Location | Location[] | null | undefined>;
+  }
+
+  export interface DocumentSymbolProvider {
+    provideDocumentSymbols(
+      document: TextDocument,
+      token: CancellationToken,
+    ): DocumentSymbol[] | Promise<DocumentSymbol[]>;
+  }
+
+  export interface CompletionItemProvider {
+    provideCompletionItems(
+      document: TextDocument,
+      position: Position,
+      token: CancellationToken,
+    ): CompletionItem[] | Promise<CompletionItem[]>;
+  }
+
   export namespace languages {
     export function createDiagnosticCollection(name?: string): DiagnosticCollection;
     export function registerDocumentFormattingEditProvider(
       selector: string | { language: string },
       provider: DocumentFormattingEditProvider,
+    ): Disposable;
+    export function registerHoverProvider(
+      selector: string | { language: string },
+      provider: HoverProvider,
+    ): Disposable;
+    export function registerDefinitionProvider(
+      selector: string | { language: string },
+      provider: DefinitionProvider,
+    ): Disposable;
+    export function registerDocumentSymbolProvider(
+      selector: string | { language: string },
+      provider: DocumentSymbolProvider,
+    ): Disposable;
+    export function registerCompletionItemProvider(
+      selector: string | { language: string },
+      provider: CompletionItemProvider,
+      ...triggerCharacters: string[]
     ): Disposable;
   }
 

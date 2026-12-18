@@ -166,3 +166,33 @@ describe("previewModel service", () => {
     expect(model.data).toBeNull();
   });
 });
+
+describe("shared @taut-format/lsp intelligence integration", () => {
+  it("provides hover, go-to-definition, document symbols, and $hash completions on SAMPLE_TAUT", async () => {
+    const {
+      computeCompletion,
+      computeDefinition,
+      computeDocumentSymbols,
+      computeHover,
+    } = await import("@taut-format/lsp");
+
+    // Hover on $ab12 reference on line 5 ("1 Alice $ab12 true")
+    const hover = computeHover(SAMPLE_TAUT, { line: 5, character: 10 });
+    expect(hover).not.toBeNull();
+    expect(hover?.contents.value).toContain("engineering@example.com");
+
+    // Go-to-definition from $ab12 reference -> line 1 ($ab12 definition)
+    const def = computeDefinition(SAMPLE_TAUT, "file:///sample.taut", { line: 5, character: 10 });
+    expect(def?.range.start.line).toBe(1);
+
+    // Document symbols include %v, $ab12, and @users[...]
+    const symbols = computeDocumentSymbols(SAMPLE_TAUT);
+    expect(symbols.map((s) => s.name)).toContain("$ab12");
+    expect(symbols.map((s) => s.name)).toContain("@users[id!:i name:s email:s? active:b]");
+
+    // Completion on "$a" prefix
+    const withPrefix = SAMPLE_TAUT.replace("1 Alice $ab12 true", "1 Alice $a");
+    const completions = computeCompletion(withPrefix, { line: 5, character: 10 });
+    expect(completions.some((c) => c.label === "$ab12")).toBe(true);
+  });
+});
