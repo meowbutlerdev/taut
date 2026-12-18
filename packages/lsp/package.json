@@ -1,0 +1,52 @@
+{
+  "name": "@taut-format/lsp",
+  "version": "1.8.1",
+  "description": "Zero-dependency Language Server Protocol (LSP 3.17) server for TAUT (Spec v1.1) — works with Zed, Neovim, Helix, Emacs, and Sublime Text",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meowbutlerdev/taut.git",
+    "directory": "packages/lsp"
+  },
+  "keywords": [
+    "taut",
+    "taut-format",
+    "lsp",
+    "language-server",
+    "zed",
+    "neovim",
+    "helix",
+    "emacs",
+    "formatter",
+    "diagnostics"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "taut-lsp": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@taut-format/core": "workspace:*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  }
+}

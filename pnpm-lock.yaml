@@ -272,6 +272,12 @@ importers:
 
   packages/core: {}
 
+  packages/lsp:
+    dependencies:
+      '@taut-format/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/mcp:
     dependencies:
       '@taut-format/core':

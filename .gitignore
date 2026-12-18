@@ -7,6 +7,8 @@ dist/
 build/
 target/
 packages/rust/Cargo.lock
+editors/zed/Cargo.lock
+editors/zed/extension.wasm
 .build/
 .swiftpm/
 .turbo/
