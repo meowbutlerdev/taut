@@ -1,4 +1,4 @@
-name: Release (npm, PyPI & crates.io)
+name: Release (npm, PyPI, crates.io & VSIX)
 
 on:
   release:
@@ -205,3 +205,60 @@ jobs:
             exit 1
           fi
           cargo publish --manifest-path packages/rust/Cargo.toml
+
+  publish-vsix:
+    needs: [verify, verify-python, verify-rust, verify-go]
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace
+        run: pnpm build
+
+      - name: Package VS Code / Cursor extension (.vsix)
+        working-directory: editors/vscode
+        run: npx --yes @vscode/vsce package --no-dependencies
+
+      - name: Attach .vsix to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "${RELEASE_TAG}" editors/vscode/*.vsix --clobber
+
+      - name: Publish to VS Code Marketplace (optional, when VSCE_PAT is set)
+        working-directory: editors/vscode
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -z "${VSCE_PAT}" ]; then
+            echo "::notice::VSCE_PAT secret is not configured; skipping VS Code Marketplace publish."
+            exit 0
+          fi
+          npx --yes @vscode/vsce publish --no-dependencies --packagePath *.vsix
+
+      - name: Publish to Open VSX Registry (optional, when OVSX_PAT is set)
+        working-directory: editors/vscode
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "${OVSX_PAT}" ]; then
+            echo "::notice::OVSX_PAT secret is not configured; skipping Open VSX publish."
+            exit 0
+          fi
+          npx --yes ovsx publish *.vsix -p "${OVSX_PAT}"
