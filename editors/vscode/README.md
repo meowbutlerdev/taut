@@ -24,10 +24,24 @@ Works seamlessly in **Visual Studio Code**, **Cursor**, and **Windsurf** (via VS
 | `taut.diagnostics.coreOnly` | `false` | Strictly enforce Layer 1 Core JSON-only rules (flag Layer 2 envelope/patch/blob syntax). |
 | `taut.diagnostics.debounceMs` | `150` | Debounce delay (ms) before re-validating a modified `.taut` buffer. |
 
-## Local Packaging (`.vsix`)
+## Installation
+
+### From GitHub Releases (`.vsix`)
+
+Download `taut-format-vscode-*.vsix` from the latest GitHub Release on `https://github.com/meowbutlerdev/taut`, then install it via CLI or the editor UI:
+
+```bash
+# Visual Studio Code
+code --install-extension taut-format-vscode-*.vsix
+
+# Cursor
+cursor --install-extension taut-format-vscode-*.vsix
+```
+
+Or open **Extensions → `...` → Install from VSIX...** and select the downloaded `.vsix` file.
+
+### Build `.vsix` Locally
 
 ```bash
 pnpm --filter taut-format-vscode package
 ```
-
-Install the generated `.vsix` in VS Code or Cursor via **Extensions → `...` → Install from VSIX...**.

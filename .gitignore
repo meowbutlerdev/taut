@@ -11,6 +11,7 @@ packages/rust/Cargo.lock
 .swiftpm/
 .turbo/
 *.tsbuildinfo
+*.vsix
 
 # Python build & cache
 __pycache__/
