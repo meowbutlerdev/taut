@@ -134,6 +134,8 @@ Add to Cursor, Claude Desktop, or Cline (`mcp.json`) for zero-code TAUT compress
 }
 ```
 
+Browse the 7 MCP tools, check the quality score, or test online via MCP Inspector on [Glama](https://glama.ai/mcp/servers/meowbutlerdev/taut).
+
 ### AI / LLM Adapter (`@taut-format/ai`)
 
 ```ts
