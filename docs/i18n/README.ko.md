@@ -134,6 +134,8 @@ Cursor, Claude Desktop, Cline 등의 `mcp.json`에 한 줄만 추가하면 무�
 }
 ```
 
+[Glama](https://glama.ai/mcp/servers/meowbutlerdev/taut)에서 7개 MCP 도구 목록과 품질 점수를 확인하거나 브라우저에서 MCP Inspector로 바로 테스트할 수 있습니다.
+
 ### AI / LLM 어댑터 (`@taut-format/ai`)
 
 ```ts

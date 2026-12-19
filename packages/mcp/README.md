@@ -4,6 +4,8 @@ Zero-dependency **Model Context Protocol (MCP)** server and tool-response contex
 
 Cut LLM tool-result token overhead by up to **44.7%** on structured tabular payloads with **100% lossless JSON round-trip**, heuristic-free truncation recovery (`@.`), and automatic **Savings Guard** fallback to minified JSON whenever a payload is too small or irregular to benefit.
 
+Browse the 7 MCP tools, check the quality score, or test online via MCP Inspector on [Glama](https://glama.ai/mcp/servers/meowbutlerdev/taut).
+
 ## Quick Start (MCP Clients)
 
 ### Claude Code (CLI)
