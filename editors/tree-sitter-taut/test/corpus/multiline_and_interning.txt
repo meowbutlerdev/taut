@@ -1,0 +1,87 @@
+==================
+Multiline strings with literal sigils and trailing LF
+==================
+
+code |
+|const s = "hello\nworld";
+|@not_a_section $not_an_alias |pipe|
+|
+@= |
+|alpha
+|beta
+@.
+
+---
+
+(document
+  (key_value
+    key: (key
+      (bare_key))
+    value: (multiline_string
+      (multiline_line)
+      (multiline_line)
+      (multiline_line)))
+  (root_value
+    value: (multiline_string
+      (multiline_line)
+      (multiline_line)))
+  (eof_sentinel))
+
+==================
+Hash interning dictionary and references
+==================
+
+$a9f2 "https://cdn.example.com/avatars"
+$k2m8 "engineering/platform"
+base $a9f2
+list [$a9f2 $k2m8]
+@users[id:i dept:s avatar:s]
+1 $k2m8 $a9f2
+@.
+
+---
+
+(document
+  (hash_definition
+    id: (hash_id)
+    value: (string
+      (string_content)))
+  (hash_definition
+    id: (hash_id)
+    value: (string
+      (string_content)))
+  (key_value
+    key: (key
+      (bare_key))
+    value: (hash_reference))
+  (key_value
+    key: (key
+      (bare_key))
+    value: (inline_array
+      (hash_reference)
+      (hash_reference)))
+  (table_section
+    (table_header
+      path: (path
+        (path_segment
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        type: (column_type))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        type: (column_type))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        type: (column_type)))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (hash_reference))
+      (table_cell
+        (hash_reference))))
+  (eof_sentinel))
