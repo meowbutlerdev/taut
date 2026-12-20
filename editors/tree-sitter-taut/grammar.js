@@ -39,19 +39,43 @@ module.exports = grammar({
     // =========================================================================
     // Layer 2: Envelope Directives (%v 1, %mode patch, %count users=2, ...)
     // =========================================================================
-    directive: $ => seq(
-      '%',
-      field('name', $.directive_name),
-      field('value', choice($.count_pair, $._inline_value)),
-      $._nl,
+    directive: $ => choice(
+      seq(
+        '%',
+        field('name', alias(token.immediate(seq('count', /[ \t]+/)), $.directive_name)),
+        field('value', $.count_pair),
+        $._nl,
+      ),
+      seq(
+        '%',
+        field('name', $.directive_name),
+        field('value', $._inline_value),
+        $._nl,
+      ),
     ),
 
     directive_name: _ => token.immediate(/[A-Za-z_][A-Za-z0-9_-]*/),
 
     count_pair: $ => seq(
-      field('path', $.path),
+      field('path', alias($._count_path, $.path)),
       token.immediate('='),
       field('count', $.count_int),
+    ),
+
+    _count_path: $ => choice(
+      seq(
+        alias('[]', $.array_cursor),
+        repeat(seq(token.immediate('.'), $.path_segment)),
+      ),
+      seq(
+        alias($._leading_path_segment, $.path_segment),
+        repeat(seq(token.immediate('.'), $.path_segment)),
+      ),
+    ),
+
+    _leading_path_segment: $ => seq(
+      choice($.bare_key, $.string),
+      optional($.array_cursor),
     ),
 
     count_int: _ => token.immediate(/0|[1-9][0-9]*/),
@@ -284,16 +308,15 @@ module.exports = grammar({
       '"',
     ),
 
-    _immediate_string: $ => alias(
-      seq(
-        token.immediate('"'),
-        repeat(choice(
-          $.string_content,
-          $.escape_sequence,
-        )),
-        '"',
-      ),
-      $.string,
+    _immediate_string: $ => alias($._immediate_string_inner, $.string),
+
+    _immediate_string_inner: $ => seq(
+      token.immediate('"'),
+      repeat(choice(
+        $.string_content,
+        $.escape_sequence,
+      )),
+      '"',
     ),
 
     string_content: _ => token.immediate(prec(1, /[^"\\\x00-\x1f]+/)),
