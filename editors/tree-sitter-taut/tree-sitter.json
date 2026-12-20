@@ -1,0 +1,39 @@
+{
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/config.schema.json",
+  "grammars": [
+    {
+      "name": "taut",
+      "camelcase": "Taut",
+      "title": "TAUT",
+      "scope": "source.taut",
+      "file-types": [
+        "taut"
+      ],
+      "highlights": "queries/highlights.scm",
+      "injection-regex": "^taut$",
+      "class-name": "TreeSitterTaut"
+    }
+  ],
+  "metadata": {
+    "version": "1.9.0",
+    "license": "MIT",
+    "description": "Tree-sitter grammar for TAUT (Token-Aligned Unified Text, Spec v1.1)",
+    "authors": [
+      {
+        "name": "meowbutlerdev"
+      }
+    ],
+    "links": {
+      "repository": "https://github.com/meowbutlerdev/taut"
+    }
+  },
+  "bindings": {
+    "c": true,
+    "go": false,
+    "node": false,
+    "python": false,
+    "rust": false,
+    "swift": false,
+    "zig": false
+  }
+}

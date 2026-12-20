@@ -1,0 +1,148 @@
+==================
+Hybrid table with tail sub-section and table append (Spec v1.1)
+==================
+
+@events[id type public]
+1 PushEvent true
+@events[].actor
+id 101
+@events[.]
+note |
+|line one
+|line two
+rare_flag true
+@events[+]
+2 WatchEvent ~
+@.
+
+---
+
+(document
+  (table_section
+    (table_header
+      path: (path
+        (path_segment
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (bare_key))))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (bare_string))
+      (table_cell
+        (boolean))))
+  (section
+    (section_header
+      path: (path
+        (path_segment
+          (bare_key)
+          (array_cursor))
+        (path_segment
+          (bare_key))))
+    (key_value
+      key: (key
+        (bare_key))
+      value: (number)))
+  (section
+    (section_header
+      path: (path
+        (path_segment
+          (bare_key)
+          (tail_cursor))))
+    (key_value
+      key: (key
+        (bare_key))
+      value: (multiline_string
+        (multiline_line)
+        (multiline_line)))
+    (key_value
+      key: (key
+        (bare_key))
+      value: (boolean)))
+  (table_section
+    (table_header
+      path: (path
+        (path_segment
+          (bare_key)))
+      resume: (table_resume))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (bare_string))
+      (table_cell
+        (absent))))
+  (eof_sentinel))
+
+==================
+Root hybrid table with root tail and append
+==================
+
+@[id name active]
+1 Alice true
+@[].meta
+role admin
+@[.]
+tag primary
+@[+]
+2 Bob false
+@.
+
+---
+
+(document
+  (table_section
+    (table_header
+      (column_definition
+        name: (column_name
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (bare_key))))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (bare_string))
+      (table_cell
+        (boolean))))
+  (section
+    (section_header
+      path: (path
+        (array_cursor)
+        (path_segment
+          (bare_key))))
+    (key_value
+      key: (key
+        (bare_key))
+      value: (bare_string)))
+  (section
+    (section_header
+      path: (path
+        (tail_cursor)))
+    (key_value
+      key: (key
+        (bare_key))
+      value: (bare_string)))
+  (table_section
+    (table_header
+      resume: (table_resume))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (bare_string))
+      (table_cell
+        (boolean))))
+  (eof_sentinel))

@@ -1,9 +1,10 @@
 # TAUT Extension for Zed
 
-First-class editor support for **TAUT** (*Token-Aligned Unified Text*, `.taut`, Spec v1.1) in [Zed](https://zed.dev), powered by `@taut-format/lsp`.
+First-class editor support for **TAUT** (*Token-Aligned Unified Text*, `.taut`, Spec v1.1) in [Zed](https://zed.dev), combining the native [`tree-sitter-taut`](../tree-sitter-taut) grammar with `@taut-format/lsp`.
 
 ## Features
 
+- **Tree-sitter Syntax Highlighting, Outline & Brackets:** Powered by `tree-sitter-taut` (`highlights.scm`, `outline.scm`, `brackets.scm`) with 100% Spec v1.1 coverage (`%` directives, `$hash` interning, `@path[cols]` tables, `@path[.]` tail sub-sections, `@path[+]` table appends, `@path[]` cursors, `|` multiline blocks, `&scheme:id` blobs, `@.` EOF sentinel, and ADR-0003 zero-comment compliance).
 - **Real-Time Diagnostics:** Instant validation via `@taut-format/core` with exact error ranges and `@.` truncation recovery hints.
 - **Canonical Formatting (`Format` / Format on Save):** Deterministic Canonical TAUT formatting that never corrupts buffers with syntax errors.
 - **Contextual Hover:** Inline `$hash` dictionary value resolution, `@path[cols]` table schema & PK/type hints, `%` envelope directives, `&scheme:id` blob references, and `@.` EOF sentinel info.
@@ -29,7 +30,7 @@ npm install -g @taut-format/lsp
    ```
 2. Open **Zed** → **Extensions** (`Cmd+Shift+X`) → click **Install Dev Extension**.
 3. Select the `editors/zed` directory from this repository.
-4. Open any `.taut` file — diagnostics, hover, formatting, outline, go-to-definition, and completions activate automatically.
+4. Open any `.taut` file — Tree-sitter highlighting and LSP features activate automatically.
 
 ## Settings (`~/.config/zed/settings.json`)
 

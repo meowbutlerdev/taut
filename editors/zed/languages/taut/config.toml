@@ -6,6 +6,7 @@ hard_tabs = false
 autoclose_before = ";:.,=}])>"
 brackets = [
   { start = "[", end = "]", close = true, newline = false },
+  { start = "{", end = "}", close = true, newline = false },
   { start = "\"", end = "\"", close = true, newline = false, not_in = ["string"] },
 ]
 # ADR-0003: Zero comments in TAUT core format (no line_comments / block_comment).
