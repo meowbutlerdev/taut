@@ -87,3 +87,18 @@ jobs:
       - name: Test Go (115 Conformance, Streaming, 1,500 Fuzz)
         working-directory: packages/go
         run: go test -v ./...
+
+  verify-tree-sitter:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Test tree-sitter-taut grammar & corpus
+        working-directory: editors/tree-sitter-taut
+        run: npx --yes tree-sitter-cli test

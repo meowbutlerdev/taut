@@ -1,0 +1,142 @@
+==================
+Root table and typed sparse table
+==================
+
+@[id name active]
+1 Alice true
+@users[id!:i name:s role:s? bio:s?]
+1 Alice admin null
+2 Bob ~ "Lead dev"
+@.
+
+---
+
+(document
+  (table_section
+    (table_header
+      (column_definition
+        name: (column_name
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (bare_key))))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (bare_string))
+      (table_cell
+        (boolean))))
+  (table_section
+    (table_header
+      path: (path
+        (path_segment
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        pk: (column_pk)
+        type: (column_type))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        type: (column_type))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        type: (column_type)
+        nullable: (column_nullable))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        type: (column_type)
+        nullable: (column_nullable)))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (bare_string))
+      (table_cell
+        (bare_string))
+      (table_cell
+        (null)))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (bare_string))
+      (table_cell
+        (absent))
+      (table_cell
+        (string
+          (string_content)))))
+  (eof_sentinel))
+
+==================
+Quoted columns and cell 0 absent or hash reference
+==================
+
+$a9f2 "service-auth"
+@metrics["req.id"!:i "http status":i]
+101 200
+@logs[svc:s? msg:s]
+$a9f2 started
+~ heartbeat
+@.
+
+---
+
+(document
+  (hash_definition
+    id: (hash_id)
+    value: (string
+      (string_content)))
+  (table_section
+    (table_header
+      path: (path
+        (path_segment
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (string
+            (string_content)))
+        pk: (column_pk)
+        type: (column_type))
+      (column_definition
+        name: (column_name
+          (string
+            (string_content)))
+        type: (column_type)))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (number))))
+  (table_section
+    (table_header
+      path: (path
+        (path_segment
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        type: (column_type)
+        nullable: (column_nullable))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        type: (column_type)))
+    (table_row
+      (table_cell
+        (hash_reference))
+      (table_cell
+        (bare_string)))
+    (table_row
+      (table_cell
+        (absent))
+      (table_cell
+        (bare_string))))
+  (eof_sentinel))

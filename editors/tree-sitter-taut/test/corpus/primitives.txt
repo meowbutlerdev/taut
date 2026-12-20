@@ -1,0 +1,120 @@
+==================
+Root primitives and EOF sentinel
+==================
+
+@= null
+@.
+
+---
+
+(document
+  (root_value
+    value: (null))
+  (eof_sentinel))
+
+==================
+Root booleans and numbers
+==================
+
+@= true
+@= false
+@= 0
+@= -0
+@= -1.25e+4
+@.
+
+---
+
+(document
+  (root_value
+    value: (boolean))
+  (root_value
+    value: (boolean))
+  (root_value
+    value: (number))
+  (root_value
+    value: (number))
+  (root_value
+    value: (number))
+  (eof_sentinel))
+
+==================
+Norway problem and bare strings
+==================
+
+country NO
+confirm yes
+size T
+grade F
+nan NaN
+inf Infinity
+slug true-story
+url http://example.com:8080/v1
+@.
+
+---
+
+(document
+  (key_value
+    key: (key
+      (bare_key))
+    value: (bare_string))
+  (key_value
+    key: (key
+      (bare_key))
+    value: (bare_string))
+  (key_value
+    key: (key
+      (bare_key))
+    value: (bare_string))
+  (key_value
+    key: (key
+      (bare_key))
+    value: (bare_string))
+  (key_value
+    key: (key
+      (bare_key))
+    value: (bare_string))
+  (key_value
+    key: (key
+      (bare_key))
+    value: (bare_string))
+  (key_value
+    key: (key
+      (bare_key))
+    value: (bare_string))
+  (key_value
+    key: (key
+      (bare_key))
+    value: (bare_string))
+  (eof_sentinel))
+
+==================
+Quoted strings with escapes and EOF without trailing LF
+==================
+
+a "true"
+b "hello\nworld\u0021"
+c ""
+@.
+---
+
+(document
+  (key_value
+    key: (key
+      (bare_key))
+    value: (string
+      (string_content)))
+  (key_value
+    key: (key
+      (bare_key))
+    value: (string
+      (string_content)
+      (escape_sequence)
+      (string_content)
+      (escape_sequence)))
+  (key_value
+    key: (key
+      (bare_key))
+    value: (string))
+  (eof_sentinel))

@@ -1,0 +1,192 @@
+==================
+Layer 2 envelope directives and count pair
+==================
+
+%v 1
+%mode full
+%count users=2
+%schema "urn:taut:users:v1"
+@users[id!:i name:s]
+1 Alice
+2 Bob
+@.
+
+---
+
+(document
+  (directive
+    name: (directive_name)
+    value: (number))
+  (directive
+    name: (directive_name)
+    value: (bare_string))
+  (directive
+    name: (directive_name)
+    value: (count_pair
+      path: (path
+        (path_segment
+          (bare_key)))
+      count: (count_int)))
+  (directive
+    name: (directive_name)
+    value: (string
+      (string_content)))
+  (table_section
+    (table_header
+      path: (path
+        (path_segment
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        pk: (column_pk)
+        type: (column_type))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        type: (column_type)))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (bare_string)))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (bare_string))))
+  (eof_sentinel))
+
+==================
+Layer 2 patch deletions (keys, sections, rows)
+==================
+
+%v 1
+%mode patch
+@http.tls
+min_version "1.4"
+~deprecated_cipher
+~"~temp"
+@http.legacy ~
+@users[id!:i active:b role:s?]
+2 true ~
+~1
+~2 "alice"
+@.
+
+---
+
+(document
+  (directive
+    name: (directive_name)
+    value: (number))
+  (directive
+    name: (directive_name)
+    value: (bare_string))
+  (section
+    (section_header
+      path: (path
+        (path_segment
+          (bare_key))
+        (path_segment
+          (bare_key))))
+    (key_value
+      key: (key
+        (bare_key))
+      value: (string
+        (string_content)))
+    (patch_delete_key
+      key: (bare_key))
+    (patch_delete_key
+      key: (string
+        (string_content))))
+  (patch_delete_section
+    path: (path
+      (path_segment
+        (bare_key))
+      (path_segment
+        (bare_key))))
+  (table_section
+    (table_header
+      path: (path
+        (path_segment
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        pk: (column_pk)
+        type: (column_type))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        type: (column_type))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        type: (column_type)
+        nullable: (column_nullable)))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (boolean))
+      (table_cell
+        (absent)))
+    (patch_delete_row
+      pk: (number))
+    (patch_delete_row
+      pk: (number)
+      pk: (string
+        (string_content))))
+  (eof_sentinel))
+
+==================
+Layer 2 external blob references
+==================
+
+%v 1
+@attachments[id!:i file:s ref]
+1 "report.pdf" &sha256:9f86d081884c;mime=application/pdf;bytes=42100
+2 "logo.png" &ref:asset_02;mime=image/png
+@.
+
+---
+
+(document
+  (directive
+    name: (directive_name)
+    value: (number))
+  (table_section
+    (table_header
+      path: (path
+        (path_segment
+          (bare_key)))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        pk: (column_pk)
+        type: (column_type))
+      (column_definition
+        name: (column_name
+          (bare_key))
+        type: (column_type))
+      (column_definition
+        name: (column_name
+          (bare_key))))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (string
+          (string_content)))
+      (table_cell
+        (blob_reference)))
+    (table_row
+      (table_cell
+        (number))
+      (table_cell
+        (string
+          (string_content)))
+      (table_cell
+        (blob_reference))))
+  (eof_sentinel))

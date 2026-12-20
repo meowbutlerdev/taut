@@ -1,0 +1,36 @@
+{
+  "name": "tree-sitter-taut",
+  "version": "1.9.0",
+  "private": true,
+  "description": "Tree-sitter grammar for TAUT (Token-Aligned Unified Text, Spec v1.1)",
+  "keywords": [
+    "incremental",
+    "parsing",
+    "tree-sitter",
+    "taut",
+    "taut-format"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/meowbutlerdev/taut.git",
+    "directory": "editors/tree-sitter-taut"
+  },
+  "license": "MIT",
+  "author": "meowbutlerdev",
+  "tree-sitter": [
+    {
+      "scope": "source.taut",
+      "file-types": [
+        "taut"
+      ],
+      "highlights": [
+        "queries/highlights.scm"
+      ]
+    }
+  ],
+  "scripts": {
+    "generate": "npx --yes tree-sitter-cli generate",
+    "test": "npx --yes tree-sitter-cli test",
+    "parse": "npx --yes tree-sitter-cli parse"
+  }
+}
