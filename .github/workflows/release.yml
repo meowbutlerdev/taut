@@ -22,13 +22,19 @@ jobs:
           EXPECTED="${RELEASE_TAG#v}"
           echo "Release tag: ${RELEASE_TAG} (expected version: ${EXPECTED})"
 
-          for pkg in packages/core/package.json packages/schema-gbnf/package.json packages/cli/package.json packages/mcp/package.json packages/ai/package.json packages/lsp/package.json apps/playground/package.json editors/vscode/package.json benchmarks/package.json; do
+          for pkg in packages/core/package.json packages/schema-gbnf/package.json packages/cli/package.json packages/mcp/package.json packages/ai/package.json packages/lsp/package.json apps/playground/package.json editors/vscode/package.json editors/tree-sitter-taut/package.json benchmarks/package.json; do
             ACTUAL=$(node -p "require('./${pkg}').version")
             if [ "${ACTUAL}" != "${EXPECTED}" ]; then
               echo "::error::Version mismatch in ${pkg}: expected ${EXPECTED}, got ${ACTUAL}"
               exit 1
             fi
           done
+
+          TS_GRAMMAR_VERSION=$(node -p "require('./editors/tree-sitter-taut/tree-sitter.json').metadata.version")
+          if [ "${TS_GRAMMAR_VERSION}" != "${EXPECTED}" ]; then
+            echo "::error::Version mismatch in editors/tree-sitter-taut/tree-sitter.json: expected ${EXPECTED}, got ${TS_GRAMMAR_VERSION}"
+            exit 1
+          fi
 
           LSP_CONST_VERSION=$(python3 -c "import re, pathlib; m = re.search(r'^export const LSP_VERSION\s*=\s*\"([^\"]+)\"', pathlib.Path('packages/lsp/src/server.ts').read_text(encoding='utf-8'), re.M); print(m.group(1) if m else '')")
           if [ "${LSP_CONST_VERSION}" != "${EXPECTED}" ]; then
