@@ -8,7 +8,7 @@ repository = "https://github.com/meowbutlerdev/taut"
 
 [grammars.taut]
 repository = "https://github.com/meowbutlerdev/taut"
-rev = "7b71ab5022d7ea9d6d1a96f8edc474a6871fc2a3"
+rev = "97ee5b95b2ff8453bcf5e477c7be8579947e7449"
 path = "editors/tree-sitter-taut"
 
 [language_servers.taut-lsp]
