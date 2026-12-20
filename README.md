@@ -7,7 +7,7 @@
 
 **TAUT (Spec v1.1)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
 
-> **Status:** `v1.1` Specification (ADR 0001–0012, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.9.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.9.0`), CLI (`@taut-format/cli@1.9.0`), MCP Server & Middleware (`@taut-format/mcp@1.9.0`), AI/LLM Adapter (`@taut-format/ai@1.9.0`), Universal LSP (`@taut-format/lsp@1.9.0`), Python (`taut-format@1.9.0`), Swift SPM (`TautFormat`), Rust (`taut-format@1.9.0`), Go (`taut-format@1.9.0`), VS Code / Cursor Extension (`editors/vscode/`), Zed Extension (`editors/zed/`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.9.0`) are live.
+> **Status:** `v1.1` Specification (ADR 0001–0012, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.9.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.9.0`), CLI (`@taut-format/cli@1.9.0`), MCP Server & Middleware (`@taut-format/mcp@1.9.0`), AI/LLM Adapter (`@taut-format/ai@1.9.0`), Universal LSP (`@taut-format/lsp@1.9.0`), Python (`taut-format@1.9.0`), Swift SPM (`TautFormat`), Rust (`taut-format@1.9.0`), Go (`taut-format@1.9.0`), VS Code / Cursor Extension (`editors/vscode/`), Zed Extension (`editors/zed/`), Tree-sitter Grammar (`editors/tree-sitter-taut/`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.9.0`) are live.
 
 ## Why TAUT?
 
@@ -232,7 +232,8 @@ const patched = applyPatch(
 - `packages/go/` — Zero-dependency Go module `taut-format` (115 conformance vectors, streaming parser, 1,500-case fuzzing, RFC 8259 JSON bridge)
 - `apps/playground/` — Static Web Playground (`JSON` · `TAUT Canonical` · `Interactive View` + `@.` Truncation Recovery Simulator + `Schema → GBNF` Studio)
 - `editors/vscode/` — VS Code / Cursor / Windsurf extension (`taut-format-vscode`: v1.1 TextMate syntax, real-time diagnostics, canonical format on save, `JSON ↔ TAUT` conversion, Interactive Preview)
-- `editors/zed/` — Zed editor extension (`zed-taut`: native `zed_extension_api` integration with `@taut-format/lsp`, `.taut` language config, and Tree-sitter queries)
+- `editors/zed/` — Zed editor extension (`zed-taut`: native `zed_extension_api` integration with `@taut-format/lsp`, `.taut` language config, and `tree-sitter-taut` syntax highlighting & outline queries)
+- `editors/tree-sitter-taut/` — Zero-conflict Spec v1.1 Tree-sitter grammar (`grammar.js`, generated C parser, 16-case corpus test suite, and highlight/outline/bracket queries)
 - `benchmarks/` — Reproducible 4-group × 6-axis benchmark suite and `RESULTS.md`
 - `docs/adr/` — Architecture Decision Records (`ADR-0001`–`ADR-0012`)
 - `docs/i18n/` — Localized README translations (`README.ko.md`)
