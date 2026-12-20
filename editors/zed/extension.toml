@@ -1,10 +1,15 @@
 id = "taut"
 name = "TAUT"
-description = "First-class TAUT (.taut, Spec v1.1) language support powered by @taut-format/lsp: real-time diagnostics, canonical formatting, $hash hover & go-to-definition, document outline, and completions."
+description = "First-class TAUT (.taut, Spec v1.1) language support with Tree-sitter syntax highlighting and @taut-format/lsp: real-time diagnostics, canonical formatting, $hash hover & go-to-definition, document outline, and completions."
 version = "1.9.0"
 schema_version = 1
 authors = ["meowbutlerdev"]
 repository = "https://github.com/meowbutlerdev/taut"
+
+[grammars.taut]
+repository = "https://github.com/meowbutlerdev/taut"
+rev = "7b71ab5022d7ea9d6d1a96f8edc474a6871fc2a3"
+path = "editors/tree-sitter-taut"
 
 [language_servers.taut-lsp]
 name = "TAUT Language Server"
