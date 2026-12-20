@@ -177,7 +177,7 @@
       "type": "IMMEDIATE_TOKEN",
       "content": {
         "type": "PATTERN",
-        "value": "[0-9a-z]{2,}"
+        "value": "[0-9a-z][0-9a-z]+"
       }
     },
     "root_value": {
@@ -823,7 +823,7 @@
             "type": "IMMEDIATE_TOKEN",
             "content": {
               "type": "PATTERN",
-              "value": "\\$[0-9a-z]{2,}"
+              "value": "\\$[0-9a-z][0-9a-z]+"
             }
           },
           "named": true,
@@ -978,7 +978,7 @@
       "type": "TOKEN",
       "content": {
         "type": "PATTERN",
-        "value": "\\$[0-9a-z]{2,}"
+        "value": "\\$[0-9a-z][0-9a-z]+"
       }
     },
     "blob_reference": {

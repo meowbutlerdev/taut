@@ -66,7 +66,7 @@ module.exports = grammar({
       $._nl,
     ),
 
-    hash_id: _ => token.immediate(/[0-9a-z]{2,}/),
+    hash_id: _ => token.immediate(/[0-9a-z][0-9a-z]+/),
 
     // =========================================================================
     // Root Scalar / Inline / Multiline Value (@= ...)
@@ -204,7 +204,7 @@ module.exports = grammar({
     _immediate_scalar_pk: $ => choice(
       $._immediate_string,
       alias(token.immediate(/-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/), $.number),
-      alias(token.immediate(/\$[0-9a-z]{2,}/), $.hash_reference),
+      alias(token.immediate(/\$[0-9a-z][0-9a-z]+/), $.hash_reference),
       alias(token.immediate(/[A-Za-z_][A-Za-z0-9_.\/:-]*/), $.bare_string),
     ),
 
@@ -249,7 +249,7 @@ module.exports = grammar({
       field('value', $._inline_value),
     ),
 
-    hash_reference: _ => token(/\$[0-9a-z]{2,}/),
+    hash_reference: _ => token(/\$[0-9a-z][0-9a-z]+/),
 
     blob_reference: _ => token(
       /&[A-Za-z_][A-Za-z0-9_-]*:[A-Za-z0-9_.\-\/]+(?:;[A-Za-z_][A-Za-z0-9_-]*=[A-Za-z0-9_.\-\/]+)*/
