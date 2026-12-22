@@ -1,91 +1,121 @@
 # Contributing to TAUT
 
-Thank you for your interest in contributing to **TAUT (Token-Aligned Unified Text)**! This document outlines our branching model, commit conventions, specification-first workflow, architecture invariants, and pull request checklist.
+First off, thank you for considering contributing to **TAUT (Token-Aligned Unified Text)**! Contributions of all kinds help make this project better for everyone.
 
-By participating in this project, you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md).
+Following these guidelines helps communicate that you respect the time of the maintainers managing this project. In return, we will reciprocate that respect when reviewing your issues, discussing ideas, and helping finalize your pull requests.
 
-## 1. Branching Strategy & Merge Flow
+> **Before making a major change**—especially anything affecting TAUT's syntax, canonical form, or data model—please open an issue or start a discussion first to align on the scope and approach. This saves you time and ensures your work fits the project's direction.
 
-- `main`: Release-only branch containing stable, tagged releases. Do not commit directly to `main` or open PRs directly against `main`.
-- `dev`: Default integration branch. Do not work directly on `dev` — always branch off `dev` for every change.
-- Task branches (created from `dev`, lowercase `kebab-case`):
-  - `spec/<name>` — Grammar, ADR, or conformance vector updates
-  - `feat/<name>` — New features or package implementations
-  - `fix/<name>` — Bug fixes
-  - `test/<name>` — Test suite or fuzzing improvements
-  - `bench/<name>` — Token or throughput benchmark additions
-  - `docs/<name>` — Documentation and translations
-  - `refactor/<name>` — Code refactoring without behavior changes
-  - `chore/<name>` — Tooling, dependencies, and repository maintenance
+## Code of Conduct
 
-### Merge Direction & Strategy
+This project and everyone participating in it are governed by our [Code of Conduct](./CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code. Please report unacceptable behavior privately via GitHub Private Vulnerability Reporting under the repository's **Security** tab or the repository maintainer contact listed on GitHub.
 
-- **Task branch → `dev`:** All work branches merge exclusively into `dev` via pull request (**Squash and Merge** by default to keep `dev` history clean; regular merge is reserved for multi-commit PRs where each commit is an independent logical unit). Delete the task branch after merging.
-- **`dev` → `main`:** Reserved strictly for releases. Before merging `dev` into `main`, update `CHANGELOG.md`, verify all CI checks (`typecheck`, `test`, `conformance`), merge into `main`, and publish an annotated SemVer tag (e.g., `v1.0.0`).
+## Ways to Contribute
 
-## 2. Commit Message Convention
+We welcome many forms of contribution—not just code:
 
-We follow [Conventional Commits](https://www.conventionalcommits.org/) in **English**:
+- Reporting bugs and triaging existing issues
+- Improving documentation, examples, or translations (`docs/i18n/`)
+- Suggesting enhancements, specification proposals, and benchmark observations
+- Submitting code fixes, conformance vectors, and language implementations
 
-```text
-<type>(<optional-scope>): <short imperative summary>
-```
+### What Doesn't Belong in the Issue Tracker
 
-**Allowed types:** `spec`, `feat`, `fix`, `test`, `bench`, `docs`, `refactor`, `chore`, `perf`
+Please do **not** use GitHub Issues for general support, Q&A, early syntax brainstorming, or inference-engine integration tips. Instead, use **GitHub Discussions** in this repository.
 
-**Formatting Rules:**
+## Security Vulnerabilities
 
-- Keep the subject line under **72 characters**, start with a lowercase imperative verb, and omit a trailing period.
-- Mark breaking changes with `!` after `<type>(<scope>)` (e.g., `spec(grammar)!: ...`) or include a `BREAKING CHANGE: <description>` footer.
-- Keep each commit focused on a single logical change and stage specific files rather than blanket-staging unrelated changes.
+**Please do not report security vulnerabilities through public GitHub Issues or Pull Requests.**
 
-**Examples:**
+If you discover a security issue, follow the private reporting instructions in our [Security Policy](./SECURITY.md).
 
-```text
-spec(grammar): allow optional leading horizontal whitespace in parser
-feat(core): implement 1-byte LL(1) scanner and tabular array parser
-fix(core): preserve absent sigil distinction from null in sparse tables
-test(core): add JSON lossless round-trip fuzzing suite
-bench(tokens): compare o200k_base counts against JSON, YAML, and TOON
-docs(i18n): update Korean README translation
-```
+## Reporting a Bug
 
-## 3. Language & Documentation Policy
+Before creating a bug report, please search existing issues to avoid duplicates. When filing a new report (using the [Bug Report](.github/ISSUE_TEMPLATE/bug_report.md) template), include:
 
-- **Canonical Single Source of Truth:** English is the sole canonical language for specifications (`spec/`), ADRs (`docs/adr/`), code comments, issues, PRs, and commit messages to prevent cross-language drift and PR overhead.
-- **Localized READMEs:** Translations of `README.md` live in `docs/i18n/` (e.g., `docs/i18n/README.ko.md`) with a top-of-file middot-separated language switcher where the current language is bold (e.g., `**English** · [한국어](./docs/i18n/README.ko.md)`).
+1. **Version:** Which version and package(s) of TAUT are you using?
+2. **Environment:** Operating system, runtime version (Node.js, Python, Rust, Go, Swift, or editor), and relevant setup details.
+3. **Steps to reproduce:** Minimal, clear steps and `.taut` or JSON input to trigger the issue.
+4. **Expected behavior:** What you expected to happen.
+5. **Actual behavior:** What actually happened (include error messages, logs, or screenshots).
 
-## 4. Issues vs. Discussions
+## Suggesting an Enhancement
 
-Use the right channel so everyone can find answers easily:
+> **Project Philosophy:** Keep the core lightweight, zero-dependency, and specification-first. All syntax and implementation changes must preserve TAUT's six engineering invariants:
+> 1. **Spec-First:** Update the relevant ADR (`docs/adr/`), formal grammar (`spec/grammar.ebnf` and `spec/taut.gbnf`), edge cases (`spec/EDGE_CASES.md`), and conformance vectors (`spec/conformance/`) before changing implementation behavior.
+> 2. **1-Byte LL(1) & Zero Backtracking:** Lexing and parsing must operate in $O(N)$ linear time with 1-byte lookahead dispatch and zero backtracking regular expressions (ReDoS prevention).
+> 3. **Pure Indentation-Free CFG:** Syntax must remain expressible in GBNF, `xgrammar`, and `Outlines` without indentation sensitivity.
+> 4. **Lossless JSON 1:1 Round-Trip:** `parseCore(stringify(value))` must deep-equal `value` across all valid JSON values (`-0` normalized to `0`).
+> 5. **Zero Runtime Dependencies (`@taut-format/core`):** `packages/core` must remain pure strict TypeScript with zero external runtime dependencies and no DOM/Node-only APIs.
+> 6. **Streaming & Truncation Recovery:** Partial or truncated streams must recover all completed prior records cleanly without crashing.
 
-- **GitHub Discussions:** General Q&A, early syntax or token-efficiency brainstorming, tokenizer benchmark observations, inference-engine integration tips (`llama.cpp`, `xgrammar`, `Outlines`), and sharing community implementations in other languages (Rust, Python, Go, etc.).
-- **GitHub Issues:** Reproducible bugs ([Bug Report](.github/ISSUE_TEMPLATE/bug_report.md)) and concrete, structured specification proposals ([Spec Proposal](.github/ISSUE_TEMPLATE/spec_proposal.md)).
+When proposing a new feature or specification change, review existing ADRs in `docs/adr/` and open an issue (using the [Spec Proposal](.github/ISSUE_TEMPLATE/spec_proposal.md) template for grammar or data-model changes) describing:
 
-## 5. Specification-First & Core Invariants
+- **The problem or use case:** Why is this change needed?
+- **Proposed solution:** How should it work from a user's perspective, including 1-byte LL(1) dispatch analysis, GBNF compatibility impact, and JSON 1:1 round-trip / 1-line Git diff examples for spec proposals?
+- **Alternatives considered:** Any workarounds or other approaches you explored.
 
-All syntax and implementation changes must preserve TAUT's six engineering invariants:
+## Your First Contribution
 
-1. **Spec-First:** Update the relevant ADR (`docs/adr/`), formal grammar (`spec/grammar.ebnf` and `spec/taut.gbnf`), edge-case specification (`spec/EDGE_CASES.md`), and conformance vectors (`spec/conformance/`) before changing implementation behavior.
-2. **1-Byte LL(1) & Zero Backtracking:** Lexing and parsing must operate in $O(N)$ linear time with 1-byte lookahead dispatch and zero backtracking regular expressions (ReDoS prevention).
-3. **Pure Indentation-Free CFG:** Syntax must remain expressible in GBNF/xgrammar/Outlines without indentation sensitivity.
-4. **Lossless JSON 1:1 Round-Trip:** `parseCore(stringify(value))` must deep-equal `value` across all valid JSON values (`-0` normalized to `0`).
-5. **Zero Runtime Dependencies (`@taut-format/core`):** `packages/core` must remain pure strict TypeScript (`strict: true`) with zero external runtime dependencies and no DOM/Node-only APIs.
-6. **Streaming & Truncation Recovery:** Partial/truncated streams must recover all completed prior records cleanly without crashing.
+Unsure where to start? Look for issues labeled:
 
-## 6. Specification Proposals
+- `good first issue` — Self-contained tasks suited for newcomers.
+- `help wanted` — Issues that need extra attention and community help.
 
-Before submitting a PR that alters TAUT's syntax, canonical form, or data model:
+### Small & Obvious Fixes
 
-1. Review existing ADRs in `docs/adr/`.
-2. Share early ideas in **GitHub Discussions** or open a [Spec Proposal](.github/ISSUE_TEMPLATE/spec_proposal.md) issue with:
-   - 1-byte LL(1) dispatch analysis,
-   - GBNF compatibility impact,
-   - JSON 1:1 round-trip and 1-line Git diff examples.
+For minor changes that do not alter functionality—such as fixing typos, grammar, broken links, formatting, or comments—you do not need to open an issue first. Feel free to submit a Pull Request directly against `dev`.
 
-## 7. Pull Request Checklist
+## Pull Request Process
 
-- [ ] Targets the `dev` branch.
-- [ ] Follows Conventional Commits and stays focused on a single logical change.
-- [ ] Updates ADRs (`docs/adr/`), `spec/grammar.ebnf`, `spec/taut.gbnf`, and conformance vectors if syntax or semantics changed.
-- [ ] Passes all typecheck, unit, conformance, and round-trip fuzz tests (`pnpm typecheck && pnpm build && pnpm test`).
+### Branching Model
+
+- `main`: Release-only branch containing stable, tagged releases. Do not commit directly to `main` or open PRs against `main`.
+- `dev`: Default integration branch. Always branch off `dev` and target `dev` in your Pull Request.
+- Task branch naming (lowercase `kebab-case`): `spec/<name>`, `feat/<name>`, `fix/<name>`, `test/<name>`, `bench/<name>`, `docs/<name>`, `refactor/<name>`, or `chore/<name>`.
+
+### Step-by-Step Workflow
+
+1. **Fork & Clone** the repository and create a new branch from `dev`:
+   ```bash
+   git checkout dev
+   git checkout -b feat/short-description
+   ```
+2. **Set up & Make your changes** following the project's coding style and spec-first workflow:
+   ```bash
+   pnpm install
+   ```
+3. **Write & Run tests** to ensure typecheck, build, unit tests, 115 conformance vectors, GBNF verification, and fuzz tests pass:
+   ```bash
+   pnpm typecheck && pnpm build && pnpm test
+   ```
+4. **Update documentation** (`README.md`, `docs/i18n/`, ADRs, or spec files) if your change affects syntax, public APIs, CLI flags, or configuration.
+5. **Submit a Pull Request** targeting `dev` with a clear title, a summary of what changed and why, and a link to any related issue (e.g., `Closes #123`).
+
+### PR Checklist
+
+Before requesting a review, please confirm that:
+
+- [ ] Your PR targets the `dev` branch and focuses on a single, well-scoped change.
+- [ ] No unnecessary build artifacts, debug logs, or unused dependencies are left behind.
+- [ ] Relevant ADRs (`docs/adr/`), `spec/grammar.ebnf`, `spec/taut.gbnf`, and conformance vectors are updated if syntax or semantics changed.
+- [ ] All typecheck, build, unit, conformance, and fuzz tests pass locally (`pnpm typecheck && pnpm build && pnpm test`).
+- [ ] Relevant documentation has been updated.
+
+### Code Review & Merge Policy
+
+- Maintainers typically review new Pull Requests within **5 business days**.
+- A PR requires approval from **at least 1 maintainer** and passing CI checks before it can be merged (**Squash and Merge** into `dev` by default).
+- If feedback is requested and there is no response for **14 days**, we may close the PR as stale (you are always welcome to reopen it when ready).
+- Versioning follows [SemVer](https://semver.org/) and is managed by maintainers during release (`dev` → `main` with `CHANGELOG.md` updates and annotated tags)—no need to bump version numbers in your PR unless asked.
+
+## Conventions
+
+- **Code Style:** Follow strict TypeScript (`strict: true`) across packages and run `pnpm typecheck` before committing.
+- **Commit Messages:** We follow [Conventional Commits](https://www.conventionalcommits.org/) in English using allowed types (`spec`, `feat`, `fix`, `test`, `bench`, `docs`, `refactor`, `chore`, `perf`). Keep the subject line under 72 characters, start with a lowercase imperative verb, omit a trailing period, and mark breaking changes with `!` or a `BREAKING CHANGE:` footer (e.g., `feat(core): implement 1-byte LL(1) scanner`, `fix(core): preserve absent sigil distinction from null`).
+- **Documentation Language:** English is the canonical language for specifications (`spec/`), ADRs (`docs/adr/`), code comments, issues, PRs, and commit messages. Localized READMEs live under `docs/i18n/`.
+- **Legal:** By submitting a contribution, you agree that your work will be licensed under the project's [MIT License](./LICENSE).
+
+## Community
+
+Have questions, token-efficiency ideas, or want to share implementations in other languages? Join us in **GitHub Discussions** in this repository.
