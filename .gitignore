@@ -9,6 +9,7 @@ target/
 packages/rust/Cargo.lock
 editors/zed/Cargo.lock
 editors/zed/extension.wasm
+editors/zed/grammars/
 .build/
 .swiftpm/
 .turbo/
