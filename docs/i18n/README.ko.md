@@ -1,33 +1,30 @@
-<p align="center">
-  <a href="../../README.md">English</a> · <strong>한국어</strong><br />
-  <a href="https://taut-playground.meowbutlerdev.workers.dev"><strong>Live Playground ↗</strong></a>
-</p>
+<div align="center">
 
-# TAUT — Token-Aligned Unified Text (`.taut`)
+  <h1>TAUT</h1>
 
-<strong>TAUT (Spec v1.1)</strong>는 LLM 에이전트, 제약 디코딩(Constrained Decoding), 스트리밍 파이프라인, 그리고 **Zero-Noise Git Diff**를 위해 처음부터 설계된 **AI-네이티브** 데이터 직렬화 포맷입니다. **JSON 1:1 100% 무손실 왕복 변환**을 보장하며, 사람을 위한 인터랙티브 뷰어·편집 경험을 함께 제공합니다.
+  <p>Token-Aligned Unified Text (<code>.taut</code>) — LLM 에이전트, 제약 디코딩, 스트리밍 파이프라인, Zero-Noise Git Diff를 위한 AI-네이티브 데이터 직렬화 포맷입니다.</p>
+
+  <p>
+    <a href="https://taut-playground.meowbutlerdev.workers.dev"><strong>Playground ↗</strong></a> ·
+    <a href="#빠른-시작">빠른 시작</a> ·
+    <a href="#사용법">사용법</a> ·
+    <a href="#벤치마크">벤치마크</a> ·
+    <a href="https://github.com/meowbutlerdev/taut/issues">Issues</a> ·
+    <a href="../../CHANGELOG.md">Changelog</a>
+  </p>
+
+  <p>
+    <a href="../../README.md">English</a> ·
+    <strong>한국어</strong>
+  </p>
+
+</div>
+
+---
 
 > **현재 상태:** `v1.1` 공식 명세(ADR 0001–0012, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.9.0`), 스키마 컴파일 GBNF 생성기(`@taut-format/schema-gbnf@1.9.0`), CLI(`@taut-format/cli@1.9.0`), MCP 서버·미들웨어(`@taut-format/mcp@1.9.0`), AI/LLM 어댑터(`@taut-format/ai@1.9.0`), 공용 LSP 서버(`@taut-format/lsp@1.9.0`), Python(`taut-format@1.9.0`), Swift SPM(`TautFormat`), Rust(`taut-format@1.9.0`), Go(`taut-format@1.9.0`), VS Code / Cursor 확장(`editors/vscode/`), Zed 확장(`editors/zed/`), Tree-sitter 문법(`editors/tree-sitter-taut/`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.9.0`)가 공개되었습니다.
 
-## 왜 TAUT인가?
-
-기존 포맷은 사람이 직접 손으로 데이터를 작성하던 시대에 설계되었습니다. **JSON**은 따옴표·괄호·반복 키로 토큰을 낭비하고 스트림이 중간에 끊기면 파싱 전체가 실패합니다. **YAML**은 들여쓰기 의존성 때문에 제약 디코딩(GBNF)에 부적합하고 구조 변경 시 연쇄 Diff가 발생합니다. **CSV/JSONL**은 중첩 구조를 잃거나 줄 경계 절단을 감지하지 못합니다.
-
-AI 에이전트 시대에는 **데이터의 작성 주체가 LLM이고, 사람은 Diff를 리뷰하고 뷰어로 확인합니다.** TAUT는 손으로 타이핑하기 편한 문법을 과감히 포기하는 대신 토큰 효율·결정론적 절단 복구(`@.`)·Zero-Noise Git Diff·순수 LL(1) 문법을 극대화하고, 사람에게는 원문 대신 인터랙티브 뷰어와 편집 경험을 제공합니다.
-
-## 3대 핵심 기둥
-
-1. **극단적인 토큰 효율성:** 닫는 괄호 없는 경로 섹션(`@http.tls`), **하이브리드 테이블**(`@users[cols]` + **Tail Sub-Section** `@path[.]` + **Table Append** `@path[+]`), 배열 추가 커서(`@orders[]`), 소형 평탄 객체 인라인화, 그리고 결정론적 <strong>FNV-1a 64-bit 해시 기반 값 사전 압축(<code>$k9x2</code>)</strong>을 결합해 합성 8종 워크로드 `o200k_base` 기준 **JSON(min) 대비 `-44.7%`**(**TOON 대비 `-39.7%`**, **CSV/TSV 대비 `-33~35%`**)를 절감하며, 비정형·중첩 실세계 오픈소스 픽스처 4종(`SchemaStore`, `simdjson` Twitter·GitHub Events, `Swagger Petstore OpenAPI 3.0`)에서도 **JSON(min) 대비 `-4.6%`**, **TOON 대비 `-15.3%`**, **YAML 대비 `-17.0%`**, <strong>JSON(pretty) 대비 <code>-30.7%</code></strong>를 달성합니다(OpenAI `o200k_base`/`cl100k_base`, Meta Llama 3, Mistral SentencePiece 3개 토크나이저 패밀리 실측 완료).
-2. **휴리스틱 없는 결정론적 스트리밍 복구:** 모든 문서는 명시적 2바이트 EOF Sentinel(`@.`)로 종료합니다. 50행 중 49행 직후 줄바꿈에서 끊기는 경우까지 포함해 `@.` 이전의 모든 절단을 **휴리스틱 0%로 `truncated: true` 판정**하며, 직전까지 커밋된 모든 유효 데이터를 <strong>크래시율 0%</strong>로 복구합니다.
-3. **Zero-Noise Git Diff:** 0-indent, 닫는 괄호·쉼표 제거, 코드포인트 순 정렬, 번호가 밀리지 않는 해시 별칭(`$k9x2`), 숫자 인덱스가 밀리지 않는 배열 커서(`@orders[]`), Zig 스타일 `|` 멀티라인으로 불필요한 연쇄 Diff를 원천 차단합니다.
-
-### 3대 필수 기반
-
-- **JSON 1:1 무손실 왕복 변환 (Layer 1 Core):** 순수 JSON 6타입(`null`, `boolean`, `number`, `string`, `array`, `object`), `~`(키 부재) vs. `null` 엄격 구분, 노르웨이 문제 원천 차단(`"NO"`, `"yes"`, `"0123"`, `"true"` 무손실 왕복).
-- **Constrained Decoding 네이티브:** 들여쓰기에 의존하지 않는 순수 CFG로, `llama.cpp` · `xgrammar` · `Outlines`에 즉시 적용 가능한 35개 규칙 [`spec/taut.gbnf`](../../spec/taut.gbnf)(2,525바이트) 제공.
-- **선형 $O(N)$ 단일 패스 고속 파싱:** 역추적 없는 1바이트 LL(1) 줄·값 분기(무의존성 순수 TypeScript 기준 **72–87 MB/s** — TOON, `smol-toml`, `js-yaml`, `fast-xml-parser`보다 빠름).
-
-## 문법 미리보기 (TAUT v1.1)
+## 미리보기
 
 ```taut
 %v 1
@@ -58,7 +55,7 @@ B4 1
 @.
 ```
 
-- **Layer 1 (Core):** `@path`, `@path[cols]`, 하이브리드 테이블(`@path[.]` Tail Sub-Section & `@path[+]` Table Append), `@path[]`, `@=` 루트 값, `$hash` 사전 압축, `|` 무이스케이프 멀티라인, `~` 키 부재, `@.` EOF Sentinel → **100% 순수 JSON 1:1 무손실 왕복**.
+- **Layer 1 (Core):** `@path`, `@path[cols]`, 하이브리드 테이블(`@path[.]` Tail Sub-Section & `@path[+]` Table Append), `@path[]`, `@=` 루트 값, `$hash` 사전 압축, `|` 무이스케이프 멀티라인, `~` 키 부재, `@.` EOF Sentinel — **100% 순수 JSON 1:1 무손실 왕복**.
 - **Layer 2 (Envelope · Patch · Blob):** `%` 메타데이터 헤더(`%v`, `%count`, `%schema`), 네이티브 증분 패치 모드(`%mode patch`: `~key`, `@path ~`, PK 테이블 행 업서트/삭제), Base64 토큰 폭탄을 피하는 `&sha256:...` 외부 블롭 참조.
 
 ### 네이티브 증분 패치 (`%mode patch`)
@@ -79,7 +76,18 @@ min_version "1.4"
 @.
 ```
 
-## 벤치마크 (4개 비교 그룹 × 6대 축)
+## 주요 기능
+
+기존 포맷은 사람이 직접 손으로 작성하던 시대에 설계되었습니다. JSON은 따옴표·괄호·반복 키로 토큰을 낭비하고 스트림이 중간에 끊기면 파싱 전체가 실패하며, YAML은 들여쓰기 의존성으로 제약 디코딩에 부적합하고 연쇄 Diff를 유발합니다. TAUT는 AI 에이전트에 최적화된 구조를 제공하는 동시에 사람에게는 인터랙티브 뷰어와 편집 경험을 제공합니다.
+
+- **극단적인 토큰 효율성:** 닫는 괄호 없는 경로 섹션(`@http.tls`), 하이브리드 테이블(`@users[cols]`, `@path[.]`, `@path[+]`), 배열 추가 커서(`@orders[]`), FNV-1a 64-bit 해시 기반 값 사전 압축(`$k9x2`)으로 합성 8종 워크로드 `o200k_base` 기준 **JSON(min) 대비 `-44.7%`**(**TOON 대비 `-39.7%`**, **CSV/TSV 대비 `-33~35%`**)를 절감하며, 실세계 오픈소스 픽스처 4종에서도 **JSON(min) 대비 `-4.6%`**, **TOON 대비 `-15.3%`**, **YAML 대비 `-17.0%`**, **JSON(pretty) 대비 `-30.7%`**를 달성합니다.
+- **휴리스틱 없는 결정론적 스트리밍 복구:** 모든 문서는 명시적 2바이트 EOF Sentinel(`@.`)로 종료합니다. `@.` 이전의 모든 절단을 **휴리스틱 0%로 `truncated: true` 판정**하며, 직전까지 커밋된 모든 유효 데이터를 **크래시율 0%**로 복구합니다.
+- **Zero-Noise Git Diff:** 0-indent, 닫는 괄호·쉼표 제거, 코드포인트 순 정렬, 해시 별칭(`$k9x2`), 배열 커서(`@orders[]`), Zig 스타일 `|` 멀티라인으로 불필요한 연쇄 Diff를 원천 차단합니다.
+- **JSON 1:1 무손실 왕복 변환:** 순수 JSON 6타입(`null`, `boolean`, `number`, `string`, `array`, `object`), `~`(키 부재) vs. `null` 엄격 구분, 노르웨이 문제 원천 차단(`"NO"`, `"yes"`, `"0123"`, `"true"` 무손실 왕복).
+- **Constrained Decoding 네이티브:** 들여쓰기에 의존하지 않는 순수 CFG로, `llama.cpp` · `xgrammar` · `Outlines`에 즉시 적용 가능한 35개 규칙 [`spec/taut.gbnf`](../../spec/taut.gbnf)(2,525바이트) 제공.
+- **선형 $O(N)$ 단일 패스 고속 파싱:** 역추적 없는 1바이트 LL(1) 줄·값 분기(무의존성 순수 TypeScript 기준 **72–87 MB/s**).
+
+## 벤치마크
 
 [`benchmarks/RESULTS.md`](../../benchmarks/RESULTS.md) *(Node v26.13.1, darwin arm64, Apple M1)*에서 **총 12종 데이터셋**(합성 8종 + 실세계 오픈소스 픽스처 4종: `SchemaStore/schemastore` `dependabot-2.0.json`, `simdjson/simdjson` `twitter.json` 10건 슬라이스, `swagger-api/swagger-petstore` OpenAPI 3.0.4, `simdjson/simdjson-data` `github_events.json` 15건 슬라이스)을 실측한 결과입니다:
 
@@ -101,90 +109,65 @@ min_version "1.4"
 
 - **스트리밍 & 절단 복구:** **크래시율 0%**, 줄 경계 절단 감지 **PASS**(`@.`), 중간 구문 오류 감지 **PASS**(비교군 중 유일), 10,000행 스트림 중앙값 TTFR `2.7 µs` (4 KB 청크).
 - **Zero-Noise Git Diff:** 중첩 설정 블록 1단계 이동 시 TAUT **`2L / 32c`** vs. JSON(pretty) `16L / 269c`, YAML `13L / 182c`, TOON `11L / 172c`, XML(pretty) `14L / 303c`.
-- **파싱 성능 (동일 1,500행, 워밍업 중앙값):** **TAUT `0.66 ms` (`86.8 MB/s`)** — V8 C++ 네이티브 `JSON.parse()`(`0.43 ms`, `305.7 MB/s`)의 ~1.5배 이내이며 순수 JS/TS 파서 비교군 1위 (TOON `1.03 ms`, `smol-toml` `2.12 ms`, `js-yaml` `4.60 ms`, `fast-xml-parser` `9.43 ms`), `$hash` 사전 압축 워크로드 `0.62 ms` 파싱 / `0.75 ms` 직렬화, 200,000행(~10 MB)도 <strong><code>116.72 ms</code> (<code>72.2 MB/s</code>)</strong>로 완벽한 $O(N)$ 선형 확장(스트리밍 힙 증가 `6.37 MB`, `--expose-gc`).
+- **파싱 성능 (동일 1,500행, 워밍업 중앙값):** **TAUT `0.66 ms` (`86.8 MB/s`)** — V8 C++ 네이티브 `JSON.parse()`(`0.43 ms`, `305.7 MB/s`)의 ~1.5배 이내이며 순수 JS/TS 파서 비교군 1위 (TOON `1.03 ms`, `smol-toml` `2.12 ms`, `js-yaml` `4.60 ms`, `fast-xml-parser` `9.43 ms`), `$hash` 사전 압축 워크로드 `0.62 ms` 파싱 / `0.75 ms` 직렬화, 200,000행(~10 MB)도 **`116.72 ms` (`72.2 MB/s`)**로 완벽한 $O(N)$ 선형 확장(스트리밍 힙 증가 `6.37 MB`, `--expose-gc`).
 - **무손실성 매트릭스:** **9/9 전항목 PASS** (`null` vs. `~`, 노르웨이 문제, 예약어 문자열, `"0123"`, `-0`, 유니코드/이모지, 6단계 중첩, `__proto__` 안전성, 키 순서 정규화 결정론성) + 전체 12종 데이터셋 100% 무손실 왕복 검증 완료.
 - **Constrained Decoding & 실전 LLM 검증 (축 6-B):** `spec/taut.gbnf`(35개 규칙, 2,525 B)가 오프라인 Earley CFG 검증(모호성 0, `verify:gbnf`)을 통과했습니다(`v1.0` 베이스는 원조 `llama.cpp` `b12977` `63.4 t/s` 검증 완료). 단일 경량 모델(`gemini-3.5-flash-lite`) 5회 반복 초기 실측(`bench:llm -- --trials=5`, 읽기 `n=60` / 쓰기 `n=20`)에서는 자유 생성 **구문 100.0% · 의미 일치 100.0% (20/20)**(TOON 의미 일치 `50.0%`)와 **쓰기 출력 토큰 -31.4%**(201 vs 293)를 기록했고, 읽기 입력 토큰은 **-46.7%** 절감(전체 정확도 `81.7% [70.1%, 89.4%]` vs. JSON min `91.7%` — 비-`$hash` 3종은 `44/45 = 97.8%`로 JSON min `88.9%` 상회, 오답 10건 전부가 `$hash` 밀집 테이블에서 발생하므로 경량 모델 읽기 정확도가 최우선이면 `stringify(data, { intern: false })`로 비활성화 가능)했습니다.
 
+## 설치
+
+### 패키지 매니저
+
+```bash
+# Node.js / TypeScript
+npm install @taut-format/core
+npm install -g @taut-format/cli
+
+# Python
+pip install taut-format
+
+# Rust
+cargo add taut-format
+```
+
+### 소스에서 빌드
+
+```bash
+git clone https://github.com/meowbutlerdev/taut.git
+cd taut
+pnpm install
+pnpm build && pnpm test
+```
+
 ## 빠른 시작
 
-### CLI (`@taut-format/cli`)
+```bash
+npx @taut-format/cli encode data.json -o data.taut
+npx @taut-format/cli stats data.json
+npx @taut-format/cli decode data.taut --pretty
+```
+
+## 사용법
+
+### CLI
 
 ```bash
-npx @taut-format/cli stats data.json                   # UTF-8 바이트 및 토큰 비교 (기본 o200k 추정 또는 --tokenizer o200k)
-npx @taut-format/cli encode data.json -o data.taut     # JSON (또는 --from jsonl) -> Canonical TAUT 변환
-npx @taut-format/cli decode data.taut --pretty         # TAUT -> 무손실 JSON 복원
-npx @taut-format/cli format data.taut --check          # CI용 Canonical 정규화 검사
-npx @taut-format/cli validate data.taut --quiet        # CI용 Spec v1.1 엄격 문법 검증
-npx @taut-format/cli patch base.taut delta.taut        # Layer 2 %mode patch 증분 패치 적용
-npx @taut-format/cli gbnf schema.json -o schema.gbnf   # JSON Schema -> 전용 TAUT GBNF 컴파일
+taut <command> [file] [options]
 ```
 
-### MCP 서버 (`@taut-format/mcp`)
+| 명령어 | 설명 | 예시 |
+| :--- | :--- | :--- |
+| `encode` | JSON(또는 `--from jsonl`)을 Canonical TAUT로 변환 | `taut encode data.json -o data.taut` |
+| `decode` | TAUT를 무손실 JSON으로 복원 (`--pretty` 선택) | `taut decode data.taut --pretty` |
+| `stats` | UTF-8 바이트 및 추정 토큰 비교 (`--tokenizer o200k`) | `taut stats data.json` |
+| `format` | Canonical Form 정규화 (CI용 `--check` 지원) | `taut format data.taut --check` |
+| `validate` | Spec v1.1 엄격 문법 검증 (CI용 `--quiet` 지원) | `taut validate data.taut --quiet` |
+| `patch` | Layer 2 `%mode patch` 증분 패치를 기준 문서에 적용 | `taut patch base.taut delta.taut` |
+| `recover` | 중간에 절단된 `.taut` 스트림에서 유효 레코드 복구 | `taut recover partial.taut` |
+| `gbnf` | JSON Schema를 전용 TAUT GBNF로 컴파일 | `taut gbnf schema.json -o schema.gbnf` |
 
-Cursor, Claude Desktop, Cline 등의 `mcp.json`에 한 줄만 추가하면 무코드로 TAUT 압축·복구·패치·검증·Schema → GBNF 도구를 사용할 수 있습니다:
+### 라이브러리 / API
 
-```json
-{
-  "mcpServers": {
-    "taut": {
-      "command": "npx",
-      "args": ["-y", "@taut-format/mcp"]
-    }
-  }
-}
-```
-
-[Glama](https://glama.ai/mcp/servers/meowbutlerdev/taut)에서 7개 MCP 도구 목록과 품질 점수를 확인하거나 브라우저에서 MCP Inspector로 바로 테스트할 수 있습니다.
-
-### AI / LLM 어댑터 (`@taut-format/ai`)
-
-```ts
-import { createStructuredOutputSpec, decodeTautStream, toPromptContext } from "@taut-format/ai";
-
-// Savings Guard 기반 스마트 압축 (소형 페이로드는 JSON 유지)
-const ctx = toPromptContext(rows, { minBytes: 256, minSavingsPct: 10, formatHint: "inline" });
-
-// 스키마 고정 GBNF + 프롬프트 + 복원력 있는 Dual-Read 파서 번들
-const spec = createStructuredOutputSpec(userListSchema);
-const parsed = spec.parse(modelOutputText);
-```
-
-### Python (`taut-format`)
-
-```python
-import taut_format as taut
-
-text = taut.stringify({"users": [{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}]})
-data = taut.parse_core(text)                 # 순수 JSON 1:1 무손실 왕복 복원
-rec = taut.recover("@users[id name]\n1 Alice\n")  # 휴리스틱 없는 절단 복구
-```
-
-### Rust (`packages/rust/`) & Go (`packages/go/`)
-
-```rust
-use taut_format::{from_json, parse_core, recover, ParseOptions, StringifyOptions};
-
-let taut = from_json(r#"{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}"#, &StringifyOptions::default())?;
-let data = parse_core(&taut)?;
-let rec = recover("@users[id name]\n1 Alice\n", ParseOptions::default());
-```
-
-```go
-text, _ := taut.FromJSON(`{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}`, nil)
-data, _ := taut.ParseCore(text)
-rec := taut.Recover("@users[id name]\n1 Alice\n", nil)
-```
-
-### 모노레포 개발
-
-```bash
-pnpm install
-pnpm build && pnpm test                              # 패키지 빌드 + 115개 Conformance 벡터 + CLI 테스트 + GBNF 검증 + 3,000건 퍼징
-pnpm --filter @taut-format/benchmarks bench                 # 오프라인 6대 축 벤치마크 재현 및 RESULTS.md 갱신
-pnpm --filter @taut-format/benchmarks verify:gbnf           # spec/taut.gbnf 정적 + Earley CFG 동적 검증
-pnpm --filter @taut-format/benchmarks bench:llm -- --dry-run  # Opt-in LLM 읽기·쓰기 벤치마크 (실측 시 API 키 설정)
-pnpm --filter @taut-format/playground dev                   # 4포맷 실시간 비교가 포함된 3단 인터랙티브 웹 플레이그라운드 실행
-```
+#### TypeScript / JavaScript (`@taut-format/core`)
 
 ```ts
 import {
@@ -208,13 +191,76 @@ const data = parseCore(taut);
 
 // 휴리스틱 없는 절단 복구 ("@." 없이 줄바꿈 직후 끊겨도 정확히 감지)
 const recovered = recover("@users[id name]\n1 Alice\n2 Bob\n");
-// => { value: { users: [{ id: 1, name: "Alice" }, { id: 2, name: "Bob" }] }, meta: {}, truncated: true, truncatedAt: 29, activeSection: "users", error: null }
 
 // Layer 2 네이티브 증분 패치
 const patched = applyPatch(
   { users: [{ id: 1, name: "Alice", active: false }] },
   "%v 1\n%mode patch\n@users[id!:i active:b]\n1 true\n@.\n",
 );
+```
+
+#### AI / LLM 어댑터 (`@taut-format/ai`)
+
+```ts
+import { createStructuredOutputSpec, decodeTautStream, toPromptContext } from "@taut-format/ai";
+
+const ctx = toPromptContext(rows, { minBytes: 256, minSavingsPct: 10, formatHint: "inline" });
+const spec = createStructuredOutputSpec(userListSchema);
+const parsed = spec.parse(modelOutputText);
+```
+
+#### MCP 서버 (`@taut-format/mcp`)
+
+Cursor, Claude Desktop, Cline 등의 `mcp.json`에 추가하면 무코드로 TAUT 압축·복구·패치·검증·Schema → GBNF 도구를 사용할 수 있습니다:
+
+```json
+{
+  "mcpServers": {
+    "taut": {
+      "command": "npx",
+      "args": ["-y", "@taut-format/mcp"]
+    }
+  }
+}
+```
+
+[Glama](https://glama.ai/mcp/servers/meowbutlerdev/taut)에서 7개 MCP 도구 목록과 품질 점수를 확인하거나 브라우저에서 MCP Inspector로 바로 테스트할 수 있습니다.
+
+#### Python (`taut-format`)
+
+```python
+import taut_format as taut
+
+text = taut.stringify({"users": [{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}]})
+data = taut.parse_core(text)
+rec = taut.recover("@users[id name]\n1 Alice\n")
+```
+
+#### Rust (`packages/rust/`) & Go (`packages/go/`)
+
+```rust
+use taut_format::{from_json, parse_core, recover, ParseOptions, StringifyOptions};
+
+let taut = from_json(r#"{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}"#, &StringifyOptions::default())?;
+let data = parse_core(&taut)?;
+let rec = recover("@users[id name]\n1 Alice\n", ParseOptions::default());
+```
+
+```go
+text, _ := taut.FromJSON(`{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}`, nil)
+data, _ := taut.ParseCore(text)
+rec := taut.Recover("@users[id name]\n1 Alice\n", nil)
+```
+
+### 모노레포 개발
+
+```bash
+pnpm install
+pnpm build && pnpm test                                      # 빌드 + 115개 Conformance 벡터 + CLI + GBNF + 3,000건 퍼징
+pnpm --filter @taut-format/benchmarks bench                  # 오프라인 6대 축 벤치마크 재현 및 RESULTS.md 갱신
+pnpm --filter @taut-format/benchmarks verify:gbnf            # spec/taut.gbnf 정적 + Earley CFG 동적 검증
+pnpm --filter @taut-format/benchmarks bench:llm -- --dry-run # Opt-in LLM 읽기·쓰기 벤치마크
+pnpm --filter @taut-format/playground dev                    # 3단 인터랙티브 웹 플레이그라운드 실행
 ```
 
 ## 저장소 구조
@@ -245,12 +291,8 @@ const patched = applyPatch(
 - [x] **공용 LSP & Zed 확장:** Zero-Dep `@taut-format/lsp` (`taut-lsp`) + 네이티브 Zed 확장(`editors/zed/`) — Zed, Neovim, Helix, Emacs, Sublime Text 전 에디터 지원
 - [ ] **OS 네이티브 프리뷰 (macOS Quick Look):** Finder에서 `.taut` 파일 즉시 읽기
 
-## 커뮤니티 · 기여 · 보안
-
-- **Discussions:** 일반 Q&A, 토큰 효율 아이디어, 추론 엔진(`llama.cpp`, `xgrammar`, `Outlines`) 연동 팁, 타 언어 구현 공유에 활용해 주세요.
-- **Issues & PR:** 버그 제보·스펙 제안·PR 전 [CONTRIBUTING.md](../../CONTRIBUTING.md)와 [Code of Conduct](../../CODE_OF_CONDUCT.md)를 확인해 주세요.
-- **Security:** 보안 취약점 비공개 제보는 [SECURITY.md](../../SECURITY.md)를 참고해 주세요.
-
 ## 라이선스
 
-[MIT](../../LICENSE) — 벤치마크용 제3자 오픈소스 픽스처의 저작권 고지 및 라이선스 전문은 [`benchmarks/fixtures/THIRD_PARTY_NOTICES.md`](../../benchmarks/fixtures/THIRD_PARTY_NOTICES.md)를 참고해 주세요.
+[MIT 라이선스](../../LICENSE)로 배포됩니다.
+
+기여 가이드, 행동 강령, 보안 정책은 [CONTRIBUTING.md](../../CONTRIBUTING.md), [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md), [SECURITY.md](../../SECURITY.md)를 참고해 주세요. 벤치마크용 제3자 오픈소스 픽스처의 저작권 고지 및 라이선스 전문은 [`benchmarks/fixtures/THIRD_PARTY_NOTICES.md`](../../benchmarks/fixtures/THIRD_PARTY_NOTICES.md)에 있습니다.
