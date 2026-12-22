@@ -1,33 +1,30 @@
-<p align="center">
-  <strong>English</strong> · <a href="./docs/i18n/README.ko.md">한국어</a><br />
-  <a href="https://taut-playground.meowbutlerdev.workers.dev"><strong>Live Playground ↗</strong></a>
-</p>
+<div align="center">
 
-# TAUT — Token-Aligned Unified Text (`.taut`)
+  <h1>TAUT</h1>
 
-**TAUT (Spec v1.1)** is an **AI-native** data serialization format engineered from first principles for LLM agents, constrained decoding, streaming pipelines, and **Zero-Noise Git Diffs**—with **100% lossless 1:1 JSON round-trip** compatibility and a dedicated interactive reading & editing experience for humans.
+  <p>Token-Aligned Unified Text (<code>.taut</code>) — AI-native data serialization format for LLM agents, constrained decoding, streaming pipelines, and zero-noise Git diffs.</p>
+
+  <p>
+    <a href="https://taut-playground.meowbutlerdev.workers.dev"><strong>Playground ↗</strong></a> ·
+    <a href="#quick-start">Quick Start</a> ·
+    <a href="#usage">Usage</a> ·
+    <a href="#benchmarks">Benchmarks</a> ·
+    <a href="https://github.com/meowbutlerdev/taut/issues">Issues</a> ·
+    <a href="./CHANGELOG.md">Changelog</a>
+  </p>
+
+  <p>
+    <strong>English</strong> ·
+    <a href="./docs/i18n/README.ko.md">한국어</a>
+  </p>
+
+</div>
+
+---
 
 > **Status:** `v1.1` Specification (ADR 0001–0012, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.9.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.9.0`), CLI (`@taut-format/cli@1.9.0`), MCP Server & Middleware (`@taut-format/mcp@1.9.0`), AI/LLM Adapter (`@taut-format/ai@1.9.0`), Universal LSP (`@taut-format/lsp@1.9.0`), Python (`taut-format@1.9.0`), Swift SPM (`TautFormat`), Rust (`taut-format@1.9.0`), Go (`taut-format@1.9.0`), VS Code / Cursor Extension (`editors/vscode/`), Zed Extension (`editors/zed/`), Tree-sitter Grammar (`editors/tree-sitter-taut/`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.9.0`) are live.
 
-## Why TAUT?
-
-Existing formats were designed for an era when humans hand-typed config files and data payloads: **JSON** burns tokens on quotes, braces, and repeated keys and crashes on mid-stream truncation; **YAML** relies on fragile indentation that breaks constrained decoding and triggers noisy diff cascades; **CSV/JSONL** sacrifice nested structure or explicit EOF detection.
-
-In the age of AI agents, **LLMs write most structured data while humans review diffs and inspect views**. TAUT deliberately trades hand-typing ergonomics for machine-optimal structure—minimizing tokens, guaranteeing deterministic truncation recovery (`@.`), eliminating structural Git diff noise, and keeping a pure LL(1) grammar—while giving humans an interactive viewer/editor instead of raw text.
-
-## Three Core Pillars
-
-1. **Extreme Token Efficiency:** Closing-brace-free flat path sections (`@http.tls`), **Hybrid Tables** (`@users[cols]` with **Tail Sub-Section** `@path[.]` and **Table Append** `@path[+]`), array append cursors (`@orders[]`), compact flat-object inlining, and deterministic **FNV-1a 64-bit hash-based value interning (`$k9x2`)** cut `o200k_base` tokens by **44.7% vs. minified JSON** (**-39.7% vs. TOON**, **-33–35% vs. CSV/TSV**) across 8 synthetic structured workloads, while still beating minified JSON (**-4.6%**), TOON (**-15.3%**), YAML (**-17.0%**), and pretty JSON (**-30.7%**) across 4 real-world unstructured open-source fixtures (`SchemaStore`, `simdjson` Twitter & GitHub Events, `Swagger Petstore OpenAPI 3.0`)—validated across OpenAI (`o200k_base`/`cl100k_base`), Meta Llama 3, and Mistral SentencePiece tokenizers.
-2. **Heuristic-Free Deterministic Streaming Recovery:** Every document ends with an explicit 2-byte EOF sentinel (`@.`). Any cutoff prior to `@.`—including cleanly after a newline between row 49 and row 50—deterministically reports `truncated: true` while recovering 100% of prior committed records with **0% crash rate**.
-3. **Zero-Noise Git Diffs:** Zero indentation, no closing braces, no commas, sorted canonical keys, hash-addressed `$` aliases (no sequential renumbering), `@orders[]` append cursors (no numeric index shifting), and Zig-style `|` multiline strings eliminate structural diff cascades.
-
-### Three Non-Negotiable Foundations
-
-- **Lossless JSON 1:1 Round-Trip (Layer 1 Core):** Pure JSON 6-type model (`null`, `boolean`, `number`, `string`, `array`, `object`), strict `~` (absent key) vs. `null` distinction, zero Norway-problem coercion (`"NO"`, `"yes"`, `"0123"`, `"true"` round-trip losslessly).
-- **Constrained Decoding Native:** Pure indentation-free CFG with an official 35-rule [`spec/taut.gbnf`](spec/taut.gbnf) (2,525 bytes) for `llama.cpp`, `xgrammar`, and `Outlines`.
-- **Linear $O(N)$ Single-Pass Parsing:** 1-byte LL(1) line & value dispatch with zero backtracking (**72–87 MB/s** in pure zero-dependency TypeScript—faster than TOON, `smol-toml`, `js-yaml`, and `fast-xml-parser`).
-
-## Syntax Preview (TAUT v1.1)
+## Preview
 
 ```taut
 %v 1
@@ -58,7 +55,7 @@ B4 1
 @.
 ```
 
-- **Layer 1 (Core):** `@path`, `@path[cols]`, Hybrid Tables (`@path[.]` Tail Sub-Section & `@path[+]` Table Append), `@path[]`, `@=` root values, `$hash` interning, `|` zero-escape multiline, `~` absent sigil, `@.` EOF sentinel → **100% pure JSON 1:1 lossless round-trip**.
+- **Layer 1 (Core):** `@path`, `@path[cols]`, Hybrid Tables (`@path[.]` Tail Sub-Section & `@path[+]` Table Append), `@path[]`, `@=` root values, `$hash` interning, `|` zero-escape multiline, `~` absent sigil, `@.` EOF sentinel — **100% pure JSON 1:1 lossless round-trip**.
 - **Layer 2 (Envelope · Patch · Blob):** `%` metadata headers (`%v`, `%count`, `%schema`), native incremental patch mode (`%mode patch` with `~key`, `@path ~`, and PK table upsert/delete), and `&sha256:...` external blob references to avoid Base64 token bombs.
 
 ### Native Incremental Patch (`%mode patch`)
@@ -79,7 +76,18 @@ min_version "1.4"
 @.
 ```
 
-## Benchmarks (4 Format Groups × 6 Axes)
+## Features
+
+Existing formats were designed for hand-typing: JSON burns tokens on quotes, braces, and repeated keys and crashes on mid-stream truncation; YAML relies on fragile indentation; CSV/JSONL sacrifice nested structure or explicit EOF detection. TAUT is engineered for AI agents while providing an interactive viewer and editor for humans.
+
+- **Extreme token efficiency:** Flat path sections (`@http.tls`), Hybrid Tables (`@users[cols]`, `@path[.]`, `@path[+]`), array append cursors (`@orders[]`), and FNV-1a 64-bit hash value interning (`$k9x2`) cut `o200k_base` tokens by **44.7% vs. minified JSON** (**-39.7% vs. TOON**, **-33–35% vs. CSV/TSV**) across 8 synthetic structured workloads, and beat minified JSON (**-4.6%**), TOON (**-15.3%**), YAML (**-17.0%**), and pretty JSON (**-30.7%**) across 4 real-world open-source fixtures.
+- **Heuristic-free deterministic streaming recovery:** Every document ends with an explicit 2-byte EOF sentinel (`@.`). Any cutoff prior to `@.` deterministically reports `truncated: true` while recovering 100% of prior committed records with **0% crash rate**.
+- **Zero-noise Git diffs:** Zero indentation, no closing braces, no commas, sorted canonical keys, hash-addressed `$` aliases, `@orders[]` append cursors, and Zig-style `|` multiline strings eliminate structural diff cascades.
+- **Lossless JSON 1:1 round-trip:** Pure JSON 6-type model (`null`, `boolean`, `number`, `string`, `array`, `object`), strict `~` (absent key) vs. `null` distinction, and zero Norway-problem coercion (`"NO"`, `"yes"`, `"0123"`, `"true"`).
+- **Constrained decoding native:** Pure indentation-free CFG with an official 35-rule [`spec/taut.gbnf`](spec/taut.gbnf) (2,525 bytes) for `llama.cpp`, `xgrammar`, and `Outlines`.
+- **Linear $O(N)$ single-pass parsing:** 1-byte LL(1) line & value dispatch with zero backtracking (**72–87 MB/s** in pure zero-dependency TypeScript).
+
+## Benchmarks
 
 Measured in [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md) *(Node v26.13.1, darwin arm64, Apple M1)* across **12 datasets** — 8 synthetic structured workloads + 4 real-world open-source fixtures (`SchemaStore/schemastore` `dependabot-2.0.json`, `simdjson/simdjson` `twitter.json` 10-tweet slice, `swagger-api/swagger-petstore` OpenAPI 3.0.4, and `simdjson/simdjson-data` `github_events.json` 15-event slice):
 
@@ -105,86 +113,61 @@ Measured in [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md) *(Node v26.13.1, da
 - **Lossless Fidelity Matrix:** **9/9 PASS** (`null` vs. `~`, Norway problem, reserved words, `"0123"`, `-0`, Unicode/emoji, 6-level nesting, `__proto__` safety, canonical key-order determinism) + verified 100% lossless roundtrip across all 12 datasets.
 - **Constrained Decoding & Live LLM Validation (Axis 6-B):** `spec/taut.gbnf` (35 rules, 2,525 B) passes offline Earley CFG verification with 0 ambiguities (`verify:gbnf`, with `v1.0` base verified on upstream `llama.cpp` `b12977` at `63.4 t/s`). In an initial 5-trial single lightweight-model evaluation (`gemini-3.5-flash-lite`, `bench:llm -- --trials=5`, `n=60` read / `n=20` write), TAUT achieved **100.0% syntax validity & 100.0% semantic fidelity (20/20)** on free-form generation (vs. TOON `50.0%` semantic) with **-31.4% fewer write output tokens** (`201` vs. `293`), and used **-46.7% fewer read input tokens** (`81.7%` overall read accuracy `[70.1%, 89.4%]` vs. minified JSON `91.7%` — scoring `44/45 = 97.8%` on non-`$hash` tasks vs. JSON `88.9%`, with all 10 misses concentrated in `$hash`-dense logs; pass `stringify(data, { intern: false })` when prioritizing small-model read accuracy over maximum compression).
 
+## Installation
+
+### Package Manager
+
+```bash
+# Node.js / TypeScript
+npm install @taut-format/core
+npm install -g @taut-format/cli
+
+# Python
+pip install taut-format
+
+# Rust
+cargo add taut-format
+```
+
+### From Source
+
+```bash
+git clone https://github.com/meowbutlerdev/taut.git
+cd taut
+pnpm install
+pnpm build && pnpm test
+```
+
 ## Quick Start
 
-### CLI (`@taut-format/cli`)
+```bash
+npx @taut-format/cli encode data.json -o data.taut
+npx @taut-format/cli stats data.json
+npx @taut-format/cli decode data.taut --pretty
+```
+
+## Usage
+
+### CLI
 
 ```bash
-npx @taut-format/cli stats data.json                   # Compare UTF-8 bytes & o200k-estimated tokens (or --tokenizer o200k)
-npx @taut-format/cli encode data.json -o data.taut     # Convert JSON (or --from jsonl) -> Canonical TAUT
-npx @taut-format/cli decode data.taut --pretty         # Lossless TAUT -> JSON
-npx @taut-format/cli format data.taut --check          # Verify Canonical Form in CI
-npx @taut-format/cli validate data.taut --quiet        # Strictly validate Spec v1.1 syntax in CI
-npx @taut-format/cli patch base.taut delta.taut        # Apply Layer 2 %mode patch onto base
-npx @taut-format/cli gbnf schema.json -o schema.gbnf   # Compile JSON Schema -> dedicated TAUT GBNF
+taut <command> [file] [options]
 ```
 
-### MCP Server (`@taut-format/mcp`)
+| Command | Description | Example |
+| :--- | :--- | :--- |
+| `encode` | Convert JSON (or `--from jsonl`) to Canonical TAUT | `taut encode data.json -o data.taut` |
+| `decode` | Lossless TAUT to JSON conversion (`--pretty` optional) | `taut decode data.taut --pretty` |
+| `stats` | Compare UTF-8 bytes & estimated tokens (`--tokenizer o200k`) | `taut stats data.json` |
+| `format` | Format to Canonical Form (`--check` for CI) | `taut format data.taut --check` |
+| `validate` | Strictly validate Spec v1.1 syntax (`--quiet` for CI) | `taut validate data.taut --quiet` |
+| `patch` | Apply Layer 2 `%mode patch` delta onto a base document | `taut patch base.taut delta.taut` |
+| `recover` | Recover valid records from a truncated `.taut` stream | `taut recover partial.taut` |
+| `gbnf` | Compile JSON Schema to dedicated TAUT GBNF | `taut gbnf schema.json -o schema.gbnf` |
 
-Add to Cursor, Claude Desktop, or Cline (`mcp.json`) for zero-code TAUT compression, recovery, patching, validation, and Schema → GBNF tools:
+### Library / API
 
-```json
-{
-  "mcpServers": {
-    "taut": {
-      "command": "npx",
-      "args": ["-y", "@taut-format/mcp"]
-    }
-  }
-}
-```
-
-Browse the 7 MCP tools, check the quality score, or test online via MCP Inspector on [Glama](https://glama.ai/mcp/servers/meowbutlerdev/taut).
-
-### AI / LLM Adapter (`@taut-format/ai`)
-
-```ts
-import { createStructuredOutputSpec, decodeTautStream, toPromptContext } from "@taut-format/ai";
-
-// Adaptive Savings Guard compression (falls back to JSON when payload is too small)
-const ctx = toPromptContext(rows, { minBytes: 256, minSavingsPct: 10, formatHint: "inline" });
-
-// Schema-locked GBNF + prompt + resilient Dual-Read parser
-const spec = createStructuredOutputSpec(userListSchema);
-const parsed = spec.parse(modelOutputText);
-```
-
-### Python (`taut-format`)
-
-```python
-import taut_format as taut
-
-text = taut.stringify({"users": [{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}]})
-data = taut.parse_core(text)                 # Strict JSON 1:1 lossless round-trip
-rec = taut.recover("@users[id name]\n1 Alice\n")  # Heuristic-free truncation recovery
-```
-
-### Rust (`packages/rust/`) & Go (`packages/go/`)
-
-```rust
-use taut_format::{from_json, parse_core, recover, ParseOptions, StringifyOptions};
-
-let taut = from_json(r#"{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}"#, &StringifyOptions::default())?;
-let data = parse_core(&taut)?;
-let rec = recover("@users[id name]\n1 Alice\n", ParseOptions::default());
-```
-
-```go
-text, _ := taut.FromJSON(`{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}`, nil)
-data, _ := taut.ParseCore(text)
-rec := taut.Recover("@users[id name]\n1 Alice\n", nil)
-```
-
-### Monorepo Development
-
-```bash
-pnpm install
-pnpm build && pnpm test                              # Build packages + 115 conformance vectors + CLI tests + GBNF check + 3,000-case fuzzing
-pnpm --filter @taut-format/benchmarks bench                 # Reproduce all offline benchmark axes & regenerate RESULTS.md
-pnpm --filter @taut-format/benchmarks verify:gbnf           # Static + Earley CFG verification of spec/taut.gbnf
-pnpm --filter @taut-format/benchmarks bench:llm -- --dry-run  # Opt-in LLM Read/Write harness (set GEMINI/OPENAI/ANTHROPIC key for live runs)
-pnpm --filter @taut-format/playground dev                   # Launch 3-pane Web Playground with live 4-format byte/token comparison
-```
+#### TypeScript / JavaScript (`@taut-format/core`)
 
 ```ts
 import {
@@ -208,13 +191,76 @@ const data = parseCore(taut);
 
 // Heuristic-free truncation recovery (even on newline boundary without "@.")
 const recovered = recover("@users[id name]\n1 Alice\n2 Bob\n");
-// => { value: { users: [{ id: 1, name: "Alice" }, { id: 2, name: "Bob" }] }, meta: {}, truncated: true, truncatedAt: 29, activeSection: "users", error: null }
 
 // Layer 2 Native Incremental Patch
 const patched = applyPatch(
   { users: [{ id: 1, name: "Alice", active: false }] },
   "%v 1\n%mode patch\n@users[id!:i active:b]\n1 true\n@.\n",
 );
+```
+
+#### AI / LLM Adapter (`@taut-format/ai`)
+
+```ts
+import { createStructuredOutputSpec, decodeTautStream, toPromptContext } from "@taut-format/ai";
+
+const ctx = toPromptContext(rows, { minBytes: 256, minSavingsPct: 10, formatHint: "inline" });
+const spec = createStructuredOutputSpec(userListSchema);
+const parsed = spec.parse(modelOutputText);
+```
+
+#### MCP Server (`@taut-format/mcp`)
+
+Add to Cursor, Claude Desktop, or Cline (`mcp.json`) for zero-code TAUT compression, recovery, patching, validation, and Schema → GBNF tools:
+
+```json
+{
+  "mcpServers": {
+    "taut": {
+      "command": "npx",
+      "args": ["-y", "@taut-format/mcp"]
+    }
+  }
+}
+```
+
+Browse the 7 MCP tools, check the quality score, or test online via MCP Inspector on [Glama](https://glama.ai/mcp/servers/meowbutlerdev/taut).
+
+#### Python (`taut-format`)
+
+```python
+import taut_format as taut
+
+text = taut.stringify({"users": [{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}]})
+data = taut.parse_core(text)
+rec = taut.recover("@users[id name]\n1 Alice\n")
+```
+
+#### Rust (`packages/rust/`) & Go (`packages/go/`)
+
+```rust
+use taut_format::{from_json, parse_core, recover, ParseOptions, StringifyOptions};
+
+let taut = from_json(r#"{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}"#, &StringifyOptions::default())?;
+let data = parse_core(&taut)?;
+let rec = recover("@users[id name]\n1 Alice\n", ParseOptions::default());
+```
+
+```go
+text, _ := taut.FromJSON(`{"users":[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}`, nil)
+data, _ := taut.ParseCore(text)
+rec := taut.Recover("@users[id name]\n1 Alice\n", nil)
+```
+
+### Monorepo Development
+
+```bash
+pnpm install
+pnpm build && pnpm test                                      # Build + 115 conformance vectors + CLI + GBNF + 3,000-case fuzzing
+pnpm --filter @taut-format/benchmarks bench                  # Reproduce offline benchmark axes & regenerate RESULTS.md
+pnpm --filter @taut-format/benchmarks verify:gbnf            # Static + Earley CFG verification of spec/taut.gbnf
+pnpm --filter @taut-format/benchmarks bench:llm -- --dry-run # Opt-in LLM Read/Write harness
+pnpm --filter @taut-format/playground dev                    # Launch 3-pane Web Playground
 ```
 
 ## Repository Layout
@@ -245,12 +291,8 @@ const patched = applyPatch(
 - [x] **Universal LSP & Zed Extension:** Zero-dependency `@taut-format/lsp` (`taut-lsp`) + native Zed extension (`editors/zed/`) for Zed, Neovim, Helix, Emacs, and Sublime Text
 - [ ] **OS Native Preview (macOS Quick Look):** Instant readable preview of `.taut` files directly from Finder
 
-## Community, Contributing & Security
-
-- **Discussions:** Use GitHub Discussions for general Q&A, token-efficiency ideas, inference-engine integration tips, and sharing implementations in other languages (Rust, Python, Go, etc.).
-- **Issues & PRs:** Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md) before opening bug reports, spec proposals, or pull requests.
-- **Security:** To report security vulnerabilities privately, see [SECURITY.md](SECURITY.md).
-
 ## License
 
-[MIT](LICENSE) — Third-party benchmark fixture notices and license texts are located in [`benchmarks/fixtures/THIRD_PARTY_NOTICES.md`](benchmarks/fixtures/THIRD_PARTY_NOTICES.md).
+Licensed under the [MIT License](./LICENSE).
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md), [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md), and [SECURITY.md](./SECURITY.md) for contribution guidelines, community standards, and security policies. Third-party benchmark fixture notices and license texts are located in [`benchmarks/fixtures/THIRD_PARTY_NOTICES.md`](./benchmarks/fixtures/THIRD_PARTY_NOTICES.md).

@@ -1,21 +1,54 @@
 # Security Policy
 
-## Scope
+## Supported Versions
 
-Security issues relevant to **TAUT** include, but are not limited to:
+Security updates are currently provided for the following versions:
 
-- **Parser Denial of Service (ReDoS, Infinite Loops, Unbounded Memory Growth, or Stack Overflow)** triggered by crafted `.taut` documents or streaming chunks.
-- **Prototype Pollution** during object or tabular row reconstruction (e.g., crafted `__proto__`, `constructor`, or `prototype` keys).
-- **Cross-Site Scripting (XSS)** or unsafe client-side handling in `@taut-format/playground`.
+| Version |  Supported  |
+| :------ | :---------: |
+| `1.x.x` | ✅ Supported |
 
 ## Reporting a Vulnerability
 
-Please **do not** report security vulnerabilities through public GitHub issues.
+If you discover a security vulnerability, **please do not report it through public GitHub Issues, Pull Requests, or public forums.** Instead, report it privately through the channel below:
 
-Instead, use **GitHub Private Vulnerability Reporting** under the repository's **Security** tab. Include:
+- **Preferred:** Submit a private report via **GitHub Security Advisories** under the repository's **Security** tab.
 
-1. A clear description of the vulnerability and its potential impact.
-2. Minimal reproduction `.taut` or JSON input and steps.
-3. Affected package(s) and version(s).
+### What to Include
 
-We will acknowledge receipt and coordinate a fix before public disclosure.
+To help us investigate and resolve the issue quickly, please include as much of the following information as possible:
+
+- Type of vulnerability (e.g., Parser Denial of Service, ReDoS, Prototype Pollution, XSS)
+- Affected package(s), version(s), and environment (OS, runtime version, browser, etc.)
+- Exact file path(s), branch, commit hash, or URL where the issue occurs
+- Clear step-by-step instructions to reproduce the issue, including minimal `.taut` or JSON input
+- Proof-of-concept (PoC) code, screenshots, or relevant logs (if available)
+- Potential impact and any suggested remediation (if applicable)
+
+## Response & Disclosure Process
+
+Once a vulnerability report is received, we follow this timeline:
+
+1. **Acknowledgment:** We will acknowledge receipt of your report within **72 hours**.
+2. **Triage & Assessment:** Within **7 days**, we will confirm whether the issue can be reproduced, assess its severity, and share next steps.
+3. **Fix & Release:** Once confirmed, we will develop a patch and release a security update.
+4. **Coordinated Disclosure:** We follow a coordinated disclosure timeline (typically **90 days**) to give users sufficient time to upgrade before publishing details publicly.
+5. **Credit (Optional):** With your permission, we will credit you in the security advisory and release notes.
+
+## Scope
+
+### In Scope
+- Source code in this repository and all official release packages (`@taut-format/*` on npm, `taut-format` on PyPI and crates.io, Go module, Swift SPM package, and editor extensions)
+- Parser Denial of Service (ReDoS, infinite loops, unbounded memory growth, or stack overflow) triggered by crafted `.taut` documents or streaming chunks
+- Prototype Pollution during object or tabular row reconstruction (e.g., crafted `__proto__`, `constructor`, or `prototype` keys)
+- Cross-Site Scripting (XSS) or unsafe client-side handling in `@taut-format/playground` (`https://taut-playground.meowbutlerdev.workers.dev`)
+
+### Out of Scope
+- Vulnerabilities in third-party dependencies or external services (please report them directly to the respective maintainers)
+- Automated scanner reports without a demonstrated, reproducible exploit or security impact
+- Denial-of-Service (DoS/DDoS) attacks against hosted infrastructure, spam, or social engineering (e.g., phishing)
+- Issues affecting end-of-life (EOL) or unsupported versions
+
+## Safe Harbor
+
+We support safe and good-faith security research. We will not pursue legal action against researchers who follow this policy, avoid accessing or modifying other users' data, and refrain from disrupting service availability during testing.
