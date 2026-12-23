@@ -3,7 +3,7 @@ import type { McpToolCallResult } from "./protocol.js";
 
 const UTF8 = new TextEncoder();
 const PRETOKEN_RE =
-  /\s*\n+|\s+[A-Za-z_][A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_]*|\d{1,3}|[ \t]+|[^\sA-Za-z0-9_]+/g;
+  /\n+|[ \t][A-Za-z_][A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_]*|\d{1,3}|[ \t]+|[\r\f\v]+|[^\sA-Za-z0-9_]+/g;
 
 export function utf8Bytes(text: string): number {
   return UTF8.encode(text).length;

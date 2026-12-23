@@ -16,9 +16,28 @@ export function stripCodeFence(text: string, extractEmbedded = false): string {
     return openOnly[1]!;
   }
   if (extractEmbedded) {
-    const embedded = /```(?:taut|json)?[ \t]*\r?\n([\s\S]*?)\r?\n```/.exec(trimmed);
-    if (embedded) {
-      return `${embedded[1]!}\n`;
+    let searchFrom = 0;
+    while (searchFrom < trimmed.length) {
+      const start = trimmed.indexOf("```", searchFrom);
+      if (start === -1) break;
+      const nl = trimmed.indexOf("\n", start + 3);
+      if (nl === -1) break;
+      let header = trimmed.slice(start + 3, nl);
+      if (header.endsWith("\r")) header = header.slice(0, -1);
+      const lang = header.trimEnd();
+      if (lang === "" || lang === "taut" || lang === "json") {
+        const contentStart = nl + 1;
+        const closeIdx = trimmed.indexOf("\n```", contentStart);
+        if (closeIdx !== -1) {
+          const contentEnd =
+            closeIdx > contentStart && trimmed.charCodeAt(closeIdx - 1) === 13
+              ? closeIdx - 1
+              : closeIdx;
+          return `${trimmed.slice(contentStart, contentEnd)}\n`;
+        }
+        break;
+      }
+      searchFrom = nl + 1;
     }
   }
   return text;
