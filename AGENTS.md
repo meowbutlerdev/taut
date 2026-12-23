@@ -25,8 +25,8 @@ Run these commands to verify changes before finishing any task:
 ## Architecture & Conventions
 - **Spec-First Invariant:** Never change syntax or semantics in code first. Update `docs/adr/` → `spec/grammar.ebnf` & `spec/taut.gbnf` → `spec/EDGE_CASES.md` & `spec/conformance/` before updating implementations.
 - **Core Technical Invariants:** (1) 1-byte LL(1) lookahead with $O(N)$ linear parsing and zero backtracking regexes; (2) pure indentation-free CFG; (3) lossless JSON 6-type 1:1 round-trip (`-0` normalized to `0`, no comments in core); (4) permissive-order parser + strict canonical emitter; (5) `@taut-format/core` must have zero runtime dependencies and no Node/DOM-only APIs; (6) streaming truncation must recover all prior completed records.
-- **Lockstep Versioning & Naming:** All packages across TS, Python, Rust, Go, VS Code, Zed, and Tree-sitter share one Lockstep SemVer version enforced by `.github/workflows/release.yml`. Keep the main npm package name `@taut-format/core` and official feature names (`Hybrid Table`, `Table Append (@path[+])`, `Tail Sub-Section (@path[.])`, `EOF Sentinel (@.)`).
-- **Git & Language Policy:** Branch off `dev` and target PRs to `dev` (never commit directly to `main`). Use English Conventional Commits (`spec`, `feat`, `fix`, `test`, `bench`, `docs`, `refactor`, `chore`, `perf`; subject <72 chars). Keep `spec/` and `docs/adr/` English-only; localized READMEs live in `docs/i18n/`.
+- **Lockstep Versioning & Naming:** All packages across TS, Python, Rust, Go, VS Code, Zed, and Tree-sitter share one Lockstep SemVer version managed automatically by **Release Please** (`release-please-config.json` & `.github/workflows/release-please.yml`). Keep the main npm package name `@taut-format/core` and official feature names (`Hybrid Table`, `Table Append (@path[+])`, `Tail Sub-Section (@path[.])`, `EOF Sentinel (@.)`).
+- **Commits & Releases:** Branch off `main` and target PRs to `main` (avoid unreviewed direct commits to `main`). Use English [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `spec`, `fix`, `perf`, `deprecated`, `removed`, `security`, `docs`, `refactor`, `test`, `bench`, `chore`, `ci`, `build`; subject <72 chars). Package versions and `CHANGELOG.md` are automatically managed by Release Please—do not edit them manually unless explicitly requested. Keep `spec/` and `docs/adr/` English-only; localized READMEs live in `docs/i18n/`.
 
 ## Boundaries
 - **Always:**
@@ -37,8 +37,9 @@ Run these commands to verify changes before finishing any task:
 - **Ask First:**
   - Changing TAUT syntax, canonical form, GBNF grammar, or frozen v1.x public API signatures.
   - Adding runtime dependencies to any package (especially `@taut-format/core`, which must stay zero-dependency).
-  - Modifying `.github/workflows/` or Lockstep release version files.
+  - Modifying `.github/workflows/` or Release Please configuration files.
 - **Never:**
+  - Manually edit package version numbers or `CHANGELOG.md` (managed automatically by Release Please).
   - Commit secrets, `node_modules/`, build outputs (`dist/`, `target/`, `*.vsix`), or local-only workspace notes.
   - Bypass failing conformance, fuzz, or typecheck suites (`@ts-ignore`, skipped vectors).
   - Commit directly to `main` or modify `spec/conformance/` vectors without updating the matching ADR and grammar.

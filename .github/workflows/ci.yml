@@ -2,12 +2,81 @@ name: CI
 
 on:
   push:
-    branches: [dev, main]
+    branches:
+      - main
   pull_request:
-    branches: [dev, main]
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      ts: ${{ steps.filter.outputs.ts }}
+      python: ${{ steps.filter.outputs.python }}
+      swift: ${{ steps.filter.outputs.swift }}
+      rust: ${{ steps.filter.outputs.rust }}
+      go: ${{ steps.filter.outputs.go }}
+      tree_sitter: ${{ steps.filter.outputs.tree_sitter }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Detect changed paths
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            ts:
+              - 'packages/core/**'
+              - 'packages/schema-gbnf/**'
+              - 'packages/cli/**'
+              - 'packages/mcp/**'
+              - 'packages/ai/**'
+              - 'packages/lsp/**'
+              - 'apps/**'
+              - 'editors/vscode/**'
+              - 'benchmarks/**'
+              - 'spec/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'tsconfig.base.json'
+              - '.github/workflows/ci.yml'
+            python:
+              - 'packages/python/**'
+              - 'spec/**'
+              - '.github/workflows/ci.yml'
+            swift:
+              - 'packages/swift/**'
+              - 'spec/**'
+              - '.github/workflows/ci.yml'
+            rust:
+              - 'packages/rust/**'
+              - 'spec/**'
+              - '.github/workflows/ci.yml'
+            go:
+              - 'packages/go/**'
+              - 'spec/**'
+              - '.github/workflows/ci.yml'
+            tree_sitter:
+              - 'editors/tree-sitter-taut/**'
+              - 'spec/**'
+              - '.github/workflows/ci.yml'
+
   verify:
+    needs: changes
+    if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.ts == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -35,6 +104,8 @@ jobs:
         run: pnpm test
 
   verify-python:
+    needs: changes
+    if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.python == 'true' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -55,6 +126,8 @@ jobs:
         run: python3 -m unittest discover -s tests -v
 
   verify-swift:
+    needs: changes
+    if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.swift == 'true' }}
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -65,6 +138,8 @@ jobs:
         run: swift test
 
   verify-rust:
+    needs: changes
+    if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -74,6 +149,8 @@ jobs:
         run: cargo test --manifest-path packages/rust/Cargo.toml
 
   verify-go:
+    needs: changes
+    if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.go == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -89,6 +166,8 @@ jobs:
         run: go test -v ./...
 
   verify-tree-sitter:
+    needs: changes
+    if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.tree_sitter == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -102,3 +181,15 @@ jobs:
       - name: Test tree-sitter-taut grammar & corpus
         working-directory: editors/tree-sitter-taut
         run: npx --yes tree-sitter-cli test
+
+  dependency-review:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Dependency Review
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high

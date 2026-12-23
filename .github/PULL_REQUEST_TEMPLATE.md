@@ -19,7 +19,7 @@ Closes #
 
 ## Checklist
 
-- [ ] Targets the `dev` branch
+- [ ] Targets the `main` branch
 - [ ] Follows `CONTRIBUTING.md` and Conventional Commits
 - [ ] Preserves 1-byte LL(1), pure CFG, and JSON 1:1 lossless round-trip invariants
 - [ ] Updated `spec/` and `docs/adr/` if syntax or semantics changed

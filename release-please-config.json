@@ -1,0 +1,49 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "node",
+  "include-v-in-tag": true,
+  "include-component-in-tag": false,
+  "pull-request-title-pattern": "chore(release): ${version}",
+  "packages": {
+    ".": {
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        { "type": "json", "path": "packages/core/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/schema-gbnf/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/cli/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/mcp/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/ai/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/lsp/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "apps/playground/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "editors/vscode/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "editors/tree-sitter-taut/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "benchmarks/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "editors/tree-sitter-taut/tree-sitter.json", "jsonpath": "$.metadata.version" },
+        { "type": "toml", "path": "editors/zed/extension.toml", "jsonpath": "$.version" },
+        { "type": "toml", "path": "editors/zed/Cargo.toml", "jsonpath": "$.package.version" },
+        { "type": "toml", "path": "packages/python/pyproject.toml", "jsonpath": "$.project.version" },
+        { "type": "toml", "path": "packages/rust/Cargo.toml", "jsonpath": "$.package.version" },
+        { "type": "generic", "path": "packages/lsp/src/server.ts" },
+        { "type": "generic", "path": "packages/python/src/taut_format/__init__.py" },
+        { "type": "generic", "path": "packages/go/version.go" }
+      ]
+    }
+  },
+  "changelog-sections": [
+    { "type": "feat", "section": "Added" },
+    { "type": "spec", "section": "Specification" },
+    { "type": "perf", "section": "Changed" },
+    { "type": "deprecated", "section": "Deprecated" },
+    { "type": "revert", "section": "Removed" },
+    { "type": "removed", "section": "Removed" },
+    { "type": "fix", "section": "Fixed" },
+    { "type": "security", "section": "Security" },
+    { "type": "docs", "section": "Documentation", "hidden": true },
+    { "type": "refactor", "section": "Code Refactoring", "hidden": true },
+    { "type": "chore", "section": "Miscellaneous Chores", "hidden": true },
+    { "type": "ci", "section": "Continuous Integration", "hidden": true },
+    { "type": "test", "section": "Tests", "hidden": true },
+    { "type": "bench", "section": "Benchmarks", "hidden": true },
+    { "type": "build", "section": "Build System", "hidden": true }
+  ]
+}
