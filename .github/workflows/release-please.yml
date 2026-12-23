@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Existing release tag to verify and publish (e.g. v1.10.0)"
+        required: true
+        type: string
 
 concurrency:
   group: release-${{ github.ref }}
@@ -20,17 +26,49 @@ jobs:
       pull-requests: write
       issues: write
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
-      version: ${{ steps.release.outputs.version }}
+      release_created: ${{ steps.resolve.outputs.release_created }}
+      tag_name: ${{ steps.resolve.outputs.tag_name }}
+      version: ${{ steps.resolve.outputs.version }}
     steps:
       - name: Run release-please
         id: release
+        if: ${{ github.event_name == 'push' }}
         uses: googleapis/release-please-action@v4
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+      - name: Resolve release outputs (push or existing-tag recovery)
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_TAG: ${{ inputs.tag_name }}
+          RP_CREATED: ${{ steps.release.outputs.release_created }}
+          RP_TAG: ${{ steps.release.outputs.tag_name }}
+          RP_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            if [[ ! "${DISPATCH_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Invalid tag_name '${DISPATCH_TAG}'. Expected SemVer tag like v1.10.0."
+              exit 1
+            fi
+            gh release view "${DISPATCH_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null
+            echo "release_created=true" >> "${GITHUB_OUTPUT}"
+            echo "tag_name=${DISPATCH_TAG}" >> "${GITHUB_OUTPUT}"
+            echo "version=${DISPATCH_TAG#v}" >> "${GITHUB_OUTPUT}"
+          else
+            if [ "${RP_CREATED}" = "true" ]; then
+              echo "release_created=true" >> "${GITHUB_OUTPUT}"
+              echo "tag_name=${RP_TAG}" >> "${GITHUB_OUTPUT}"
+              echo "version=${RP_VERSION}" >> "${GITHUB_OUTPUT}"
+            else
+              echo "release_created=false" >> "${GITHUB_OUTPUT}"
+              echo "tag_name=" >> "${GITHUB_OUTPUT}"
+              echo "version=" >> "${GITHUB_OUTPUT}"
+            fi
+          fi
 
   verify:
     needs: [release-please]
@@ -294,6 +332,8 @@ jobs:
             echo "Go tag ${GO_TAG} already exists; skipping."
             exit 0
           fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "${GO_TAG}" -m "Release Go module ${GO_TAG}"
           git push origin "${GO_TAG}"
 
