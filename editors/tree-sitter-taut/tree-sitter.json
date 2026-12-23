@@ -15,7 +15,7 @@
     }
   ],
   "metadata": {
-    "version": "1.9.0",
+    "version": "1.10.0",
     "license": "MIT",
     "description": "Tree-sitter grammar for TAUT (Token-Aligned Unified Text, Spec v1.1)",
     "authors": [

@@ -20,7 +20,7 @@ import {
   type Position,
 } from "./protocol.js";
 
-export const LSP_VERSION = "1.9.0"; // x-release-please-version
+export const LSP_VERSION = "1.10.0"; // x-release-please-version
 
 interface OpenDocument {
   readonly uri: string;
