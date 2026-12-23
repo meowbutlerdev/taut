@@ -74,7 +74,7 @@ jobs:
               - 'spec/**'
               - '.github/workflows/ci.yml'
 
-  verify:
+  verify-ts:
     needs: changes
     if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.ts == 'true' }}
     runs-on: ubuntu-latest
@@ -193,3 +193,26 @@ jobs:
         uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high
+
+  verify:
+    if: always()
+    needs:
+      - changes
+      - verify-ts
+      - verify-python
+      - verify-swift
+      - verify-rust
+      - verify-go
+      - verify-tree-sitter
+      - dependency-review
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check all required jobs
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "Upstream job results: $RESULTS"
+          if echo "$RESULTS" | grep -qE '"(failure|cancelled)"'; then
+            echo "One or more required jobs failed or were cancelled."
+            exit 1
+          fi

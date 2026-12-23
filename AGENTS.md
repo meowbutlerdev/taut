@@ -26,7 +26,8 @@ Run these commands to verify changes before finishing any task:
 - **Spec-First Invariant:** Never change syntax or semantics in code first. Update `docs/adr/` → `spec/grammar.ebnf` & `spec/taut.gbnf` → `spec/EDGE_CASES.md` & `spec/conformance/` before updating implementations.
 - **Core Technical Invariants:** (1) 1-byte LL(1) lookahead with $O(N)$ linear parsing and zero backtracking regexes; (2) pure indentation-free CFG; (3) lossless JSON 6-type 1:1 round-trip (`-0` normalized to `0`, no comments in core); (4) permissive-order parser + strict canonical emitter; (5) `@taut-format/core` must have zero runtime dependencies and no Node/DOM-only APIs; (6) streaming truncation must recover all prior completed records.
 - **Lockstep Versioning & Naming:** All packages across TS, Python, Rust, Go, VS Code, Zed, and Tree-sitter share one Lockstep SemVer version managed automatically by **Release Please** (`release-please-config.json` & `.github/workflows/release-please.yml`). Keep the main npm package name `@taut-format/core` and official feature names (`Hybrid Table`, `Table Append (@path[+])`, `Tail Sub-Section (@path[.])`, `EOF Sentinel (@.)`).
-- **Commits & Releases:** Branch off `main` and target PRs to `main` (avoid unreviewed direct commits to `main`). Use English [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `spec`, `fix`, `perf`, `deprecated`, `removed`, `security`, `docs`, `refactor`, `test`, `bench`, `chore`, `ci`, `build`; subject <72 chars). Package versions and `CHANGELOG.md` are automatically managed by Release Please—do not edit them manually unless explicitly requested. Keep `spec/` and `docs/adr/` English-only; localized READMEs live in `docs/i18n/`.
+- **Commits & Releases:** Branch off `main` and target PRs to `main` (`main` is protected; all changes merge via PR after required CI checks pass). Use English [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `spec`, `fix`, `perf`, `deprecated`, `removed`, `security`, `docs`, `refactor`, `test`, `bench`, `chore`, `ci`, `build`; subject <72 chars). Package versions and `CHANGELOG.md` are automatically managed by Release Please—do not edit them manually unless explicitly requested. Keep `spec/` and `docs/adr/` English-only; localized READMEs live in `docs/i18n/`.
+- **Docs Links:** Always use absolute GitHub URLs (`https://github.com/meowbutlerdev/taut/...`) in public markdown docs so links do not break on external registries.
 
 ## Boundaries
 - **Always:**
@@ -53,4 +54,4 @@ Load internal development skills under `.agents/skills/` only when performing th
 
 Additional references:
 - Public user integration cheatsheet (for external consumers, not repo development): `skills/taut-format/SKILL.md`
-- See `CONTRIBUTING.md` for contributor rules and `SECURITY.md` for security handling.
+- See [CONTRIBUTING.md](https://github.com/meowbutlerdev/taut/blob/main/CONTRIBUTING.md) and [SECURITY.md](https://github.com/meowbutlerdev/taut/blob/main/SECURITY.md).

@@ -1,0 +1,77 @@
+name: Bug Report
+description: Report a bug or unexpected behavior
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug report!
+        Please search existing issues first to avoid duplicates. For general questions, use [GitHub Discussions](https://github.com/meowbutlerdev/taut/discussions) instead.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A concise summary of what went wrong.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Which version and package(s) of TAUT are you using?
+      placeholder: "e.g., @taut-format/core@1.10.0 or commit SHA"
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, runtime/editor version, and any relevant configuration.
+      placeholder: |
+        - OS: macOS 15.x / Ubuntu 24.04
+        - Runtime: Node.js 22 / Python 3.12 / Rust / Go 1.22 / Swift 5.9+
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Minimal, clear steps and `.taut` or JSON input to trigger the issue.
+      placeholder: |
+        1. Run `...`
+        2. Pass minimal `.taut` or JSON input
+        3. Observe error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen according to the TAUT specification?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior / Logs
+      description: What actually happened? Paste error messages, stack traces, or round-trip diffs.
+      render: shell
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and confirmed this is not a duplicate.
+          required: true
+        - label: I confirmed this is not a security vulnerability (report privately via https://github.com/meowbutlerdev/taut/security/advisories/new).
+          required: true

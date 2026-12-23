@@ -8,7 +8,7 @@ Following these guidelines helps communicate that you respect the time of the ma
 
 ## Code of Conduct
 
-This project and everyone participating in it are governed by our [Code of Conduct](./CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code. Please report unacceptable behavior privately via GitHub Private Vulnerability Reporting under the repository's **Security** tab or the repository maintainer contact listed on GitHub.
+This project and everyone participating in it are governed by our [Code of Conduct](https://github.com/meowbutlerdev/taut/blob/main/CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code. Please report unacceptable behavior to `meowbutlerdev@gmail.com`.
 
 ## Ways to Contribute
 
@@ -21,17 +21,17 @@ We welcome many forms of contribution—not just code:
 
 ### What Doesn't Belong in the Issue Tracker
 
-Please do **not** use GitHub Issues for general support, Q&A, early syntax brainstorming, or inference-engine integration tips. Instead, use **GitHub Discussions** in this repository.
+Please do **not** use GitHub Issues for general support, Q&A, early syntax brainstorming, or inference-engine integration tips. Instead, use [GitHub Discussions](https://github.com/meowbutlerdev/taut/discussions).
 
 ## Security Vulnerabilities
 
 **Please do not report security vulnerabilities through public GitHub Issues or Pull Requests.**
 
-If you discover a security issue, follow the private reporting instructions in our [Security Policy](./SECURITY.md).
+If you discover a security issue, follow the private reporting instructions in our [Security Policy](https://github.com/meowbutlerdev/taut/blob/main/SECURITY.md).
 
 ## Reporting a Bug
 
-Before creating a bug report, please search existing issues to avoid duplicates. When filing a new report (using the [Bug Report](.github/ISSUE_TEMPLATE/bug_report.md) template), include:
+Before creating a bug report, please search existing issues to avoid duplicates. When filing a new report, use our **Bug Report** issue form and include:
 
 1. **Version:** Which version and package(s) of TAUT are you using?
 2. **Environment:** Operating system, runtime version (Node.js, Python, Rust, Go, Swift, or editor), and relevant setup details.
@@ -49,7 +49,7 @@ Before creating a bug report, please search existing issues to avoid duplicates.
 > 5. **Zero Runtime Dependencies (`@taut-format/core`):** `packages/core` must remain pure strict TypeScript with zero external runtime dependencies and no DOM/Node-only APIs.
 > 6. **Streaming & Truncation Recovery:** Partial or truncated streams must recover all completed prior records cleanly without crashing.
 
-When proposing a new feature or specification change, review existing ADRs in `docs/adr/` and open an issue (using the [Spec Proposal](.github/ISSUE_TEMPLATE/spec_proposal.md) template for grammar or data-model changes) describing:
+When proposing a new feature or specification change, review existing ADRs in `docs/adr/` and open an issue using our **Feature Request** form (or the **Spec Proposal** template for grammar or data-model changes) describing:
 
 - **The problem or use case:** Why is this change needed?
 - **Proposed solution:** How should it work from a user's perspective, including 1-byte LL(1) dispatch analysis, GBNF compatibility impact, and JSON 1:1 round-trip / 1-line Git diff examples for spec proposals?
@@ -70,14 +70,18 @@ For minor changes that do not alter functionality—such as fixing typos, gramma
 
 ### Branching Model
 
-- `main`: Default integration and release branch. Always branch off `main` and target `main` in your Pull Request (releases are cut from `main` via Release Please).
+This repository uses a **single-branch (`main`) workflow**:
+
+- `main` is both the latest integration branch and the release branch—it must remain releasable at all times.
+- **`main` is protected:** direct pushes and force pushes are disabled. Every change—including maintainer changes—must be made on a separate short-lived branch cut from `main` and merged via a Pull Request.
 - Task branch naming (lowercase `kebab-case`): `spec/<name>`, `feat/<name>`, `fix/<name>`, `test/<name>`, `bench/<name>`, `docs/<name>`, `refactor/<name>`, or `chore/<name>`.
 
 ### Step-by-Step Workflow
 
-1. **Fork & Clone** the repository and create a new branch from `main`:
+1. **Fork & Clone** the repository, sync with the latest `main`, and create a dedicated branch off `main`:
    ```bash
    git checkout main
+   git pull origin main
    git checkout -b feat/short-description
    ```
 2. **Set up & Make your changes** following the project's coding style and spec-first workflow:
@@ -88,25 +92,28 @@ For minor changes that do not alter functionality—such as fixing typos, gramma
    ```bash
    pnpm typecheck && pnpm build && pnpm test
    ```
-4. **Update documentation** (`README.md`, `docs/i18n/`, ADRs, or spec files) if your change affects syntax, public APIs, CLI flags, or configuration.
-5. **Submit a Pull Request** targeting `main` with a clear title, a summary of what changed and why, and a link to any related issue (e.g., `Closes #123`).
+4. **Update documentation** ([README.md](https://github.com/meowbutlerdev/taut/blob/main/README.md), `docs/i18n/`, `skills/taut-format/SKILL.md`, ADRs, or spec files) if your change affects syntax, public APIs, CLI flags, or configuration. Do **not** manually edit version numbers or `CHANGELOG.md`—they are managed automatically by Release Please.
+5. **Submit a Pull Request** targeting `main` using the PR template, with a Conventional Commit title, a summary of what changed and why, and a link to any related issue (e.g., `Closes #123`).
 
 ### PR Checklist
 
 Before requesting a review, please confirm that:
 
-- [ ] Your PR targets the `main` branch and focuses on a single, well-scoped change.
+- [ ] Your branch was created from an up-to-date `main` and targets `main`.
+- [ ] Your PR focuses on a single, well-scoped change.
+- [ ] Your PR title / commits follow [Conventional Commits](https://www.conventionalcommits.org/).
 - [ ] No unnecessary build artifacts, debug logs, or unused dependencies are left behind.
 - [ ] Relevant ADRs (`docs/adr/`), `spec/grammar.ebnf`, `spec/taut.gbnf`, and conformance vectors are updated if syntax or semantics changed.
 - [ ] All typecheck, build, unit, conformance, and fuzz tests pass locally (`pnpm typecheck && pnpm build && pnpm test`).
-- [ ] Relevant documentation has been updated.
+- [ ] Relevant documentation has been updated (leave `CHANGELOG.md` and version numbers to Release Please).
 
 ### Code Review & Merge Policy
 
-- Maintainers typically review new Pull Requests within **5 business days**.
-- A PR requires approval from **at least 1 maintainer** and passing CI checks before it can be merged (**Squash and Merge** into `main` by default).
+- The maintainer typically reviews new Pull Requests within **5 business days**.
+- Because `main` is protected, every PR must pass all required CI status checks (`verify`) and maintainer review before merging (`Required approvals: 0` for the solo-maintainer workflow).
+- PRs are merged into `main` via **Squash and merge**—ensure the PR title follows Conventional Commits so Release Please generates accurate release notes and SemVer bumps.
 - If feedback is requested and there is no response for **14 days**, we may close the PR as stale (you are always welcome to reopen it when ready).
-- Versioning follows [SemVer](https://semver.org/) and is automated via **Release Please** on `main`. Do **not** manually bump package version numbers or edit `CHANGELOG.md` in your PR.
+- Versioning follows [SemVer](https://semver.org/) and both version numbers and `CHANGELOG.md` are managed automatically by **Release Please** on `main`—do not edit them manually in your PR.
 
 ## Commits & Releases
 
@@ -117,8 +124,8 @@ Before requesting a review, please confirm that:
 
 - **Code Style:** Follow strict TypeScript (`strict: true`) across packages and run `pnpm typecheck` before committing.
 - **Documentation Language:** English is the canonical language for specifications (`spec/`), ADRs (`docs/adr/`), code comments, issues, PRs, and commit messages. Localized READMEs live under `docs/i18n/`.
-- **Legal:** By submitting a contribution, you agree that your work will be licensed under the project's [MIT License](./LICENSE).
+- **Legal:** By submitting a contribution, you agree that your work will be licensed under the project's [MIT License](https://github.com/meowbutlerdev/taut/blob/main/LICENSE).
 
 ## Community
 
-Have questions, token-efficiency ideas, or want to share implementations in other languages? Join us in **GitHub Discussions** in this repository.
+Have questions, token-efficiency ideas, or want to share implementations in other languages? Join us in [GitHub Discussions](https://github.com/meowbutlerdev/taut/discussions).

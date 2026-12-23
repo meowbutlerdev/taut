@@ -3,7 +3,8 @@
   "extends": [
     "config:recommended",
     ":semanticCommits",
-    ":semanticCommitTypeAll(chore)"
+    ":semanticCommitTypeAll(chore)",
+    ":dependencyDashboard"
   ],
   "timezone": "Asia/Seoul",
   "schedule": [
@@ -17,13 +18,20 @@
   ],
   "prConcurrentLimit": 3,
   "prHourlyLimit": 2,
+  "minimumReleaseAge": "3 days",
   "packageRules": [
     {
-      "description": "Group and automerge GitHub Actions updates",
+      "description": "Group non-major GitHub Actions updates and automerge when CI passes",
       "matchManagers": [
         "github-actions"
       ],
-      "groupName": "github-actions",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
+      "groupName": "GitHub Actions (non-major)",
       "automerge": true
     },
     {

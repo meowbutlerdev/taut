@@ -5,17 +5,26 @@
   <p>Token-Aligned Unified Text (<code>.taut</code>) — AI-native data serialization format for LLM agents, constrained decoding, streaming pipelines, and zero-noise Git diffs.</p>
 
   <p>
+    <a href="https://www.npmjs.com/package/@taut-format/core"><img src="https://img.shields.io/npm/v/@taut-format/core?style=flat" alt="npm" /></a>
+    <a href="https://pypi.org/project/taut-format/"><img src="https://img.shields.io/pypi/v/taut-format?style=flat" alt="PyPI" /></a>
+    <a href="https://crates.io/crates/taut-format"><img src="https://img.shields.io/crates/v/taut-format?style=flat" alt="crates.io" /></a>
+    <br />
+    <a href="https://github.com/meowbutlerdev/taut/actions"><img src="https://img.shields.io/github/actions/workflow/status/meowbutlerdev/taut/ci.yml?style=flat" alt="Build Status" /></a>
+    <a href="https://github.com/meowbutlerdev/taut/blob/main/LICENSE"><img src="https://img.shields.io/github/license/meowbutlerdev/taut?style=flat" alt="License" /></a>
+  </p>
+
+  <p>
     <a href="https://taut-playground.meowbutlerdev.workers.dev"><strong>Playground ↗</strong></a> ·
-    <a href="#quick-start">Quick Start</a> ·
-    <a href="#usage">Usage</a> ·
-    <a href="#benchmarks">Benchmarks</a> ·
+    <a href="https://github.com/meowbutlerdev/taut#quick-start">Quick Start</a> ·
+    <a href="https://github.com/meowbutlerdev/taut#usage">Usage</a> ·
+    <a href="https://github.com/meowbutlerdev/taut#benchmarks">Benchmarks</a> ·
     <a href="https://github.com/meowbutlerdev/taut/issues">Issues</a> ·
-    <a href="./CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/meowbutlerdev/taut/releases">Changelog</a>
   </p>
 
   <p>
     <strong>English</strong> ·
-    <a href="./docs/i18n/README.ko.md">한국어</a>
+    <a href="https://github.com/meowbutlerdev/taut/blob/main/docs/i18n/README.ko.md">한국어</a>
   </p>
 
 </div>
@@ -84,12 +93,12 @@ Existing formats were designed for hand-typing: JSON burns tokens on quotes, bra
 - **Heuristic-free deterministic streaming recovery:** Every document ends with an explicit 2-byte EOF sentinel (`@.`). Any cutoff prior to `@.` deterministically reports `truncated: true` while recovering 100% of prior committed records with **0% crash rate**.
 - **Zero-noise Git diffs:** Zero indentation, no closing braces, no commas, sorted canonical keys, hash-addressed `$` aliases, `@orders[]` append cursors, and Zig-style `|` multiline strings eliminate structural diff cascades.
 - **Lossless JSON 1:1 round-trip:** Pure JSON 6-type model (`null`, `boolean`, `number`, `string`, `array`, `object`), strict `~` (absent key) vs. `null` distinction, and zero Norway-problem coercion (`"NO"`, `"yes"`, `"0123"`, `"true"`).
-- **Constrained decoding native:** Pure indentation-free CFG with an official 35-rule [`spec/taut.gbnf`](spec/taut.gbnf) (2,525 bytes) for `llama.cpp`, `xgrammar`, and `Outlines`.
+- **Constrained decoding native:** Pure indentation-free CFG with an official 35-rule [`spec/taut.gbnf`](https://github.com/meowbutlerdev/taut/blob/main/spec/taut.gbnf) (2,525 bytes) for `llama.cpp`, `xgrammar`, and `Outlines`.
 - **Linear $O(N)$ single-pass parsing:** 1-byte LL(1) line & value dispatch with zero backtracking (**72–87 MB/s** in pure zero-dependency TypeScript).
 
 ## Benchmarks
 
-Measured in [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md) *(Node v26.13.1, darwin arm64, Apple M1)* across **12 datasets** — 8 synthetic structured workloads + 4 real-world open-source fixtures (`SchemaStore/schemastore` `dependabot-2.0.json`, `simdjson/simdjson` `twitter.json` 10-tweet slice, `swagger-api/swagger-petstore` OpenAPI 3.0.4, and `simdjson/simdjson-data` `github_events.json` 15-event slice):
+Measured in [`benchmarks/RESULTS.md`](https://github.com/meowbutlerdev/taut/blob/main/benchmarks/RESULTS.md) *(Node v26.13.1, darwin arm64, Apple M1)* across **12 datasets** — 8 synthetic structured workloads + 4 real-world open-source fixtures (`SchemaStore/schemastore` `dependabot-2.0.json`, `simdjson/simdjson` `twitter.json` 10-tweet slice, `swagger-api/swagger-petstore` OpenAPI 3.0.4, and `simdjson/simdjson-data` `github_events.json` 15-event slice):
 
 ### 1. Token & Byte Efficiency (`o200k_base`)
 
@@ -293,6 +302,6 @@ pnpm --filter @taut-format/playground dev                    # Launch 3-pane Web
 
 ## License
 
-Licensed under the [MIT License](./LICENSE).
+Licensed under the [MIT License](https://github.com/meowbutlerdev/taut/blob/main/LICENSE).
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md), [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md), and [SECURITY.md](./SECURITY.md) for contribution guidelines, community standards, and security policies. Third-party benchmark fixture notices and license texts are located in [`benchmarks/fixtures/THIRD_PARTY_NOTICES.md`](./benchmarks/fixtures/THIRD_PARTY_NOTICES.md).
+See [CONTRIBUTING.md](https://github.com/meowbutlerdev/taut/blob/main/CONTRIBUTING.md), [CODE_OF_CONDUCT.md](https://github.com/meowbutlerdev/taut/blob/main/CODE_OF_CONDUCT.md), and [SECURITY.md](https://github.com/meowbutlerdev/taut/blob/main/SECURITY.md) for contribution guidelines, community standards, and security policies. Third-party benchmark fixture notices and license texts are located in [`benchmarks/fixtures/THIRD_PARTY_NOTICES.md`](https://github.com/meowbutlerdev/taut/blob/main/benchmarks/fixtures/THIRD_PARTY_NOTICES.md).

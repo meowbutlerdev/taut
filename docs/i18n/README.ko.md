@@ -5,16 +5,25 @@
   <p>Token-Aligned Unified Text (<code>.taut</code>) — LLM 에이전트, 제약 디코딩, 스트리밍 파이프라인, Zero-Noise Git Diff를 위한 AI-네이티브 데이터 직렬화 포맷입니다.</p>
 
   <p>
-    <a href="https://taut-playground.meowbutlerdev.workers.dev"><strong>Playground ↗</strong></a> ·
-    <a href="#빠른-시작">빠른 시작</a> ·
-    <a href="#사용법">사용법</a> ·
-    <a href="#벤치마크">벤치마크</a> ·
-    <a href="https://github.com/meowbutlerdev/taut/issues">Issues</a> ·
-    <a href="../../CHANGELOG.md">Changelog</a>
+    <a href="https://www.npmjs.com/package/@taut-format/core"><img src="https://img.shields.io/npm/v/@taut-format/core?style=flat" alt="npm" /></a>
+    <a href="https://pypi.org/project/taut-format/"><img src="https://img.shields.io/pypi/v/taut-format?style=flat" alt="PyPI" /></a>
+    <a href="https://crates.io/crates/taut-format"><img src="https://img.shields.io/crates/v/taut-format?style=flat" alt="crates.io" /></a>
+    <br />
+    <a href="https://github.com/meowbutlerdev/taut/actions"><img src="https://img.shields.io/github/actions/workflow/status/meowbutlerdev/taut/ci.yml?style=flat" alt="Build Status" /></a>
+    <a href="https://github.com/meowbutlerdev/taut/blob/main/LICENSE"><img src="https://img.shields.io/github/license/meowbutlerdev/taut?style=flat" alt="License" /></a>
   </p>
 
   <p>
-    <a href="../../README.md">English</a> ·
+    <a href="https://taut-playground.meowbutlerdev.workers.dev"><strong>Playground ↗</strong></a> ·
+    <a href="https://github.com/meowbutlerdev/taut/blob/main/docs/i18n/README.ko.md#빠른-시작">빠른 시작</a> ·
+    <a href="https://github.com/meowbutlerdev/taut/blob/main/docs/i18n/README.ko.md#사용법">사용법</a> ·
+    <a href="https://github.com/meowbutlerdev/taut/blob/main/docs/i18n/README.ko.md#벤치마크">벤치마크</a> ·
+    <a href="https://github.com/meowbutlerdev/taut/issues">Issues</a> ·
+    <a href="https://github.com/meowbutlerdev/taut/releases">Changelog</a>
+  </p>
+
+  <p>
+    <a href="https://github.com/meowbutlerdev/taut/blob/main/README.md">English</a> ·
     <strong>한국어</strong>
   </p>
 
@@ -84,12 +93,12 @@ min_version "1.4"
 - **휴리스틱 없는 결정론적 스트리밍 복구:** 모든 문서는 명시적 2바이트 EOF Sentinel(`@.`)로 종료합니다. `@.` 이전의 모든 절단을 **휴리스틱 0%로 `truncated: true` 판정**하며, 직전까지 커밋된 모든 유효 데이터를 **크래시율 0%**로 복구합니다.
 - **Zero-Noise Git Diff:** 0-indent, 닫는 괄호·쉼표 제거, 코드포인트 순 정렬, 해시 별칭(`$k9x2`), 배열 커서(`@orders[]`), Zig 스타일 `|` 멀티라인으로 불필요한 연쇄 Diff를 원천 차단합니다.
 - **JSON 1:1 무손실 왕복 변환:** 순수 JSON 6타입(`null`, `boolean`, `number`, `string`, `array`, `object`), `~`(키 부재) vs. `null` 엄격 구분, 노르웨이 문제 원천 차단(`"NO"`, `"yes"`, `"0123"`, `"true"` 무손실 왕복).
-- **Constrained Decoding 네이티브:** 들여쓰기에 의존하지 않는 순수 CFG로, `llama.cpp` · `xgrammar` · `Outlines`에 즉시 적용 가능한 35개 규칙 [`spec/taut.gbnf`](../../spec/taut.gbnf)(2,525바이트) 제공.
+- **Constrained Decoding 네이티브:** 들여쓰기에 의존하지 않는 순수 CFG로, `llama.cpp` · `xgrammar` · `Outlines`에 즉시 적용 가능한 35개 규칙 [`spec/taut.gbnf`](https://github.com/meowbutlerdev/taut/blob/main/spec/taut.gbnf)(2,525바이트) 제공.
 - **선형 $O(N)$ 단일 패스 고속 파싱:** 역추적 없는 1바이트 LL(1) 줄·값 분기(무의존성 순수 TypeScript 기준 **72–87 MB/s**).
 
 ## 벤치마크
 
-[`benchmarks/RESULTS.md`](../../benchmarks/RESULTS.md) *(Node v26.13.1, darwin arm64, Apple M1)*에서 **총 12종 데이터셋**(합성 8종 + 실세계 오픈소스 픽스처 4종: `SchemaStore/schemastore` `dependabot-2.0.json`, `simdjson/simdjson` `twitter.json` 10건 슬라이스, `swagger-api/swagger-petstore` OpenAPI 3.0.4, `simdjson/simdjson-data` `github_events.json` 15건 슬라이스)을 실측한 결과입니다:
+[`benchmarks/RESULTS.md`](https://github.com/meowbutlerdev/taut/blob/main/benchmarks/RESULTS.md) *(Node v26.13.1, darwin arm64, Apple M1)*에서 **총 12종 데이터셋**(합성 8종 + 실세계 오픈소스 픽스처 4종: `SchemaStore/schemastore` `dependabot-2.0.json`, `simdjson/simdjson` `twitter.json` 10건 슬라이스, `swagger-api/swagger-petstore` OpenAPI 3.0.4, `simdjson/simdjson-data` `github_events.json` 15건 슬라이스)을 실측한 결과입니다:
 
 ### 1. 토큰 & 바이트 효율성 (`o200k_base`)
 
@@ -293,6 +302,6 @@ pnpm --filter @taut-format/playground dev                    # 3단 인터랙티
 
 ## 라이선스
 
-[MIT 라이선스](../../LICENSE)로 배포됩니다.
+[MIT 라이선스](https://github.com/meowbutlerdev/taut/blob/main/LICENSE)로 배포됩니다.
 
-기여 가이드, 행동 강령, 보안 정책은 [CONTRIBUTING.md](../../CONTRIBUTING.md), [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md), [SECURITY.md](../../SECURITY.md)를 참고해 주세요. 벤치마크용 제3자 오픈소스 픽스처의 저작권 고지 및 라이선스 전문은 [`benchmarks/fixtures/THIRD_PARTY_NOTICES.md`](../../benchmarks/fixtures/THIRD_PARTY_NOTICES.md)에 있습니다.
+기여 가이드, 행동 강령, 보안 정책은 [CONTRIBUTING.md](https://github.com/meowbutlerdev/taut/blob/main/CONTRIBUTING.md), [CODE_OF_CONDUCT.md](https://github.com/meowbutlerdev/taut/blob/main/CODE_OF_CONDUCT.md), [SECURITY.md](https://github.com/meowbutlerdev/taut/blob/main/SECURITY.md)를 참고해 주세요. 벤치마크용 제3자 오픈소스 픽스처의 저작권 고지 및 라이선스 전문은 [`benchmarks/fixtures/THIRD_PARTY_NOTICES.md`](https://github.com/meowbutlerdev/taut/blob/main/benchmarks/fixtures/THIRD_PARTY_NOTICES.md)에 있습니다.
