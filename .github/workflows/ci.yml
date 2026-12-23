@@ -128,10 +128,15 @@ jobs:
   verify-swift:
     needs: changes
     if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.swift == 'true' }}
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+
+      - name: Setup Swift
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.0"
 
       - name: Test Swift (115 Conformance & JSON Bridge)
         working-directory: packages/swift
