@@ -1,6 +1,6 @@
 {
   "name": "tree-sitter-taut",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "private": true,
   "description": "Tree-sitter grammar for TAUT (Token-Aligned Unified Text, Spec v1.1)",
   "keywords": [

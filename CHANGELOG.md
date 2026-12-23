@@ -4,6 +4,22 @@ All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-form
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0](https://github.com/meowbutlerdev/taut/compare/v1.9.0...v1.10.0) (2026-12-23)
+
+
+### Added
+
+* add tree-sitter-taut grammar and prepare Zed registry extension ([3d814bb](https://github.com/meowbutlerdev/taut/commit/3d814bbace4bcfdaca8b612fcb110a23c93b194c))
+* **tree-sitter:** add Spec v1.1 tree-sitter-taut grammar and corpus tests ([7b71ab5](https://github.com/meowbutlerdev/taut/commit/7b71ab5022d7ea9d6d1a96f8edc474a6871fc2a3))
+* **zed:** wire tree-sitter-taut grammar and sync highlight queries ([cf5a426](https://github.com/meowbutlerdev/taut/commit/cf5a4263b4390ded54611d76679aef259b882926))
+
+
+### Fixed
+
+* resolve tree-sitter corpus failures and sync docs ([ccffdc0](https://github.com/meowbutlerdev/taut/commit/ccffdc0b799cc4f374532c1623baa6d75d267ad2))
+* **tree-sitter:** fix quoted path segments and %count pair parsing ([856d51d](https://github.com/meowbutlerdev/taut/commit/856d51de9acee70ae2e4bc9de50a5b132837af4b))
+* **tree-sitter:** match 2+ char base36 hash IDs without truncating ([97ee5b9](https://github.com/meowbutlerdev/taut/commit/97ee5b95b2ff8453bcf5e477c7be8579947e7449))
+
 ## [1.9.0] - 2026-12-18
 
 ### Added
