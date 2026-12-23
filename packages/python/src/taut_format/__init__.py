@@ -27,7 +27,7 @@ from .types import (
 dumps = stringify
 loads = parse_core
 
-__version__ = "1.9.0"
+__version__ = "1.9.0"  # x-release-please-version
 
 __all__ = [
     "__version__",

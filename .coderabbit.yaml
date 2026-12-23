@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  collapse_walkthrough: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+  path_instructions:
+    - path: "packages/core/**"
+      instructions: >-
+        Enforce TAUT's core invariants: zero external runtime dependencies,
+        no Node/DOM-only APIs, 1-byte LL(1) O(N) linear-time parsing with zero
+        backtracking regexes (ReDoS prevention), and lossless JSON 1:1 round-trip.
+    - path: "packages/{python,rust,go,swift}/**"
+      instructions: >-
+        Ensure zero external runtime dependencies, strict Spec v1.1 parity with
+        packages/core and spec/conformance/ (115 vectors), and safe streaming
+        truncation recovery without crashing.
+    - path: "spec/**"
+      instructions: >-
+        Verify pure indentation-free CFG compatibility (GBNF / xgrammar / Outlines)
+        and consistency between grammar.ebnf, taut.gbnf, and EDGE_CASES.md.
+chat:
+  auto_reply: true

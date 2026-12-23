@@ -97,11 +97,13 @@ export function gbnfLiteral(text: string): string {
  * GBNF rule name fragment (`[a-z0-9-]+`).
  */
 export function sanitizeRuleName(raw: string): string {
-  const cleaned = raw
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return cleaned.length > 0 ? cleaned : "item";
+  const cleaned = raw.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  let start = 0;
+  let end = cleaned.length;
+  while (start < end && cleaned.charCodeAt(start) === 45) start++;
+  while (end > start && cleaned.charCodeAt(end - 1) === 45) end--;
+  const trimmed = cleaned.slice(start, end);
+  return trimmed.length > 0 ? trimmed : "item";
 }
 
 /**

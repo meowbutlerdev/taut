@@ -1,7 +1,7 @@
 import { stringify, utf8ByteLength, type JsonValue } from "@taut-format/core";
 
 const PRETOKEN_RE =
-  /\s*\n+|\s+[A-Za-z_][A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_]*|\d{1,3}|[ \t]+|[^\sA-Za-z0-9_]+/g;
+  /\n+|[ \t][A-Za-z_][A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_]*|\d{1,3}|[ \t]+|[\r\f\v]+|[^\sA-Za-z0-9_]+/g;
 
 /**
  * Estimates `o200k_base` BPE token count in O(N) with zero external dependencies.

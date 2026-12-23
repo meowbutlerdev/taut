@@ -64,21 +64,20 @@ Unsure where to start? Look for issues labeled:
 
 ### Small & Obvious Fixes
 
-For minor changes that do not alter functionality—such as fixing typos, grammar, broken links, formatting, or comments—you do not need to open an issue first. Feel free to submit a Pull Request directly against `dev`.
+For minor changes that do not alter functionality—such as fixing typos, grammar, broken links, formatting, or comments—you do not need to open an issue first. Feel free to submit a Pull Request directly against `main`.
 
 ## Pull Request Process
 
 ### Branching Model
 
-- `main`: Release-only branch containing stable, tagged releases. Do not commit directly to `main` or open PRs against `main`.
-- `dev`: Default integration branch. Always branch off `dev` and target `dev` in your Pull Request.
+- `main`: Default integration and release branch. Always branch off `main` and target `main` in your Pull Request (releases are cut from `main` via Release Please).
 - Task branch naming (lowercase `kebab-case`): `spec/<name>`, `feat/<name>`, `fix/<name>`, `test/<name>`, `bench/<name>`, `docs/<name>`, `refactor/<name>`, or `chore/<name>`.
 
 ### Step-by-Step Workflow
 
-1. **Fork & Clone** the repository and create a new branch from `dev`:
+1. **Fork & Clone** the repository and create a new branch from `main`:
    ```bash
-   git checkout dev
+   git checkout main
    git checkout -b feat/short-description
    ```
 2. **Set up & Make your changes** following the project's coding style and spec-first workflow:
@@ -90,13 +89,13 @@ For minor changes that do not alter functionality—such as fixing typos, gramma
    pnpm typecheck && pnpm build && pnpm test
    ```
 4. **Update documentation** (`README.md`, `docs/i18n/`, ADRs, or spec files) if your change affects syntax, public APIs, CLI flags, or configuration.
-5. **Submit a Pull Request** targeting `dev` with a clear title, a summary of what changed and why, and a link to any related issue (e.g., `Closes #123`).
+5. **Submit a Pull Request** targeting `main` with a clear title, a summary of what changed and why, and a link to any related issue (e.g., `Closes #123`).
 
 ### PR Checklist
 
 Before requesting a review, please confirm that:
 
-- [ ] Your PR targets the `dev` branch and focuses on a single, well-scoped change.
+- [ ] Your PR targets the `main` branch and focuses on a single, well-scoped change.
 - [ ] No unnecessary build artifacts, debug logs, or unused dependencies are left behind.
 - [ ] Relevant ADRs (`docs/adr/`), `spec/grammar.ebnf`, `spec/taut.gbnf`, and conformance vectors are updated if syntax or semantics changed.
 - [ ] All typecheck, build, unit, conformance, and fuzz tests pass locally (`pnpm typecheck && pnpm build && pnpm test`).
@@ -105,14 +104,18 @@ Before requesting a review, please confirm that:
 ### Code Review & Merge Policy
 
 - Maintainers typically review new Pull Requests within **5 business days**.
-- A PR requires approval from **at least 1 maintainer** and passing CI checks before it can be merged (**Squash and Merge** into `dev` by default).
+- A PR requires approval from **at least 1 maintainer** and passing CI checks before it can be merged (**Squash and Merge** into `main` by default).
 - If feedback is requested and there is no response for **14 days**, we may close the PR as stale (you are always welcome to reopen it when ready).
-- Versioning follows [SemVer](https://semver.org/) and is managed by maintainers during release (`dev` → `main` with `CHANGELOG.md` updates and annotated tags)—no need to bump version numbers in your PR unless asked.
+- Versioning follows [SemVer](https://semver.org/) and is automated via **Release Please** on `main`. Do **not** manually bump package version numbers or edit `CHANGELOG.md` in your PR.
+
+## Commits & Releases
+
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) in English (`feat:`, `spec:`, `fix:`, `perf:`, `deprecated:`, `removed:`, `security:`, `docs:`, `refactor:`, `test:`, `bench:`, `chore:`, `ci:`, `build:`). Keep the subject line under 72 characters, start with a lowercase imperative verb, omit a trailing period, and mark breaking changes with `!` or a `BREAKING CHANGE:` footer (e.g., `feat(core): implement 1-byte LL(1) scanner`, `fix(core): preserve absent sigil distinction from null`).
+- Package versions (across all 18 Lockstep manifests/constants) and `CHANGELOG.md` are automatically managed by **Release Please**—do not edit them manually.
 
 ## Conventions
 
 - **Code Style:** Follow strict TypeScript (`strict: true`) across packages and run `pnpm typecheck` before committing.
-- **Commit Messages:** We follow [Conventional Commits](https://www.conventionalcommits.org/) in English using allowed types (`spec`, `feat`, `fix`, `test`, `bench`, `docs`, `refactor`, `chore`, `perf`). Keep the subject line under 72 characters, start with a lowercase imperative verb, omit a trailing period, and mark breaking changes with `!` or a `BREAKING CHANGE:` footer (e.g., `feat(core): implement 1-byte LL(1) scanner`, `fix(core): preserve absent sigil distinction from null`).
 - **Documentation Language:** English is the canonical language for specifications (`spec/`), ADRs (`docs/adr/`), code comments, issues, PRs, and commit messages. Localized READMEs live under `docs/i18n/`.
 - **Legal:** By submitting a contribution, you agree that your work will be licensed under the project's [MIT License](./LICENSE).
 
