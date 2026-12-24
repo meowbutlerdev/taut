@@ -31,7 +31,7 @@
 
 ---
 
-> **현재 상태:** `v1.1` 공식 명세(ADR 0001–0012, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core@1.9.0`), 스키마 컴파일 GBNF 생성기(`@taut-format/schema-gbnf@1.9.0`), CLI(`@taut-format/cli@1.9.0`), MCP 서버·미들웨어(`@taut-format/mcp@1.9.0`), AI/LLM 어댑터(`@taut-format/ai@1.9.0`), 공용 LSP 서버(`@taut-format/lsp@1.9.0`), Python(`taut-format@1.9.0`), Swift SPM(`TautFormat`), Rust(`taut-format@1.9.0`), Go(`taut-format@1.9.0`), VS Code / Cursor 확장(`editors/vscode/`), Zed 확장(`editors/zed/`), Tree-sitter 문법(`editors/tree-sitter-taut/`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.9.0`)가 공개되었습니다.
+> **현재 상태:** `v1.1` 공식 명세(ADR 0001–0012, EBNF, GBNF), 레퍼런스 구현(`@taut-format/core`), 스키마 컴파일 GBNF 생성기(`@taut-format/schema-gbnf`), CLI(`@taut-format/cli`), MCP 서버·미들웨어(`@taut-format/mcp`), AI/LLM 어댑터(`@taut-format/ai`), 공용 LSP 서버(`@taut-format/lsp`), Python(`taut-format`), Swift SPM(`TautFormat`), Rust(`taut-format`), Go(`taut-format`), VS Code / Cursor 확장(`editors/vscode/`), Zed 확장(`editors/zed/`), Tree-sitter 문법(`editors/tree-sitter-taut/`), 언어 중립적 Conformance 스위트(**115개 테스트 벡터**), 6대 축 벤치마크, [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground`)가 공개되었습니다.
 
 ## 미리보기
 

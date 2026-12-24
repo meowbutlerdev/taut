@@ -31,7 +31,7 @@
 
 ---
 
-> **Status:** `v1.1` Specification (ADR 0001–0012, EBNF, GBNF), Reference Implementation (`@taut-format/core@1.9.0`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf@1.9.0`), CLI (`@taut-format/cli@1.9.0`), MCP Server & Middleware (`@taut-format/mcp@1.9.0`), AI/LLM Adapter (`@taut-format/ai@1.9.0`), Universal LSP (`@taut-format/lsp@1.9.0`), Python (`taut-format@1.9.0`), Swift SPM (`TautFormat`), Rust (`taut-format@1.9.0`), Go (`taut-format@1.9.0`), VS Code / Cursor Extension (`editors/vscode/`), Zed Extension (`editors/zed/`), Tree-sitter Grammar (`editors/tree-sitter-taut/`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground@1.9.0`) are live.
+> **Status:** `v1.1` Specification (ADR 0001–0012, EBNF, GBNF), Reference Implementation (`@taut-format/core`), Schema-Compiled GBNF Generator (`@taut-format/schema-gbnf`), CLI (`@taut-format/cli`), MCP Server & Middleware (`@taut-format/mcp`), AI/LLM Adapter (`@taut-format/ai`), Universal LSP (`@taut-format/lsp`), Python (`taut-format`), Swift SPM (`TautFormat`), Rust (`taut-format`), Go (`taut-format`), VS Code / Cursor Extension (`editors/vscode/`), Zed Extension (`editors/zed/`), Tree-sitter Grammar (`editors/tree-sitter-taut/`), Language-Agnostic Conformance Suite (**115 vectors**), 6-Axis Benchmarks, and [**Live Web Playground**](https://taut-playground.meowbutlerdev.workers.dev) (`@taut-format/playground`) are live.
 
 ## Preview
 
