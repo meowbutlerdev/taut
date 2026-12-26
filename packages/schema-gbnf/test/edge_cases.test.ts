@@ -204,4 +204,62 @@ describe("@taut-format/schema-gbnf edge cases & validator", () => {
     expect(badSyntax.valid).toBe(false);
     expect(badSyntax.parseError).toBeDefined();
   });
+
+  it("compiles recursive $ref with Draft 2020-12 metadata siblings without infinite recursion", () => {
+    const selfRecursive: JsonSchema = {
+      type: "object",
+      required: ["head"],
+      properties: {
+        head: { $ref: "#/$defs/Node", description: "Root node" },
+      },
+      $defs: {
+        Node: {
+          type: "object",
+          required: ["value"],
+          properties: {
+            value: { type: "integer" },
+            next: {
+              $ref: "#/$defs/Node",
+              description: "Next linked-list node",
+              title: "NextNode",
+            },
+          },
+        },
+      },
+    };
+
+    const gbnf1 = compileSchemaToGbnf(selfRecursive);
+    const val1 = validateGbnf(gbnf1.grammar);
+    expect(val1.valid).toBe(true);
+
+    const mutualRecursive: JsonSchema = {
+      type: "object",
+      required: ["entry"],
+      properties: {
+        entry: { $ref: "#/$defs/Alpha", title: "Entry" },
+      },
+      $defs: {
+        Alpha: {
+          type: "object",
+          required: ["name"],
+          properties: {
+            name: { type: "string" },
+            beta: { $ref: "#/$defs/Beta", description: "Pointer to Beta" },
+          },
+        },
+        Beta: {
+          type: "object",
+          required: ["count"],
+          properties: {
+            count: { type: "integer" },
+            alpha: { $ref: "#/$defs/Alpha", description: "Back-pointer to Alpha" },
+          },
+        },
+      },
+    };
+
+    const gbnf2 = compileSchemaToGbnf(mutualRecursive);
+    const val2 = validateGbnf(gbnf2.grammar);
+    expect(val2.valid).toBe(true);
+  });
 });

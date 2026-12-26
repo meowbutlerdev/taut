@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recover, TautStreamParser } from "../src/index.js";
+import { parseCore, recover, TautError, TautStreamParser } from "../src/index.js";
 
 describe("TAUT v1.0 Streaming & Deterministic Truncation Recovery", () => {
   it("recovers incrementally across arbitrary chunk boundaries and detects @. completion", () => {
@@ -112,5 +112,86 @@ describe("TAUT v1.0 Streaming & Deterministic Truncation Recovery", () => {
         { id: 3, type: "ForkEvent", public: true },
       ],
     });
+  });
+
+  it("rejects excessive inline nesting depth with MAX_DEPTH_EXCEEDED instead of RangeError", () => {
+    const deepArr = `@= ${"[".repeat(2000)}${"]".repeat(2000)}`;
+    try {
+      parseCore(deepArr);
+      expect.unreachable("Expected MAX_DEPTH_EXCEEDED");
+    } catch (err) {
+      expect(err).toBeInstanceOf(TautError);
+      expect((err as TautError).code).toBe("MAX_DEPTH_EXCEEDED");
+    }
+
+    const deepObj = `@= ${"{a ".repeat(2000)}1${"}".repeat(2000)}`;
+    try {
+      parseCore(deepObj);
+      expect.unreachable("Expected MAX_DEPTH_EXCEEDED");
+    } catch (err) {
+      expect(err).toBeInstanceOf(TautError);
+      expect((err as TautError).code).toBe("MAX_DEPTH_EXCEEDED");
+    }
+  });
+
+  it("streams cursor-nested tables and Layer 2 blob rows cleanly via onRecord", () => {
+    const nestedDoc = [
+      "@orders[id!:i]",
+      "101",
+      "@orders[].items[sku:s qty:i]",
+      "A1 2",
+      "B2 5",
+      "@.",
+      "",
+    ].join("\n");
+
+    for (const retainBuffer of [true, false]) {
+      const emitted: Array<{ section: string | null; value: unknown }> = [];
+      const stream = new TautStreamParser({
+        retainBuffer,
+        onRecord: (rec) => {
+          if (rec.kind === "row") emitted.push({ section: rec.section, value: rec.value });
+        },
+      });
+      stream.push(nestedDoc);
+      const res = stream.finish();
+      expect(res.error).toBeNull();
+      expect(res.truncated).toBe(false);
+      expect(emitted).toStrictEqual([
+        { section: "orders", value: { id: 101 } },
+        { section: "orders[].items", value: { sku: "A1", qty: 2 } },
+        { section: "orders[].items", value: { sku: "B2", qty: 5 } },
+      ]);
+      if (retainBuffer) {
+        expect(res.value).toStrictEqual({
+          orders: [
+            {
+              id: 101,
+              items: [
+                { sku: "A1", qty: 2 },
+                { sku: "B2", qty: 5 },
+              ],
+            },
+          ],
+        });
+      }
+    }
+
+    const blobDoc = ["@files[id:i ref]", "1 &sha256:abc123", "@.", ""].join("\n");
+    const blobRows: unknown[] = [];
+    const blobStream = new TautStreamParser({
+      onRecord: (rec) => {
+        if (rec.kind === "row") blobRows.push(rec.value);
+      },
+    });
+    blobStream.push(blobDoc);
+    const blobRes = blobStream.finish();
+    expect(blobRes.error).toBeNull();
+    expect(blobRows).toStrictEqual([
+      {
+        id: 1,
+        ref: { kind: "blob_ref", scheme: "sha256", id: "abc123", params: {} },
+      },
+    ]);
   });
 });

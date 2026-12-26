@@ -136,11 +136,14 @@ func internalParse(input string, coreOnly, recoveryMode bool) internalParseOutpu
 	return p.run()
 }
 
+const maxNestingDepth = 128
+
 type parser struct {
 	input        string
 	pos          int
 	line         int
 	col          int
+	inlineDepth  int
 	coreOnly     bool
 	recoveryMode bool
 
@@ -1309,6 +1312,11 @@ func (p *parser) parseInlineValue(insideContainer bool) (any, *Error) {
 }
 
 func (p *parser) parseInlineArray() ([]any, *Error) {
+	if p.inlineDepth >= maxNestingDepth {
+		return nil, p.err(ErrMaxDepthExceeded, fmt.Sprintf("Maximum inline nesting depth (%d) exceeded", maxNestingDepth))
+	}
+	p.inlineDepth++
+	defer func() { p.inlineDepth-- }()
 	openOffset, openLine, openCol := p.pos, p.line, p.col
 	p.advanceByte() // '['
 	items := []any{}
@@ -1341,6 +1349,11 @@ func (p *parser) parseInlineArray() ([]any, *Error) {
 }
 
 func (p *parser) parseInlineObject() (map[string]any, *Error) {
+	if p.inlineDepth >= maxNestingDepth {
+		return nil, p.err(ErrMaxDepthExceeded, fmt.Sprintf("Maximum inline nesting depth (%d) exceeded", maxNestingDepth))
+	}
+	p.inlineDepth++
+	defer func() { p.inlineDepth-- }()
 	openOffset, openLine, openCol := p.pos, p.line, p.col
 	p.advanceByte() // '{'
 	m := map[string]any{}

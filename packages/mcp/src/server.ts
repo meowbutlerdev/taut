@@ -212,6 +212,7 @@ export class TautMcpServer {
 export interface StdioTransportOptions extends TautMcpServerOptions {
   readonly input?: Readable;
   readonly output?: Writable;
+  readonly maxLineBytes?: number;
 }
 
 /**
@@ -221,9 +222,24 @@ export function startStdioServer(options?: StdioTransportOptions): TautMcpServer
   const server = new TautMcpServer(options);
   const input = options?.input ?? process.stdin;
   const output = options?.output ?? process.stdout;
+  const maxLineBytes =
+    options?.maxLineBytes ?? (options?.maxInputBytes ?? DEFAULT_MAX_INPUT_BYTES) + 65_536;
 
   let buffer = "";
+  let discardingOversizedLine = false;
   input.setEncoding("utf8");
+
+  const emitOversizedError = (): void => {
+    const response: JsonRpcResponse = {
+      jsonrpc: "2.0",
+      id: null,
+      error: {
+        code: JSON_RPC_ERROR.INVALID_REQUEST,
+        message: `JSON-RPC message exceeds maximum line size of ${maxLineBytes} bytes.`,
+      },
+    };
+    output.write(`${JSON.stringify(response)}\n`);
+  };
 
   const processBuffer = (flush: boolean): void => {
     while (true) {
@@ -231,12 +247,28 @@ export function startStdioServer(options?: StdioTransportOptions): TautMcpServer
       if (nl === -1) break;
       const line = buffer.slice(0, nl);
       buffer = buffer.slice(nl + 1);
+      if (discardingOversizedLine) {
+        discardingOversizedLine = false;
+        continue;
+      }
+      if (Buffer.byteLength(line, "utf8") > maxLineBytes) {
+        emitOversizedError();
+        continue;
+      }
       const reply = server.handleLine(line);
       if (reply !== null) {
         output.write(`${reply}\n`);
       }
     }
-    if (flush && buffer.trim().length > 0) {
+
+    if (!discardingOversizedLine && Buffer.byteLength(buffer, "utf8") > maxLineBytes) {
+      buffer = "";
+      discardingOversizedLine = true;
+      emitOversizedError();
+      return;
+    }
+
+    if (flush && !discardingOversizedLine && buffer.trim().length > 0) {
       const reply = server.handleLine(buffer);
       buffer = "";
       if (reply !== null) {
@@ -246,6 +278,16 @@ export function startStdioServer(options?: StdioTransportOptions): TautMcpServer
   };
 
   input.on("data", (chunk: string) => {
+    if (discardingOversizedLine) {
+      const nl = chunk.indexOf("\n");
+      if (nl === -1) {
+        return;
+      }
+      discardingOversizedLine = false;
+      buffer = chunk.slice(nl + 1);
+      processBuffer(false);
+      return;
+    }
     buffer += chunk;
     processBuffer(false);
   });

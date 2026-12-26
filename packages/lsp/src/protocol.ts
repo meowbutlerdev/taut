@@ -140,18 +140,44 @@ export function encodeLspMessage(message: JsonRpcMessage): Buffer {
 }
 
 const HEADER_DELIMITER = Buffer.from("\r\n\r\n", "ascii");
+const DEFAULT_MAX_HEADER_BYTES = 16 * 1024;
+const DEFAULT_MAX_BODY_BYTES = 32 * 1024 * 1024;
+const STRICT_NON_NEGATIVE_INT_RE = /^\d+$/;
+
+export interface LspMessageReaderOptions {
+  readonly maxHeaderBytes?: number;
+  readonly maxBodyBytes?: number;
+}
 
 /**
  * Streaming byte-accurate LSP Content-Length message decoder.
  */
 export class LspMessageReader {
   private buffer: Buffer = Buffer.alloc(0);
+  private discardRemaining = 0;
+  private readonly maxHeaderBytes: number;
+  private readonly maxBodyBytes: number;
+
+  constructor(options?: LspMessageReaderOptions) {
+    this.maxHeaderBytes = options?.maxHeaderBytes ?? DEFAULT_MAX_HEADER_BYTES;
+    this.maxBodyBytes = options?.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
+  }
 
   /**
    * Feeds a raw chunk of bytes and returns all complete decoded JSON-RPC messages.
    */
   public push(chunk: Buffer | Uint8Array): JsonRpcMessage[] {
-    const incoming = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    let incoming = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+
+    if (this.discardRemaining > 0) {
+      if (incoming.length <= this.discardRemaining) {
+        this.discardRemaining -= incoming.length;
+        return [];
+      }
+      incoming = incoming.subarray(this.discardRemaining);
+      this.discardRemaining = 0;
+    }
+
     this.buffer = this.buffer.length === 0 ? incoming : Buffer.concat([this.buffer, incoming]);
 
     const messages: JsonRpcMessage[] = [];
@@ -159,7 +185,16 @@ export class LspMessageReader {
     while (true) {
       const headerEnd = this.buffer.indexOf(HEADER_DELIMITER);
       if (headerEnd === -1) {
+        if (this.buffer.length > this.maxHeaderBytes) {
+          // Drop unbounded malformed header stream
+          this.buffer = Buffer.alloc(0);
+        }
         break;
+      }
+
+      if (headerEnd > this.maxHeaderBytes) {
+        this.buffer = this.buffer.subarray(headerEnd + HEADER_DELIMITER.length);
+        continue;
       }
 
       const headerStr = this.buffer.subarray(0, headerEnd).toString("ascii");
@@ -171,6 +206,17 @@ export class LspMessageReader {
       }
 
       const bodyStart = headerEnd + HEADER_DELIMITER.length;
+      if (contentLength > this.maxBodyBytes) {
+        const availableBody = this.buffer.length - bodyStart;
+        if (availableBody >= contentLength) {
+          this.buffer = this.buffer.subarray(bodyStart + contentLength);
+          continue;
+        }
+        this.discardRemaining = contentLength - availableBody;
+        this.buffer = Buffer.alloc(0);
+        break;
+      }
+
       const bodyEnd = bodyStart + contentLength;
       if (this.buffer.length < bodyEnd) {
         break;
@@ -198,8 +244,12 @@ function parseContentLength(headerBlock: string): number | null {
     if (colon === -1) continue;
     const key = line.slice(0, colon).trim().toLowerCase();
     if (key === "content-length") {
-      const value = Number.parseInt(line.slice(colon + 1).trim(), 10);
-      if (Number.isFinite(value) && value >= 0) {
+      const raw = line.slice(colon + 1).trim();
+      if (!STRICT_NON_NEGATIVE_INT_RE.test(raw)) {
+        return null;
+      }
+      const value = Number.parseInt(raw, 10);
+      if (Number.isSafeInteger(value) && value >= 0) {
         return value;
       }
     }

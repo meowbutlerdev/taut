@@ -2,6 +2,7 @@ package taut_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -431,5 +432,30 @@ func TestJSONBridgeAndDeterministicFuzzRoundtrip(t *testing.T) {
 		if !reflect.DeepEqual(reparsed, val) {
 			t.Fatalf("fuzz %d roundtrip mismatch\nactual:   %#v\nexpected: %#v", i, reparsed, val)
 		}
+	}
+}
+
+func TestMaxNestingDepthRejected(t *testing.T) {
+	cases := []struct {
+		name  string
+		input string
+	}{
+		{"nested arrays", "@= " + strings.Repeat("[", 2000) + strings.Repeat("]", 2000)},
+		{"nested objects", "@= " + strings.Repeat("{a ", 2000) + "1" + strings.Repeat("}", 2000)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := taut.ParseCore(tc.input)
+			if err == nil {
+				t.Fatalf("expected MAX_DEPTH_EXCEEDED error, got nil")
+			}
+			var te *taut.Error
+			if !errors.As(err, &te) {
+				t.Fatalf("expected *taut.Error, got %T: %v", err, err)
+			}
+			if te.Code != taut.ErrMaxDepthExceeded {
+				t.Fatalf("expected code %q, got %q", taut.ErrMaxDepthExceeded, te.Code)
+			}
+		})
 	}
 }

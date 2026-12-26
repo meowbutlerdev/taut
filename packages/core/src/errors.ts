@@ -25,7 +25,8 @@ export type TautErrorCode =
   | "INVALID_BLOB_REF"
   | "INVALID_PATH"
   | "INVALID_TABLE_HEADER"
-  | "INVALID_PATCH_TARGET";
+  | "INVALID_PATCH_TARGET"
+  | "MAX_DEPTH_EXCEEDED";
 
 export class TautError extends SyntaxError {
   public readonly code: TautErrorCode;

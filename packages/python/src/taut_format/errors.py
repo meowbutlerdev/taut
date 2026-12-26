@@ -30,6 +30,7 @@ TautErrorCode = Literal[
     "INVALID_PATH",
     "INVALID_TABLE_HEADER",
     "INVALID_PATCH_TARGET",
+    "MAX_DEPTH_EXCEEDED",
 ]
 
 

@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 
 use taut_format::{
     apply_patch, fnv1a64_base36, format, from_json, parse, parse_core, parse_json, recover,
-    stringify, to_json, ParseOptions, StreamRecordKind, StringifyOptions, TautBlobRef, TautMeta,
-    TautStreamParser, TautValue,
+    stringify, to_json, ParseOptions, StreamRecordKind, StringifyOptions, TautBlobRef,
+    TautErrorCode, TautMeta, TautStreamParser, TautValue,
 };
 
 fn conformance_dir() -> PathBuf {
@@ -400,4 +400,15 @@ fn json_bridge_and_deterministic_fuzz_roundtrip() {
         let reparsed = parse_core(&serialized).unwrap();
         assert_eq!(reparsed, val, "Fuzz roundtrip failed on iteration {}", i);
     }
+}
+
+#[test]
+fn rejects_excessive_inline_nesting_depth() {
+    let deep_arr = format!("@= {}{}", "[".repeat(2000), "]".repeat(2000));
+    let err_arr = parse_core(&deep_arr).expect_err("expected MAX_DEPTH_EXCEEDED for arrays");
+    assert_eq!(err_arr.code, TautErrorCode::MaxDepthExceeded);
+
+    let deep_obj = format!("@= {}1{}", "{a ".repeat(2000), "}".repeat(2000));
+    let err_obj = parse_core(&deep_obj).expect_err("expected MAX_DEPTH_EXCEEDED for objects");
+    assert_eq!(err_obj.code, TautErrorCode::MaxDepthExceeded);
 }

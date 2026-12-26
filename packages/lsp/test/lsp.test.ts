@@ -246,4 +246,25 @@ describe("TautLanguageServer lifecycle & capabilities", () => {
     const items = compRes.result as Array<{ label: string }>;
     expect(items.some((i) => i.label === "$a1b2c3d4")).toBe(true);
   });
+
+  it("rejects malformed Content-Length, oversized headers, and oversized bodies while recovering", () => {
+    const reader = new LspMessageReader({ maxHeaderBytes: 128, maxBodyBytes: 64 });
+    const validMsg = { jsonrpc: "2.0", id: 7, method: "ping" };
+    const validFrame = encodeLspMessage(validMsg);
+
+    // 1. Trailing garbage in Content-Length must be rejected (not parsed as 10)
+    const malformed = Buffer.from("Content-Length: 10abc\r\n\r\n");
+    expect(reader.push(malformed)).toEqual([]);
+
+    // 2. Oversized Content-Length body is drained safely
+    const hugeBody = Buffer.from(`Content-Length: 100\r\n\r\n${"a".repeat(100)}`);
+    expect(reader.push(hugeBody)).toEqual([]);
+
+    // 3. Oversized header without delimiter is discarded without throwing
+    const hugeHeader = Buffer.from(`X-Pad: ${"h".repeat(256)}\r\n\r\n`);
+    expect(reader.push(hugeHeader)).toEqual([]);
+
+    // 4. Subsequent valid frame is still decoded cleanly
+    expect(reader.push(validFrame)).toEqual([validMsg]);
+  });
 });

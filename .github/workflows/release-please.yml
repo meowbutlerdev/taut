@@ -244,7 +244,7 @@ jobs:
           cache: pnpm
 
       - name: Upgrade npm for OIDC Trusted Publishing support
-        run: npm install -g npm@latest
+        run: npm install -g npm@12.2.3
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -279,7 +279,7 @@ jobs:
       - name: Build Python distribution (sdist & wheel)
         working-directory: packages/python
         run: |
-          python -m pip install --upgrade pip build
+          python -m pip install build==1.6.1
           python -m build
 
       - name: Publish to PyPI (taut-format)
@@ -367,7 +367,7 @@ jobs:
 
       - name: Package VS Code / Cursor extension (.vsix)
         working-directory: editors/vscode
-        run: npx --yes @vscode/vsce package --no-dependencies
+        run: npx --yes @vscode/vsce@4.1.1 package --no-dependencies
 
       - name: Attach .vsix to GitHub Release
         env:
@@ -384,8 +384,8 @@ jobs:
             echo "::notice::VSCE_PAT secret is not configured; skipping VS Code Marketplace publish."
             exit 0
           fi
-          npx --yes @vscode/vsce publish --no-dependencies --packagePath *.vsix
+          npx --yes @vscode/vsce@4.1.1 publish --no-dependencies --packagePath *.vsix
 
       - name: Publish to Open VSX Registry (OIDC Trusted Publishing)
         working-directory: editors/vscode
-        run: npx --yes ovsx publish *.vsix --trusted-publishing
+        run: npx --yes ovsx@1.5.0 publish *.vsix --trusted-publishing

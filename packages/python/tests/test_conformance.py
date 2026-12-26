@@ -136,6 +136,17 @@ class TestTautConformance(unittest.TestCase):
                             parse_core(tc["input"])
         self.assertEqual(count, 4)
 
+    def test_max_nesting_depth_rejected(self) -> None:
+        deep_arr = "@= " + ("[" * 2000) + ("]" * 2000)
+        with self.assertRaises(TautError) as arr_ctx:
+            parse_core(deep_arr)
+        self.assertEqual(arr_ctx.exception.code, "MAX_DEPTH_EXCEEDED")
+
+        deep_obj = "@= " + ("{a " * 2000) + "1" + ("}" * 2000)
+        with self.assertRaises(TautError) as obj_ctx:
+            parse_core(deep_obj)
+        self.assertEqual(obj_ctx.exception.code, "MAX_DEPTH_EXCEEDED")
+
 
 if __name__ == "__main__":
     unittest.main()

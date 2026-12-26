@@ -29,6 +29,7 @@ pub enum TautErrorCode {
     InvalidPath,
     InvalidTableHeader,
     InvalidPatchTarget,
+    MaxDepthExceeded,
 }
 
 impl TautErrorCode {
@@ -61,6 +62,7 @@ impl TautErrorCode {
             Self::InvalidPath => "INVALID_PATH",
             Self::InvalidTableHeader => "INVALID_TABLE_HEADER",
             Self::InvalidPatchTarget => "INVALID_PATCH_TARGET",
+            Self::MaxDepthExceeded => "MAX_DEPTH_EXCEEDED",
         }
     }
 }

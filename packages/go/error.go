@@ -33,6 +33,7 @@ const (
 	ErrPatchOpInFullMode     ErrorCode = "PATCH_OP_IN_FULL_MODE"
 	ErrInvalidPatchTarget    ErrorCode = "INVALID_PATCH_TARGET"
 	ErrInvalidBlobRef        ErrorCode = "INVALID_BLOB_REF"
+	ErrMaxDepthExceeded      ErrorCode = "MAX_DEPTH_EXCEEDED"
 )
 
 // Error represents a structured TAUT parse, patch, or serialization error.
