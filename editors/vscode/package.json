@@ -2,7 +2,7 @@
   "name": "taut-format-vscode",
   "displayName": "TAUT Language Support",
   "description": "Syntax highlighting, real-time diagnostics, canonical formatting on save, JSON <-> TAUT conversion, and Interactive View preview for TAUT (.taut) files.",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "private": true,
   "type": "module",
   "publisher": "meowbutlerdev",
