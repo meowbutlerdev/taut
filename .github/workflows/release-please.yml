@@ -343,6 +343,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
     steps:
       - name: Checkout released commit
         uses: actions/checkout@v6
@@ -385,13 +386,6 @@ jobs:
           fi
           npx --yes @vscode/vsce publish --no-dependencies --packagePath *.vsix
 
-      - name: Publish to Open VSX Registry (optional, when OVSX_PAT is set)
+      - name: Publish to Open VSX Registry (OIDC Trusted Publishing)
         working-directory: editors/vscode
-        env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: |
-          if [ -z "${OVSX_PAT}" ]; then
-            echo "::notice::OVSX_PAT secret is not configured; skipping Open VSX publish."
-            exit 0
-          fi
-          npx --yes ovsx publish *.vsix -p "${OVSX_PAT}"
+        run: npx --yes ovsx publish *.vsix --trusted-publishing
