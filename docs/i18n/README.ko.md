@@ -15,6 +15,7 @@
 
   <p>
     <a href="https://taut-playground.meowbutlerdev.workers.dev"><strong>Playground ↗</strong></a> ·
+    <a href="https://open-vsx.org/extension/meowbutlerdev/taut-format-vscode">Open VSX ↗</a> ·
     <a href="https://github.com/meowbutlerdev/taut/blob/main/docs/i18n/README.ko.md#빠른-시작">빠른 시작</a> ·
     <a href="https://github.com/meowbutlerdev/taut/blob/main/docs/i18n/README.ko.md#사용법">사용법</a> ·
     <a href="https://github.com/meowbutlerdev/taut/blob/main/docs/i18n/README.ko.md#벤치마크">벤치마크</a> ·
@@ -286,7 +287,7 @@ pnpm --filter @taut-format/playground dev                    # 3단 인터랙티
 - `packages/rust/` — 런타임 의존성 0개 Rust 크레이트 `taut-format` (115개 Conformance 벡터, 스트리밍 파서, 1,500건 퍼징, RFC 8259 JSON 브릿지)
 - `packages/go/` — 런타임 의존성 0개 Go 모듈 `taut-format` (115개 Conformance 벡터, 스트리밍 파서, 1,500건 퍼징, RFC 8259 JSON 브릿지)
 - `apps/playground/` — 정적 웹 플레이그라운드(`JSON` · `TAUT Canonical` · `Interactive View` + `@.` 절단 복구 시뮬레이터 + `Schema → GBNF` 스튜디오)
-- `editors/vscode/` — VS Code / Cursor / Windsurf 확장 (`taut-format-vscode`: v1.1 TextMate 문법, 실시간 진단, 저장 시 자동 정규화, Hover·정의 이동·아웃라인·자동 완성, `JSON ↔ TAUT` 변환, Interactive Preview)
+- `editors/vscode/` — VS Code / Cursor / Windsurf 확장 (`taut-format-vscode`, [Open VSX](https://open-vsx.org/extension/meowbutlerdev/taut-format-vscode) 및 GitHub Releases `.vsix` 배포: v1.1 TextMate 문법, 실시간 진단, 저장 시 자동 정규화, Hover·정의 이동·아웃라인·자동 완성, `JSON ↔ TAUT` 변환, Interactive Preview)
 - `editors/zed/` — Zed 에디터 확장 (`zed-taut`: `@taut-format/lsp` 연동 네이티브 `zed_extension_api` 확장, `.taut` 언어 설정, `tree-sitter-taut` 구문 강조·아웃라인 쿼리)
 - `editors/tree-sitter-taut/` — 무충돌 Spec v1.1 Tree-sitter 문법 (`grammar.js`, 생성된 C 파서, 16건 코퍼스 테스트 스위트, 하이라이트·아웃라인·괄호 쿼리)
 - `benchmarks/` — 4개 그룹 × 6대 축 재현형 벤치마크 스위트 및 `RESULTS.md`
@@ -296,7 +297,7 @@ pnpm --filter @taut-format/playground dev                    # 3단 인터랙티
 ### 뷰어 생태계 로드맵
 
 - [x] **웹 플레이그라운드 Interactive View:** 표·계층 렌더링, 클릭 인라인 편집(Canonical 자동 동기화), `@.` 절단 복구 시뮬레이터
-- [x] **IDE 확장 (VS Code / Cursor):** TextMate v1.1 문법, 실시간 진단, 저장 시 Canonical 자동 정규화, Hover·정의 이동·아웃라인·자동 완성, `JSON ↔ TAUT` 변환 및 사이드 패널 Interactive Preview (`editors/vscode/`)
+- [x] **IDE 확장 (VS Code / Cursor / Windsurf):** TextMate v1.1 문법, 실시간 진단, 저장 시 Canonical 자동 정규화, Hover·정의 이동·아웃라인·자동 완성, `JSON ↔ TAUT` 변환 및 사이드 패널 Interactive Preview (`editors/vscode/`, [Open VSX](https://open-vsx.org/extension/meowbutlerdev/taut-format-vscode))
 - [x] **공용 LSP & Zed 확장:** Zero-Dep `@taut-format/lsp` (`taut-lsp`) + 네이티브 Zed 확장(`editors/zed/`) — Zed, Neovim, Helix, Emacs, Sublime Text 전 에디터 지원
 - [ ] **OS 네이티브 프리뷰 (macOS Quick Look):** Finder에서 `.taut` 파일 즉시 읽기
 

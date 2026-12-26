@@ -27,6 +27,15 @@ Works seamlessly in **Visual Studio Code**, **Cursor**, and **Windsurf** (via VS
 
 ## Installation
 
+### From Open VSX (Cursor, Windsurf, VSCodium)
+
+Install directly from [Open VSX](https://open-vsx.org/extension/meowbutlerdev/taut-format-vscode) by searching for **`TAUT Language Support`** (`meowbutlerdev.taut-format-vscode`) in the Extensions view, or via CLI:
+
+```bash
+# Cursor
+cursor --install-extension meowbutlerdev.taut-format-vscode
+```
+
 ### From GitHub Releases (`.vsix`)
 
 Download `taut-format-vscode-*.vsix` from the latest GitHub Release on `https://github.com/meowbutlerdev/taut`, then install it via CLI or the editor UI:
