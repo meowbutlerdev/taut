@@ -1,6 +1,6 @@
 {
   "name": "@taut-format/schema-gbnf",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "description": "Zero-dependency JSON Schema to dedicated TAUT GBNF compiler for constrained decoding (llama.cpp, xgrammar, Outlines)",
   "license": "MIT",
   "type": "module",

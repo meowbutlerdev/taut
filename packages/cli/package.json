@@ -1,6 +1,6 @@
 {
   "name": "@taut-format/cli",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "description": "Zero-dependency command-line interface for TAUT (Spec v1.1) — encode, decode, format, validate, patch, recover, and inspect byte/token stats",
   "license": "MIT",
   "type": "module",

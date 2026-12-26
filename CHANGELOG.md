@@ -4,6 +4,13 @@ All notable changes to **TAUT** (Specification, `@taut-format/core`, `@taut-form
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.1](https://github.com/meowbutlerdev/taut/compare/v1.10.0...v1.10.1) (2026-12-26)
+
+
+### Fixed
+
+* harden parser depth, streaming, GBNF refs, stdio framing, and CI pinning ([#12](https://github.com/meowbutlerdev/taut/issues/12)) ([5084c52](https://github.com/meowbutlerdev/taut/commit/5084c52d5bd33c253c88c7b1336664d10e0cb93c))
+
 ## [1.10.0](https://github.com/meowbutlerdev/taut/compare/v1.9.0...v1.10.0) (2026-12-23)
 
 

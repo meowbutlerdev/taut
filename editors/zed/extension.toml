@@ -1,7 +1,7 @@
 id = "taut"
 name = "TAUT"
 description = "First-class TAUT (.taut, Spec v1.1) language support with Tree-sitter syntax highlighting and @taut-format/lsp: real-time diagnostics, canonical formatting, $hash hover & go-to-definition, document outline, and completions."
-version = "1.10.0"
+version = "1.10.1"
 schema_version = 1
 authors = ["meowbutlerdev"]
 repository = "https://github.com/meowbutlerdev/taut"

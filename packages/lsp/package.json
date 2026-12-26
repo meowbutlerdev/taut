@@ -1,6 +1,6 @@
 {
   "name": "@taut-format/lsp",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "description": "Zero-dependency Language Server Protocol (LSP 3.17) server for TAUT (Spec v1.1) — works with Zed, Neovim, Helix, Emacs, and Sublime Text",
   "license": "MIT",
   "type": "module",
