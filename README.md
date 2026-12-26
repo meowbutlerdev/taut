@@ -15,6 +15,7 @@
 
   <p>
     <a href="https://taut-playground.meowbutlerdev.workers.dev"><strong>Playground ↗</strong></a> ·
+    <a href="https://open-vsx.org/extension/meowbutlerdev/taut-format-vscode">Open VSX ↗</a> ·
     <a href="https://github.com/meowbutlerdev/taut#quick-start">Quick Start</a> ·
     <a href="https://github.com/meowbutlerdev/taut#usage">Usage</a> ·
     <a href="https://github.com/meowbutlerdev/taut#benchmarks">Benchmarks</a> ·
@@ -286,7 +287,7 @@ pnpm --filter @taut-format/playground dev                    # Launch 3-pane Web
 - `packages/rust/` — Zero-dependency Rust crate `taut-format` (115 conformance vectors, streaming parser, 1,500-case fuzzing, RFC 8259 JSON bridge)
 - `packages/go/` — Zero-dependency Go module `taut-format` (115 conformance vectors, streaming parser, 1,500-case fuzzing, RFC 8259 JSON bridge)
 - `apps/playground/` — Static Web Playground (`JSON` · `TAUT Canonical` · `Interactive View` + `@.` Truncation Recovery Simulator + `Schema → GBNF` Studio)
-- `editors/vscode/` — VS Code / Cursor / Windsurf extension (`taut-format-vscode`: v1.1 TextMate syntax, real-time diagnostics, canonical format on save, `JSON ↔ TAUT` conversion, Interactive Preview)
+- `editors/vscode/` — VS Code / Cursor / Windsurf extension (`taut-format-vscode`, published on [Open VSX](https://open-vsx.org/extension/meowbutlerdev/taut-format-vscode) & GitHub Releases `.vsix`: v1.1 TextMate syntax, real-time diagnostics, canonical format on save, `JSON ↔ TAUT` conversion, Interactive Preview)
 - `editors/zed/` — Zed editor extension (`zed-taut`: native `zed_extension_api` integration with `@taut-format/lsp`, `.taut` language config, and `tree-sitter-taut` syntax highlighting & outline queries)
 - `editors/tree-sitter-taut/` — Zero-conflict Spec v1.1 Tree-sitter grammar (`grammar.js`, generated C parser, 16-case corpus test suite, and highlight/outline/bracket queries)
 - `benchmarks/` — Reproducible 4-group × 6-axis benchmark suite and `RESULTS.md`
@@ -296,7 +297,7 @@ pnpm --filter @taut-format/playground dev                    # Launch 3-pane Web
 ### Viewer Ecosystem Roadmap
 
 - [x] **Web Playground Interactive View:** Structured tables, collapsible objects, click-to-edit values synced live to Canonical Form, and `@.` truncation simulator
-- [x] **IDE Extension (VS Code / Cursor):** TextMate v1.1 highlighting, real-time diagnostics, canonical formatting on save, `JSON ↔ TAUT` conversion, and side-panel Interactive Preview (`editors/vscode/`)
+- [x] **IDE Extension (VS Code / Cursor / Windsurf):** TextMate v1.1 highlighting, real-time diagnostics, canonical formatting on save, `JSON ↔ TAUT` conversion, and side-panel Interactive Preview (`editors/vscode/`, [Open VSX](https://open-vsx.org/extension/meowbutlerdev/taut-format-vscode))
 - [x] **Universal LSP & Zed Extension:** Zero-dependency `@taut-format/lsp` (`taut-lsp`) + native Zed extension (`editors/zed/`) for Zed, Neovim, Helix, Emacs, and Sublime Text
 - [ ] **OS Native Preview (macOS Quick Look):** Instant readable preview of `.taut` files directly from Finder
 
