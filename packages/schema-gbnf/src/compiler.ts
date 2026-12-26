@@ -62,6 +62,18 @@ const FORMAT_RULE_MAP: Record<string, string> = {
   url: "t-fmt-uri",
 };
 
+const REF_METADATA_SIBLINGS = new Set([
+  "$ref",
+  "description",
+  "title",
+  "default",
+  "examples",
+  "$comment",
+  "deprecated",
+  "readOnly",
+  "writeOnly",
+]);
+
 function isObjectRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -930,19 +942,22 @@ class SchemaGbnfCompiler {
       throw new SchemaGbnfError("E_UNSATISFIABLE_SCHEMA", "Unsatisfiable `false` subschema.");
     }
 
-    // Handle cached recursive $ref before recursing
-    if (rawSchema.$ref !== undefined && Object.keys(rawSchema).length === 1) {
+    // Handle cached recursive $ref before recursing (including Draft 2020-12 metadata siblings)
+    if (rawSchema.$ref !== undefined) {
       const cached = this.inlineRefCache.get(rawSchema.$ref);
       if (cached !== undefined) {
         return cached;
       }
-      const refName = rawSchema.$ref.split("/").pop() ?? hint;
-      const reserved = this.reserveRule(`${refName}-val`);
-      this.inlineRefCache.set(rawSchema.$ref, reserved);
-      const { schema: resolved, nullable } = this.resolveSchema(rawSchema);
-      const body = this.compileInlineCore(resolved, nullable, refName);
-      this.setReservedRule(reserved, body);
-      return reserved;
+      const keys = Object.keys(rawSchema);
+      if (keys.every((k) => REF_METADATA_SIBLINGS.has(k))) {
+        const refName = rawSchema.$ref.split("/").pop() ?? hint;
+        const reserved = this.reserveRule(`${refName}-val`);
+        this.inlineRefCache.set(rawSchema.$ref, reserved);
+        const { schema: resolved, nullable } = this.resolveSchema(rawSchema);
+        const body = this.compileInlineCore(resolved, nullable, refName);
+        this.setReservedRule(reserved, body);
+        return reserved;
+      }
     }
 
     const { schema: s, nullable } = this.resolveSchema(rawSchema);

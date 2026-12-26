@@ -127,6 +127,8 @@ private func validateTypeHint(_ col: TautColumnDef, _ val: CellValue) -> Bool {
     }
 }
 
+private let maxNestingDepth = 128
+
 private final class Scanner {
     private let bytes: [UInt8]
     private let len: Int
@@ -136,6 +138,7 @@ private final class Scanner {
     private var pos = 0
     private var line = 1
     private var col = 1
+    private var inlineDepth = 0
 
     private var meta = TautMeta()
     private var dict: [String: String] = [:]
@@ -1175,6 +1178,11 @@ private final class Scanner {
     }
 
     private func readInlineArray() throws -> [TautValue] {
+        if inlineDepth >= maxNestingDepth {
+            try fail(.maxDepthExceeded, "Maximum inline nesting depth (\(maxNestingDepth)) exceeded")
+        }
+        inlineDepth += 1
+        defer { inlineDepth -= 1 }
         advance() // '['
         var arr: [TautValue] = []
         skipHws()
@@ -1210,6 +1218,11 @@ private final class Scanner {
     }
 
     private func readInlineObject() throws -> [String: TautValue] {
+        if inlineDepth >= maxNestingDepth {
+            try fail(.maxDepthExceeded, "Maximum inline nesting depth (\(maxNestingDepth)) exceeded")
+        }
+        inlineDepth += 1
+        defer { inlineDepth -= 1 }
         advance() // '{'
         var obj: [String: TautValue] = [:]
         skipHws()

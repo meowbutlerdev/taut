@@ -90,6 +90,7 @@ class InternalParseOutput:
 
 _VALID_TYPE_CODES: frozenset[str] = frozenset({"i", "n", "s", "b", "a", "o"})
 _HEX4_RE = re.compile(r"^[0-9A-Fa-f]{4}$")
+_MAX_NESTING_DEPTH = 128
 
 
 def is_blob_ref(val: Any) -> bool:
@@ -177,6 +178,7 @@ class _Scanner:
         self.pos = 0
         self.line = 1
         self.col = 1
+        self.inline_depth = 0
 
         self.meta: TautMeta = {}
         self.dict: dict[str, str] = {}
@@ -1144,64 +1146,76 @@ class _Scanner:
         self.fail("UNEXPECTED_TOKEN", f"Unexpected character '{chr(ch)}' at value start")
 
     def _read_inline_array(self) -> TautArray:
-        self.advance()  # '['
-        arr: TautArray = []
-        self.skip_hws()
-        if self.peek() == 93:
-            self.advance()
-            return arr
-        while True:
-            if self.pos >= self.length or _is_line_end(self.peek()):
-                self.fail("UNCLOSED_CONTAINER", "Unclosed inline array '['")
-            arr.append(self._read_inline_value())
-            nxt = self.peek()
-            if nxt == 93:
-                self.advance()
-                return arr
-            if nxt == 44:
-                self.fail("UNEXPECTED_TOKEN", "Commas are not allowed in inline arrays")
-            if not _is_hws(nxt):
-                if self.pos >= self.length or _is_line_end(nxt):
-                    self.fail("UNCLOSED_CONTAINER", "Unclosed inline array '['")
-                self.fail("UNEXPECTED_TOKEN", f"Expected space or ']' in inline array, got '{chr(nxt)}'")
+        if self.inline_depth >= _MAX_NESTING_DEPTH:
+            self.fail("MAX_DEPTH_EXCEEDED", f"Maximum inline nesting depth ({_MAX_NESTING_DEPTH}) exceeded")
+        self.inline_depth += 1
+        try:
+            self.advance()  # '['
+            arr: TautArray = []
             self.skip_hws()
             if self.peek() == 93:
                 self.advance()
                 return arr
+            while True:
+                if self.pos >= self.length or _is_line_end(self.peek()):
+                    self.fail("UNCLOSED_CONTAINER", "Unclosed inline array '['")
+                arr.append(self._read_inline_value())
+                nxt = self.peek()
+                if nxt == 93:
+                    self.advance()
+                    return arr
+                if nxt == 44:
+                    self.fail("UNEXPECTED_TOKEN", "Commas are not allowed in inline arrays")
+                if not _is_hws(nxt):
+                    if self.pos >= self.length or _is_line_end(nxt):
+                        self.fail("UNCLOSED_CONTAINER", "Unclosed inline array '['")
+                    self.fail("UNEXPECTED_TOKEN", f"Expected space or ']' in inline array, got '{chr(nxt)}'")
+                self.skip_hws()
+                if self.peek() == 93:
+                    self.advance()
+                    return arr
+        finally:
+            self.inline_depth -= 1
 
     def _read_inline_object(self) -> TautObject:
-        self.advance()  # '{'
-        obj: TautObject = {}
-        self.skip_hws()
-        if self.peek() == 125:
-            self.advance()
-            return obj
-        while True:
-            if self.pos >= self.length or _is_line_end(self.peek()):
-                self.fail("UNCLOSED_CONTAINER", "Unclosed inline object '{'")
-            key = self._read_key()
-            if not _is_hws(self.peek()):
-                self.fail("UNEXPECTED_TOKEN", f"Expected space after inline object key '{key}'")
-            self.skip_hws()
-            val = self._read_inline_value()
-            if key in obj:
-                self.fail("DUPLICATE_KEY", f"Duplicate key '{key}' in inline object")
-            obj[key] = val
-
-            nxt = self.peek()
-            if nxt == 125:
-                self.advance()
-                return obj
-            if nxt == 44:
-                self.fail("UNEXPECTED_TOKEN", "Commas are not allowed in inline objects")
-            if not _is_hws(nxt):
-                if self.pos >= self.length or _is_line_end(nxt):
-                    self.fail("UNCLOSED_CONTAINER", "Unclosed inline object '{'")
-                self.fail("UNEXPECTED_TOKEN", "Expected space or '}' in inline object")
+        if self.inline_depth >= _MAX_NESTING_DEPTH:
+            self.fail("MAX_DEPTH_EXCEEDED", f"Maximum inline nesting depth ({_MAX_NESTING_DEPTH}) exceeded")
+        self.inline_depth += 1
+        try:
+            self.advance()  # '{'
+            obj: TautObject = {}
             self.skip_hws()
             if self.peek() == 125:
                 self.advance()
                 return obj
+            while True:
+                if self.pos >= self.length or _is_line_end(self.peek()):
+                    self.fail("UNCLOSED_CONTAINER", "Unclosed inline object '{'")
+                key = self._read_key()
+                if not _is_hws(self.peek()):
+                    self.fail("UNEXPECTED_TOKEN", f"Expected space after inline object key '{key}'")
+                self.skip_hws()
+                val = self._read_inline_value()
+                if key in obj:
+                    self.fail("DUPLICATE_KEY", f"Duplicate key '{key}' in inline object")
+                obj[key] = val
+
+                nxt = self.peek()
+                if nxt == 125:
+                    self.advance()
+                    return obj
+                if nxt == 44:
+                    self.fail("UNEXPECTED_TOKEN", "Commas are not allowed in inline objects")
+                if not _is_hws(nxt):
+                    if self.pos >= self.length or _is_line_end(nxt):
+                        self.fail("UNCLOSED_CONTAINER", "Unclosed inline object '{'")
+                    self.fail("UNEXPECTED_TOKEN", "Expected space or '}' in inline object")
+                self.skip_hws()
+                if self.peek() == 125:
+                    self.advance()
+                    return obj
+        finally:
+            self.inline_depth -= 1
 
     def _read_blob_ref(self) -> TautBlobRef:
         self.advance()  # '&'

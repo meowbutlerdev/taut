@@ -28,6 +28,7 @@ public enum TautErrorCode: String, Equatable, Sendable {
     case invalidPath = "INVALID_PATH"
     case invalidTableHeader = "INVALID_TABLE_HEADER"
     case invalidPatchTarget = "INVALID_PATCH_TARGET"
+    case maxDepthExceeded = "MAX_DEPTH_EXCEEDED"
     case invalidJson = "INVALID_JSON"
 }
 

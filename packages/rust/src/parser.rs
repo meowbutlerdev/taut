@@ -107,12 +107,15 @@ pub(crate) fn internal_parse(
     parser.run()
 }
 
+const MAX_NESTING_DEPTH: usize = 128;
+
 struct Parser<'a> {
     input: &'a str,
     bytes: &'a [u8],
     pos: usize,
     line: usize,
     col: usize,
+    inline_depth: usize,
     core_only: bool,
     recovery_mode: bool,
 
@@ -137,6 +140,7 @@ impl<'a> Parser<'a> {
             pos: 0,
             line: 1,
             col: 1,
+            inline_depth: 0,
             core_only,
             recovery_mode,
             meta: TautMeta::default(),
@@ -1397,6 +1401,19 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_inline_array(&mut self) -> Result<TautValue, TautError> {
+        if self.inline_depth >= MAX_NESTING_DEPTH {
+            return Err(self.err(
+                TautErrorCode::MaxDepthExceeded,
+                format!("Maximum inline nesting depth ({}) exceeded", MAX_NESTING_DEPTH),
+            ));
+        }
+        self.inline_depth += 1;
+        let res = self.parse_inline_array_inner();
+        self.inline_depth -= 1;
+        res
+    }
+
+    fn parse_inline_array_inner(&mut self) -> Result<TautValue, TautError> {
         let open_offset = self.pos;
         let open_line = self.line;
         let open_col = self.col;
@@ -1442,6 +1459,19 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_inline_object(&mut self) -> Result<TautValue, TautError> {
+        if self.inline_depth >= MAX_NESTING_DEPTH {
+            return Err(self.err(
+                TautErrorCode::MaxDepthExceeded,
+                format!("Maximum inline nesting depth ({}) exceeded", MAX_NESTING_DEPTH),
+            ));
+        }
+        self.inline_depth += 1;
+        let res = self.parse_inline_object_inner();
+        self.inline_depth -= 1;
+        res
+    }
+
+    fn parse_inline_object_inner(&mut self) -> Result<TautValue, TautError> {
         let open_offset = self.pos;
         let open_line = self.line;
         let open_col = self.col;

@@ -244,4 +244,29 @@ describe("TautMcpServer JSON-RPC 2.0 & MCP protocol", () => {
     expect(JSON.parse(lines[0]!)).toEqual({ jsonrpc: "2.0", id: 1, result: {} });
     expect((JSON.parse(lines[1]!) as { id: number }).id).toBe(2);
   });
+
+  it("rejects oversized stdio lines without unbounded buffering and resumes on next frame", async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const chunks: string[] = [];
+    output.setEncoding("utf8");
+    output.on("data", (chunk: string) => chunks.push(chunk));
+
+    startStdioServer({ input, output, maxLineBytes: 128 });
+
+    // Oversized line split across multiple chunks without a newline
+    input.write(`{"jsonrpc":"2.0","id":99,"method":"ping","pad":"${"x".repeat(100)}`);
+    input.write(`${"y".repeat(100)}"}\n`);
+    // Subsequent valid frame must still succeed cleanly
+    input.write(`${JSON.stringify({ jsonrpc: "2.0", id: 2, method: "ping" })}\n`);
+    input.end();
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const lines = chunks.join("").trim().split("\n");
+    expect(lines).toHaveLength(2);
+    const errRes = JSON.parse(lines[0]!) as { error: { code: number } };
+    expect(errRes.error.code).toBe(JSON_RPC_ERROR.INVALID_REQUEST);
+    expect(JSON.parse(lines[1]!)).toEqual({ jsonrpc: "2.0", id: 2, result: {} });
+  });
 });

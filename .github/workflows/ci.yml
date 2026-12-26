@@ -185,7 +185,7 @@ jobs:
 
       - name: Test tree-sitter-taut grammar & corpus
         working-directory: editors/tree-sitter-taut
-        run: npx --yes tree-sitter-cli test
+        run: npx --yes tree-sitter-cli@0.27.3 test
 
   dependency-review:
     if: ${{ github.event_name == 'pull_request' }}

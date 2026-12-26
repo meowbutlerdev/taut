@@ -61,6 +61,7 @@ export interface InternalParseOutput {
 }
 
 const VALID_TYPE_CODES = new Set<string>(["i", "n", "s", "b", "a", "o"]);
+const MAX_NESTING_DEPTH = 128;
 
 export function hasOwn(obj: object, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(obj, key);
@@ -182,6 +183,7 @@ class Scanner {
   private pos = 0;
   private line = 1;
   private col = 1;
+  private inlineDepth = 0;
 
   private readonly meta: TautMeta = {};
   private readonly dict = new Map<string, string>();
@@ -1338,82 +1340,98 @@ class Scanner {
   }
 
   private readInlineArray(): TautArray {
-    this.advance(); // '['
-    const arr: TautArray = [];
-    this.skipHws();
-    if (this.peek() === 93 /* ] */) {
-      this.advance();
-      return arr;
+    if (this.inlineDepth >= MAX_NESTING_DEPTH) {
+      this.fail("MAX_DEPTH_EXCEEDED", `Maximum inline nesting depth (${MAX_NESTING_DEPTH}) exceeded`);
     }
-    while (true) {
-      if (this.pos >= this.len || isLineEnd(this.peek())) {
-        this.fail("UNCLOSED_CONTAINER", "Unclosed inline array '['");
-      }
-      arr.push(this.readInlineValue());
-      const next = this.peek();
-      if (next === 93 /* ] */) {
-        this.advance();
-        return arr;
-      }
-      if (next === 44 /* , */) {
-        this.fail("UNEXPECTED_TOKEN", "Commas are not allowed in inline arrays");
-      }
-      if (!isHws(next)) {
-        if (this.pos >= this.len || isLineEnd(next)) {
-          this.fail("UNCLOSED_CONTAINER", "Unclosed inline array '['");
-        }
-        this.fail("UNEXPECTED_TOKEN", `Expected space or ']' in inline array, got '${String.fromCharCode(next)}'`);
-      }
+    this.inlineDepth++;
+    try {
+      this.advance(); // '['
+      const arr: TautArray = [];
       this.skipHws();
       if (this.peek() === 93 /* ] */) {
         this.advance();
         return arr;
       }
+      while (true) {
+        if (this.pos >= this.len || isLineEnd(this.peek())) {
+          this.fail("UNCLOSED_CONTAINER", "Unclosed inline array '['");
+        }
+        arr.push(this.readInlineValue());
+        const next = this.peek();
+        if (next === 93 /* ] */) {
+          this.advance();
+          return arr;
+        }
+        if (next === 44 /* , */) {
+          this.fail("UNEXPECTED_TOKEN", "Commas are not allowed in inline arrays");
+        }
+        if (!isHws(next)) {
+          if (this.pos >= this.len || isLineEnd(next)) {
+            this.fail("UNCLOSED_CONTAINER", "Unclosed inline array '['");
+          }
+          this.fail("UNEXPECTED_TOKEN", `Expected space or ']' in inline array, got '${String.fromCharCode(next)}'`);
+        }
+        this.skipHws();
+        if (this.peek() === 93 /* ] */) {
+          this.advance();
+          return arr;
+        }
+      }
+    } finally {
+      this.inlineDepth--;
     }
   }
 
   private readInlineObject(): TautObject {
-    this.advance(); // '{'
-    const obj: TautObject = {};
-    this.skipHws();
-    if (this.peek() === 125 /* } */) {
-      this.advance();
-      return obj;
+    if (this.inlineDepth >= MAX_NESTING_DEPTH) {
+      this.fail("MAX_DEPTH_EXCEEDED", `Maximum inline nesting depth (${MAX_NESTING_DEPTH}) exceeded`);
     }
-    while (true) {
-      if (this.pos >= this.len || isLineEnd(this.peek())) {
-        this.fail("UNCLOSED_CONTAINER", "Unclosed inline object '{'");
-      }
-      const key = this.readKey();
-      if (!isHws(this.peek())) {
-        this.fail("UNEXPECTED_TOKEN", `Expected space after inline object key '${key}'`);
-      }
-      this.skipHws();
-      const val = this.readInlineValue();
-      if (hasOwn(obj, key)) {
-        this.fail("DUPLICATE_KEY", `Duplicate key '${key}' in inline object`);
-      }
-      setOwn(obj, key, val);
-
-      const next = this.peek();
-      if (next === 125 /* } */) {
-        this.advance();
-        return obj;
-      }
-      if (next === 44 /* , */) {
-        this.fail("UNEXPECTED_TOKEN", "Commas are not allowed in inline objects");
-      }
-      if (!isHws(next)) {
-        if (this.pos >= this.len || isLineEnd(next)) {
-          this.fail("UNCLOSED_CONTAINER", "Unclosed inline object '{'");
-        }
-        this.fail("UNEXPECTED_TOKEN", `Expected space or '}' in inline object`);
-      }
+    this.inlineDepth++;
+    try {
+      this.advance(); // '{'
+      const obj: TautObject = {};
       this.skipHws();
       if (this.peek() === 125 /* } */) {
         this.advance();
         return obj;
       }
+      while (true) {
+        if (this.pos >= this.len || isLineEnd(this.peek())) {
+          this.fail("UNCLOSED_CONTAINER", "Unclosed inline object '{'");
+        }
+        const key = this.readKey();
+        if (!isHws(this.peek())) {
+          this.fail("UNEXPECTED_TOKEN", `Expected space after inline object key '${key}'`);
+        }
+        this.skipHws();
+        const val = this.readInlineValue();
+        if (hasOwn(obj, key)) {
+          this.fail("DUPLICATE_KEY", `Duplicate key '${key}' in inline object`);
+        }
+        setOwn(obj, key, val);
+
+        const next = this.peek();
+        if (next === 125 /* } */) {
+          this.advance();
+          return obj;
+        }
+        if (next === 44 /* , */) {
+          this.fail("UNEXPECTED_TOKEN", "Commas are not allowed in inline objects");
+        }
+        if (!isHws(next)) {
+          if (this.pos >= this.len || isLineEnd(next)) {
+            this.fail("UNCLOSED_CONTAINER", "Unclosed inline object '{'");
+          }
+          this.fail("UNEXPECTED_TOKEN", `Expected space or '}' in inline object`);
+        }
+        this.skipHws();
+        if (this.peek() === 125 /* } */) {
+          this.advance();
+          return obj;
+        }
+      }
+    } finally {
+      this.inlineDepth--;
     }
   }
 

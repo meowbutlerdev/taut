@@ -150,16 +150,22 @@ export function parseModelOutput<T = JsonValue>(
 
   // 2. Deterministic TAUT truncation recovery
   if (allowRecovery) {
-    const recovered = recover(candidate);
-    if (recovered.error === null && recovered.value !== null) {
-      return {
-        ok: true,
-        format: "taut",
-        value: recovered.value as T,
-        truncated: recovered.truncated,
-        truncatedAt: recovered.truncatedAt,
-        activeSection: recovered.activeSection,
-      };
+    try {
+      const recovered = recover(candidate);
+      if (recovered.error === null && recovered.value !== null) {
+        return {
+          ok: true,
+          format: "taut",
+          value: recovered.value as T,
+          truncated: recovered.truncated,
+          truncatedAt: recovered.truncatedAt,
+          activeSection: recovered.activeSection,
+        };
+      }
+    } catch (err) {
+      if (!tautErrorMessage) {
+        tautErrorMessage = err instanceof Error ? err.message : String(err);
+      }
     }
   }
 

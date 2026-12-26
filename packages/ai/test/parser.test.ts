@@ -68,5 +68,9 @@ describe("parseModelOutput & stripCodeFence", () => {
       allowJsonFallback: false,
     });
     expect(broken.ok).toBe(false);
+
+    const deepNested = `@= ${"[".repeat(2000)}${"]".repeat(2000)}`;
+    const deepRes = parseModelOutput(deepNested);
+    expect(deepRes.ok).toBe(false);
   });
 });

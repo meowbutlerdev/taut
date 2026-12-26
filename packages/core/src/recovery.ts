@@ -1,4 +1,4 @@
-import { parseCore, parseWithRecovery } from "./parser.js";
+import { parse, parseWithRecovery } from "./parser.js";
 import type {
   ParseOptions,
   RecoveryResult,
@@ -126,7 +126,7 @@ export class TautStreamParser {
         this.currentSection = "@=";
         this.currentTableHeaderLine = null;
         if (this.options?.onRecord !== undefined && !trimmed.endsWith("|")) {
-          const val = parseCore(`${this.dictBlock}${rawLine}@.\n`);
+          const val = parse(`${this.dictBlock}${rawLine}@.\n`, this.options).data;
           this.emittedCount++;
           this.options.onRecord({ section: "@=", kind: "root", value: val });
         }
@@ -152,10 +152,12 @@ export class TautStreamParser {
         !trimmed.endsWith("[+]") &&
         !trimmed.endsWith("[.]")
       ) {
-        // Table header
+        // Table header: normalize to root table header `@[cols]\n` so single-row incremental
+        // parsing works for cursor-nested tables like `@orders[].items[sku qty]`.
         const sec = lastBracketIdx === 1 ? "[]" : trimmed.slice(1, lastBracketIdx);
-        this.tableHeaders.set(sec, rawLine);
-        this.currentTableHeaderLine = rawLine;
+        const rootTableHeader = `@${trimmed.slice(lastBracketIdx)}\n`;
+        this.tableHeaders.set(sec, rootTableHeader);
+        this.currentTableHeaderLine = rootTableHeader;
         this.currentSection = sec;
       } else {
         this.currentTableHeaderLine = null;
@@ -170,23 +172,11 @@ export class TautStreamParser {
     if (onRecord === undefined) return;
 
     if (this.currentTableHeaderLine !== null) {
-      // Parse single row in O(row_len) using the active table header + dict
+      // Parse single row in O(row_len) using the normalized root table header + dict
       const miniDoc = `${this.dictBlock}${this.currentTableHeaderLine}${rawLine}@.\n`;
-      const parsed = parseCore(miniDoc);
-      let rowVal: TautValue = parsed;
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        rowVal = parsed[0]!;
-      } else if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
-        let cur: unknown = parsed;
-        while (typeof cur === "object" && cur !== null && !Array.isArray(cur)) {
-          const keys = Object.keys(cur);
-          if (keys.length === 0) break;
-          cur = (cur as Record<string, unknown>)[keys[0]!];
-        }
-        if (Array.isArray(cur) && cur.length > 0) {
-          rowVal = cur[0] as TautValue;
-        }
-      }
+      const parsed = parse(miniDoc, this.options).data;
+      const rowVal: TautValue =
+        Array.isArray(parsed) && parsed.length > 0 ? parsed[0]! : parsed;
       this.emittedCount++;
       onRecord({
         section: this.currentSection,
