@@ -167,7 +167,7 @@ jobs:
 
       - name: Build Swift package & tests
         working-directory: packages/swift
-        run: swift build --build-tests --disable-index-store
+        run: swift build --build-tests
 
       - name: Save SwiftPM cache
         if: steps.swiftpm-cache.outputs.cache-hit != 'true'
