@@ -4,13 +4,21 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - '.gitignore'
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - '.gitignore'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -18,6 +26,7 @@ permissions:
 jobs:
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
@@ -78,6 +87,7 @@ jobs:
     needs: changes
     if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.ts == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -107,7 +117,9 @@ jobs:
     needs: changes
     if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.python == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.10", "3.12", "3.13"]
     steps:
@@ -129,23 +141,52 @@ jobs:
     needs: changes
     if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.swift == 'true' }}
     runs-on: ubuntu-24.04
+    container: swift:6.3-noble
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Setup Swift
-        uses: swift-actions/setup-swift@v2
+      - name: Check Swift toolchain version
+        id: swift-info
+        run: |
+          swift --version
+          VERSION_HASH=$(swift --version | sha256sum | awk '{print substr($1, 1, 12)}')
+          echo "version_hash=${VERSION_HASH}" >> "${GITHUB_OUTPUT}"
+
+      - name: Restore SwiftPM cache
+        id: swiftpm-cache
+        uses: actions/cache/restore@v4
         with:
-          swift-version: "6.0"
+          path: |
+            packages/swift/.build
+            ~/.cache/org.swift.swiftpm
+          key: ubuntu-24.04-swift-${{ steps.swift-info.outputs.version_hash }}-${{ hashFiles('packages/swift/Package.resolved', 'packages/swift/Package.swift') }}
+          restore-keys: |
+            ubuntu-24.04-swift-${{ steps.swift-info.outputs.version_hash }}-
+
+      - name: Build Swift package & tests
+        working-directory: packages/swift
+        run: swift build --build-tests
+
+      - name: Save SwiftPM cache
+        if: steps.swiftpm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            packages/swift/.build
+            ~/.cache/org.swift.swiftpm
+          key: ${{ steps.swiftpm-cache.outputs.cache-primary-key }}
 
       - name: Test Swift (115 Conformance & JSON Bridge)
         working-directory: packages/swift
-        run: swift test
+        run: swift test --skip-build --parallel
 
   verify-rust:
     needs: changes
     if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -157,6 +198,7 @@ jobs:
     needs: changes
     if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.go == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -174,6 +216,7 @@ jobs:
     needs: changes
     if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.tree_sitter == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -190,6 +233,7 @@ jobs:
   dependency-review:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -211,6 +255,7 @@ jobs:
       - verify-tree-sitter
       - dependency-review
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check all required jobs
         env:
