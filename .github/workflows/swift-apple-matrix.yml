@@ -1,0 +1,117 @@
+name: Swift Apple Matrix
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - '.gitignore'
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    if: ${{ github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      swift: ${{ steps.filter.outputs.swift }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Detect Swift-related changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            swift:
+              - 'packages/swift/**'
+              - 'spec/**'
+              - '.github/workflows/swift-apple-matrix.yml'
+
+  apple-matrix:
+    needs: changes
+    if: ${{ always() && !cancelled() && (github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v') || (needs.changes.result == 'success' && needs.changes.outputs.swift == 'true')) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            xcode: Xcode_16.4
+            developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
+          - runner: macos-26
+            xcode: Xcode_26.6
+            developer_dir: /Applications/Xcode_26.6.app/Contents/Developer
+    env:
+      DEVELOPER_DIR: ${{ matrix.developer_dir }}
+    steps:
+      - name: Verify Xcode installation
+        id: xcode-info
+        run: |
+          if [ ! -d "${DEVELOPER_DIR}" ]; then
+            echo "::error::DEVELOPER_DIR does not exist: ${DEVELOPER_DIR}"
+            ls -la /Applications | grep Xcode || true
+            exit 1
+          fi
+          xcodebuild -version
+          swift --version
+          VERSION_HASH=$(swift --version | shasum -a 256 | awk '{print substr($1, 1, 12)}')
+          echo "version_hash=${VERSION_HASH}" >> "${GITHUB_OUTPUT}"
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Restore SwiftPM cache
+        id: swiftpm-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            packages/swift/.build
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ matrix.runner }}-${{ matrix.xcode }}-${{ steps.xcode-info.outputs.version_hash }}-${{ hashFiles('packages/swift/Package.resolved', 'packages/swift/Package.swift') }}
+          restore-keys: |
+            ${{ matrix.runner }}-${{ matrix.xcode }}-${{ steps.xcode-info.outputs.version_hash }}-
+
+      - name: Build Swift package & tests
+        working-directory: packages/swift
+        run: swift build --build-tests --disable-index-store
+
+      - name: Save SwiftPM cache
+        if: steps.swiftpm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            packages/swift/.build
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ steps.swiftpm-cache.outputs.cache-primary-key }}
+
+      - name: Test macOS (SwiftPM)
+        working-directory: packages/swift
+        run: swift test --skip-build --parallel
+
+      - name: Build for iOS Simulator (xcodebuild)
+        working-directory: packages/swift
+        run: |
+          xcodebuild build-for-testing \
+            -scheme TautFormat \
+            -destination 'generic/platform=iOS Simulator' \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            DEBUG_INFORMATION_FORMAT=dwarf \
+            CODE_SIGNING_ALLOWED=NO \
+            -skipMacroValidation \
+            -skipPackagePluginValidation
