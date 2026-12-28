@@ -1,4 +1,4 @@
-name: Swift Apple Matrix
+name: Swift Matrix
 
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
             swift:
               - 'packages/swift/**'
               - 'spec/**'
-              - '.github/workflows/swift-apple-matrix.yml'
+              - '.github/workflows/swift-matrix.yml'
 
   apple-matrix:
     needs: changes
