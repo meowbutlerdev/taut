@@ -43,5 +43,5 @@
 - [ ] Preserves 1-byte LL(1), pure CFG, and JSON 1:1 lossless round-trip invariants.
 - [ ] Updated `spec/` and `docs/adr/` if syntax or semantics changed.
 - [ ] All tests, typechecks, and build checks pass locally.
-- [ ] Public docs ([README.md](https://github.com/meowbutlerdev/taut/blob/main/README.md), `docs/i18n/`, or `skills/taut-format/SKILL.md`) are updated if public behavior changed.
+- [ ] Public docs ([README.md](https://github.com/meowbutlerdev/taut/blob/main/README.md), all localized `docs/i18n/README.*.md` if present, and `skills/taut-format/SKILL.md` as applicable) are kept in sync if public behavior changed.
 - [ ] I did **not** manually edit version numbers or `CHANGELOG.md` (handled by Release Please).
