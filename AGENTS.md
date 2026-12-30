@@ -27,14 +27,14 @@ Run these commands to verify changes before finishing any task:
 - **Core Technical Invariants:** (1) 1-byte LL(1) lookahead with $O(N)$ linear parsing and zero backtracking regexes; (2) pure indentation-free CFG; (3) lossless JSON 6-type 1:1 round-trip (`-0` normalized to `0`, no comments in core); (4) permissive-order parser + strict canonical emitter; (5) `@taut-format/core` must have zero runtime dependencies and no Node/DOM-only APIs; (6) streaming truncation must recover all prior completed records.
 - **Lockstep Versioning & Naming:** All packages across TS, Python, Rust, Go, VS Code, Zed, and Tree-sitter share one Lockstep SemVer version managed automatically by **Release Please** (`release-please-config.json` & `.github/workflows/release-please.yml`). Keep the main npm package name `@taut-format/core` and official feature names (`Hybrid Table`, `Table Append (@path[+])`, `Tail Sub-Section (@path[.])`, `EOF Sentinel (@.)`).
 - **Commits & Releases:** Branch off `main` and target PRs to `main` (`main` is protected; all changes merge via PR after required CI checks pass). Use English [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `spec`, `fix`, `perf`, `deprecated`, `removed`, `security`, `docs`, `refactor`, `test`, `bench`, `chore`, `ci`, `build`; subject <72 chars). Package versions and `CHANGELOG.md` are automatically managed by Release Please—do not edit them manually unless explicitly requested. Keep `spec/` and `docs/adr/` English-only; localized READMEs live in `docs/i18n/`.
-- **Docs Links:** Always use absolute GitHub URLs (`https://github.com/meowbutlerdev/taut/...`) in public markdown docs so links do not break on external registries.
+- **Docs Links:** For links to files, sections, or images within this repository in public markdown docs, use absolute GitHub URLs (`https://github.com/meowbutlerdev/taut/...`) instead of relative paths so they do not break on external registries. External third-party URLs (e.g., npm, PyPI, crates.io, Swift Package Index, VS Code Marketplace, official docs) should keep their own direct URLs.
 
 ## Boundaries
 - **Always:**
   - Run `pnpm typecheck && pnpm build && pnpm test` (plus affected polyglot/tree-sitter suites) before concluding.
   - Keep changes scoped to the requested task; verify conformance parity across all touched languages.
   - Read existing ADRs in `docs/adr/` and sibling language implementations before changing behavior.
-  - Keep `skills/taut-format/SKILL.md` in sync whenever public SDK APIs, CLI flags, or `.taut` syntax examples change.
+  - Keep `README.md`, all localized README variants (`docs/i18n/README.*.md`, if present), and `skills/taut-format/SKILL.md` in sync whenever public SDK APIs, CLI flags, or `.taut` syntax examples change.
 - **Ask First:**
   - Changing TAUT syntax, canonical form, GBNF grammar, or frozen v1.x public API signatures.
   - Adding runtime dependencies to any package (especially `@taut-format/core`, which must stay zero-dependency).
